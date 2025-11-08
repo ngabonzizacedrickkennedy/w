@@ -1,3 +1,4 @@
+// src/app/(marketing)/nutrition/[id]/page.tsx
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -24,12 +25,13 @@ import {
   Shield,
   TrendingUp,
   BookOpen,
-  Coffee
+  Coffee,
+  Play,
 } from 'lucide-react';
 import { nutritionService, NutritionPlan } from '@/services/nutritionService';
 import { formatPrice } from '@/lib/utils';
 import { toast } from 'react-toastify';
-import  {useAuth}  from '@/context/AuthContext';
+import { useAuth } from '@/context/AuthContext';
 
 export default function NutritionPlanDetailPage() {
   const params = useParams();
@@ -37,49 +39,70 @@ export default function NutritionPlanDetailPage() {
   const { user } = useAuth();
   const [plan, setPlan] = useState<NutritionPlan | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isPurchasing, setIsPurchasing] = useState(false);
+  const [isEnrolled, setIsEnrolled] = useState(false);
+  const [checkingEnrollment, setCheckingEnrollment] = useState(true);
 
   const planId = parseInt(params.id as string);
 
   useEffect(() => {
     const fetchPlanDetails = async () => {
-    if (!planId || isNaN(planId)) {
-    setIsLoading(false);
-    return;
-    }
-    try {
-      const planData = await nutritionService.getPlanById(planId);
-      setPlan(planData);
-    } catch (error) {
-      console.error('Failed to fetch plan details:', error);
-      toast.error('Failed to load plan details');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+      if (!planId || isNaN(planId)) {
+        setIsLoading(false);
+        return;
+      }
+      try {
+        const planData = await nutritionService.getPlanById(planId);
+        setPlan(planData);
+      } catch (error) {
+        console.error('Failed to fetch plan details:', error);
+        toast.error('Failed to load plan details');
+      } finally {
+        setIsLoading(false);
+      }
+    };
     fetchPlanDetails();
-
   }, [planId]);
 
-  
+  // NEW: Check if user is already enrolled
+  useEffect(() => {
+    const checkEnrollment = async () => {
+      if (!user || !planId) {
+        setCheckingEnrollment(false);
+        return;
+      }
+      
+      try {
+        const userPlans = await nutritionService.getUserPlans(user.id);
+        const enrolled = userPlans.some(
+          (up) => up.planId === planId && up.status === 'ACTIVE'
+        );
+        setIsEnrolled(enrolled);
+      } catch (error) {
+        console.error('Error checking enrollment:', error);
+      } finally {
+        setCheckingEnrollment(false);
+      }
+    };
+    
+    checkEnrollment();
+  }, [user, planId]);
 
-  const handlePurchase = async () => {
+  // NEW: Handle Start Plan Journey button
+  const handleStartPlan = () => {
     if (!user) {
+      toast.info('Please log in to start this nutrition plan');
       router.push('/login');
       return;
     }
 
-    setIsPurchasing(true);
-    try {
-      await nutritionService.purchasePlan(user.id, planId);
-      toast.success('Plan purchased successfully!');
-      router.push('/dashboard/nutrition');
-    } catch (error) {
-      console.error('Failed to purchase plan:', error);
-      toast.error('Failed to purchase plan. Please try again.');
-    } finally {
-      setIsPurchasing(false);
+    if (isEnrolled) {
+      toast.info('You are already enrolled in this plan');
+      router.push('/my-nutrition');
+      return;
     }
+
+    // Redirect to payment page
+    router.push(`/nutrition/${planId}/payment`);
   };
 
   const getDurationLabel = (days: number) => {
@@ -487,13 +510,26 @@ export default function NutritionPlanDetailPage() {
                   </div>
 
                   <div className="space-y-3">
+                    {/* NEW: Start Plan Journey Button */}
                     <Button 
                       className="w-full" 
                       size="lg"
-                      onClick={handlePurchase}
-                      disabled={isPurchasing}
+                      onClick={handleStartPlan}
+                      disabled={checkingEnrollment}
                     >
-                      {isPurchasing ? 'Processing...' : 'Start Your Journey'}
+                      {checkingEnrollment ? (
+                        'Checking...'
+                      ) : isEnrolled ? (
+                        <>
+                          <CheckCircle className="h-5 w-5 mr-2" />
+                          Go to My Nutrition
+                        </>
+                      ) : (
+                        <>
+                          <Play className="h-5 w-5 mr-2" />
+                          Start Plan Journey
+                        </>
+                      )}
                     </Button>
                     
                     <Button variant="outline" className="w-full" asChild>

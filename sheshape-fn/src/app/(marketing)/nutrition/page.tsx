@@ -3,6 +3,7 @@
 
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -17,13 +18,18 @@ import {
   Utensils,
   Heart,
   Target,
-  TrendingUp
+  TrendingUp,
+  Play,
+  Eye,
 } from 'lucide-react';
+import { useAuth } from '@/context/AuthContext';
 import { nutritionService, NutritionPlan } from '@/services/nutritionService';
 import { formatPrice } from '@/lib/utils';
 import { toast } from 'react-toastify';
 
 export default function NutritionPlansPage() {
+  const router = useRouter();
+  const { user } = useAuth();
   const [plans, setPlans] = useState<NutritionPlan[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
@@ -56,6 +62,16 @@ export default function NutritionPlansPage() {
     
     return matchesSearch;
   });
+
+  // NEW: Handle Start Plan button click
+  const handleStartPlan = (planId: number) => {
+    if (!user) {
+      toast.info('Please log in to start a nutrition plan');
+      router.push('/login');
+      return;
+    }
+    router.push(`/nutrition/${planId}/payment`);
+  };
 
   const getDurationLabel = (days: number) => {
     if (days <= 7) return 'Weekly';
@@ -250,7 +266,7 @@ export default function NutritionPlansPage() {
                   transition={{ duration: 0.5, delay: index * 0.1 }}
                   viewport={{ once: true }}
                 >
-                  <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-300 h-full">
+                  <Card className="overflow-hidden hover:shadow-lg transition-shadow duration-300 h-full flex flex-col">
                     <CardHeader className="p-0 relative">
                       <div className="h-48 bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
                         <Utensils className="h-16 w-16 text-primary/60" />
@@ -262,7 +278,7 @@ export default function NutritionPlansPage() {
                       </Badge>
                     </CardHeader>
 
-                    <CardContent className="p-6 flex flex-col h-full">
+                    <CardContent className="p-6 flex flex-col flex-grow">
                       <div className="flex-grow">
                         <h3 className="text-xl font-semibold mb-2 line-clamp-2">
                           {plan.title}
@@ -295,12 +311,26 @@ export default function NutritionPlansPage() {
                           </div>
                         </div>
 
-                        <Button className="w-full" asChild>
-                          <Link href={`/nutrition/${plan.id}`}>
-                            View Details
-                            <ArrowRight className="h-4 w-4 ml-2" />
-                          </Link>
-                        </Button>
+                        {/* NEW: Two Action Buttons */}
+                        <div className="grid grid-cols-2 gap-3">
+                          <Button 
+                            variant="outline" 
+                            className="w-full"
+                            asChild
+                          >
+                            <Link href={`/nutrition/${plan.id}`}>
+                              <Eye className="h-4 w-4 mr-2" />
+                              Details
+                            </Link>
+                          </Button>
+                          <Button 
+                            className="w-full"
+                            onClick={() => handleStartPlan(plan.id)}
+                          >
+                            <Play className="h-4 w-4 mr-2" />
+                            Start Plan
+                          </Button>
+                        </div>
                       </div>
                     </CardContent>
                   </Card>
