@@ -60,22 +60,43 @@ export default function NutritionistMealsPage() {
   }, [meals, searchQuery, dietTypeFilter, mealTypeFilter]);
 
   const fetchMeals = async () => {
-  setIsLoading(true);
-  try {
-    const mealsData = await mealService.getMealsByNutritionist(user!.id);
-    // Ensure mealsData is always an array
-    const mealsArray = Array.isArray(mealsData) ? mealsData : [];
-    setMeals(mealsArray);
-    setFilteredMeals(mealsArray);
-  } catch (error) {
-    console.error('Failed to fetch meals:', error);
-    toast.error('Failed to load meals');
-    setMeals([]);
-    setFilteredMeals([]);
-  } finally {
-    setIsLoading(false);
-  }
-};
+    setIsLoading(true);
+    try {
+      console.log('Fetching meals for nutritionist:', user?.id);
+      
+      const mealsData = await mealService.getMealsByNutritionist(user!.id);
+      
+      console.log('Raw API response:', mealsData);
+      console.log('Response type:', typeof mealsData);
+      console.log('Is array:', Array.isArray(mealsData));
+      
+      // Ensure mealsData is always an array
+      const mealsArray = Array.isArray(mealsData) ? mealsData : [];
+      
+      console.log('Processed meals array:', mealsArray);
+      console.log('Number of meals:', mealsArray.length);
+      
+      setMeals(mealsArray);
+      setFilteredMeals(mealsArray);
+      
+      if (mealsArray.length === 0) {
+        console.warn('No meals found for this nutritionist');
+        toast.info('No meals found. Create your first meal!');
+      } else {
+        toast.success(`Loaded ${mealsArray.length} meal(s)`);
+      }
+    } catch (error: any) {
+      console.error('Failed to fetch meals - Full error:', error);
+      console.error('Error response:', error.response);
+      console.error('Error message:', error.message);
+      
+      toast.error(error.response?.data?.message || 'Failed to load meals');
+      setMeals([]);
+      setFilteredMeals([]);
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
   const filterMeals = () => {
     let result = [...meals];
@@ -85,7 +106,7 @@ export default function NutritionistMealsPage() {
       const query = searchQuery.toLowerCase();
       result = result.filter(
         (meal) => 
-          meal.name.toLowerCase().includes(query) || 
+          meal.name?.toLowerCase().includes(query) || 
           meal.description?.toLowerCase().includes(query)
       );
     }
@@ -165,45 +186,57 @@ export default function NutritionistMealsPage() {
       </div>
 
       {/* Stats */}
-      <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
+      <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
         <Card>
-          <CardHeader className="pb-2">
-            <p className="text-sm font-medium text-neutral-600">Total Meals</p>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">{meals.length}</div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-2">
-            <p className="text-sm font-medium text-neutral-600">Breakfast</p>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">
-              {meals.filter(m => m.mealType === MealType.BREAKFAST).length}
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-neutral-600">Total Meals</p>
+                <p className="text-2xl font-bold">{meals.length}</p>
+              </div>
+              <ChefHat className="h-8 w-8 text-neutral-400" />
             </div>
           </CardContent>
         </Card>
-
+        
         <Card>
-          <CardHeader className="pb-2">
-            <p className="text-sm font-medium text-neutral-600">Lunch</p>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">
-              {meals.filter(m => m.mealType === MealType.LUNCH).length}
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-neutral-600">Breakfast</p>
+                <p className="text-2xl font-bold">
+                  {meals.filter(m => m.mealType === MealType.BREAKFAST).length}
+                </p>
+              </div>
+              <span className="text-3xl">🌅</span>
             </div>
           </CardContent>
         </Card>
-
+        
         <Card>
-          <CardHeader className="pb-2">
-            <p className="text-sm font-medium text-neutral-600">Dinner</p>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold">
-              {meals.filter(m => m.mealType === MealType.DINNER).length}
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-neutral-600">Lunch</p>
+                <p className="text-2xl font-bold">
+                  {meals.filter(m => m.mealType === MealType.LUNCH).length}
+                </p>
+              </div>
+              <span className="text-3xl">☀️</span>
+            </div>
+          </CardContent>
+        </Card>
+        
+        <Card>
+          <CardContent className="pt-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-sm font-medium text-neutral-600">Dinner</p>
+                <p className="text-2xl font-bold">
+                  {meals.filter(m => m.mealType === MealType.DINNER).length}
+                </p>
+              </div>
+              <span className="text-3xl">🌙</span>
             </div>
           </CardContent>
         </Card>
@@ -211,21 +244,22 @@ export default function NutritionistMealsPage() {
 
       {/* Filters */}
       <Card>
-        <CardHeader className="pb-4">
-          <div className="flex flex-col lg:flex-row gap-4">
-            <div className="relative flex-1">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-500" />
+        <CardContent className="pt-6">
+          <div className="flex flex-col md:flex-row gap-4">
+            {/* Search */}
+            <div className="flex-1 relative">
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-400" />
               <Input
-                type="text"
                 placeholder="Search meals..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 className="pl-10"
               />
             </div>
-
+            
+            {/* Diet Type Filter */}
             <Select value={dietTypeFilter} onValueChange={setDietTypeFilter}>
-              <SelectTrigger className="w-full lg:w-48">
+              <SelectTrigger className="w-full md:w-[180px]">
                 <SelectValue placeholder="Diet Type" />
               </SelectTrigger>
               <SelectContent>
@@ -239,9 +273,10 @@ export default function NutritionistMealsPage() {
                 <SelectItem value={DietType.PALEO}>Paleo</SelectItem>
               </SelectContent>
             </Select>
-
+            
+            {/* Meal Type Filter */}
             <Select value={mealTypeFilter} onValueChange={setMealTypeFilter}>
-              <SelectTrigger className="w-full lg:w-48">
+              <SelectTrigger className="w-full md:w-[180px]">
                 <SelectValue placeholder="Meal Type" />
               </SelectTrigger>
               <SelectContent>
@@ -253,115 +288,153 @@ export default function NutritionistMealsPage() {
               </SelectContent>
             </Select>
           </div>
-        </CardHeader>
-
-        <CardContent>
-          {isLoading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {[1, 2, 3].map((i) => (
-                <Skeleton key={i} className="h-96" />
-              ))}
-            </div>
-          ) : filteredMeals.length === 0 ? (
-            <div className="text-center py-12">
-              <ChefHat className="h-12 w-12 mx-auto text-neutral-400 mb-4" />
-              <p className="text-neutral-600 mb-4">
-                {searchQuery || dietTypeFilter !== 'all' || mealTypeFilter !== 'all'
-                  ? 'No meals match your filters.' 
-                  : 'You haven\'t created any meals yet.'}
-              </p>
-              {!searchQuery && dietTypeFilter === 'all' && mealTypeFilter === 'all' && (
-                <Button asChild>
-                  <Link href="/nutritionist/meals/create">
-                    <Plus className="h-4 w-4 mr-2" />
-                    Create Your First Meal
-                  </Link>
-                </Button>
-              )}
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredMeals.map((meal) => (
-                <Card key={meal.id} className="overflow-hidden hover:shadow-lg transition-shadow">
-                  <div className="relative h-48 bg-neutral-100">
-                    {meal.imageUrl ? (
-                      <Image 
-                        src={meal.imageUrl} 
-                        alt={meal.name}
-                        fill
-                        className="object-cover"
-                      />
-                    ) : (
-                      <div className="flex items-center justify-center h-full text-6xl">
-                        {getMealTypeIcon(meal.mealType)}
-                      </div>
-                    )}
-                    <div className="absolute top-2 right-2">
-                      <DropdownMenu>
-                        <DropdownMenuTrigger asChild>
-                          <Button variant="secondary" size="icon" className="h-8 w-8">
-                            <MoreHorizontal className="h-4 w-4" />
-                          </Button>
-                        </DropdownMenuTrigger>
-                        <DropdownMenuContent align="end">
-                          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                          <DropdownMenuItem asChild>
-                            <Link href={`/nutritionist/meals/edit/${meal.id}`}>
-                              <Edit className="mr-2 h-4 w-4" />
-                              Edit
-                            </Link>
-                          </DropdownMenuItem>
-                          <DropdownMenuSeparator />
-                          <DropdownMenuItem 
-                            onClick={() => deleteMeal(meal.id)}
-                            className="text-red-600"
-                          >
-                            <Trash2 className="mr-2 h-4 w-4" />
-                            Delete
-                          </DropdownMenuItem>
-                        </DropdownMenuContent>
-                      </DropdownMenu>
-                    </div>
-                  </div>
-
-                  <CardContent className="p-4">
-                    <div className="mb-2">
-                      <h3 className="font-semibold text-lg line-clamp-1">{meal.name}</h3>
-                      <p className="text-sm text-neutral-600 line-clamp-2">
-                        {meal.description}
-                      </p>
-                    </div>
-
-                    <div className="flex gap-2 mb-3">
-                      <Badge className={getDietTypeColor(meal.dietType)}>
-                        {meal.dietType.replace('_', ' ')}
-                      </Badge>
-                      <Badge variant="outline">
-                        {meal.mealType}
-                      </Badge>
-                    </div>
-
-                    <div className="grid grid-cols-2 gap-2 text-sm">
-                      <div className="flex items-center text-neutral-600">
-                        <Flame className="h-4 w-4 mr-1 text-orange-500" />
-                        {meal.calories} cal
-                      </div>
-                      <div className="flex items-center text-neutral-600">
-                        <Clock className="h-4 w-4 mr-1 text-blue-500" />
-                        {(meal.prepTime || 0) + (meal.cookTime || 0)} min
-                      </div>
-                    </div>
-
-                    <div className="mt-3 pt-3 border-t text-xs text-neutral-500">
-                      <span className="font-medium">Macros:</span> P: {meal.protein}g | C: {meal.carbs}g | F: {meal.fats}g
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          )}
         </CardContent>
       </Card>
+
+      {/* Meals Grid */}
+      {isLoading ? (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {[...Array(6)].map((_, i) => (
+            <Card key={i}>
+              <Skeleton className="h-48 w-full rounded-t-lg" />
+              <CardContent className="pt-4">
+                <Skeleton className="h-6 w-3/4 mb-2" />
+                <Skeleton className="h-4 w-full mb-2" />
+                <Skeleton className="h-4 w-2/3" />
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      ) : filteredMeals.length === 0 ? (
+        <Card>
+          <CardContent className="pt-12 pb-12 text-center">
+            <ChefHat className="h-12 w-12 text-neutral-400 mx-auto mb-4" />
+            <h3 className="text-lg font-semibold mb-2">No meals found</h3>
+            <p className="text-neutral-600 mb-4">
+              {meals.length === 0
+                ? "Start building your meal library by creating your first meal."
+                : "Try adjusting your search or filters."}
+            </p>
+            {meals.length === 0 && (
+              <Button asChild>
+                <Link href="/nutritionist/meals/create">
+                  <Plus className="h-4 w-4 mr-2" />
+                  Create Your First Meal
+                </Link>
+              </Button>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {filteredMeals.map((meal) => (
+            <Card key={meal.id} className="overflow-hidden hover:shadow-lg transition-shadow">
+              {/* Meal Image */}
+              <div className="relative h-48 bg-neutral-100">
+                {meal.imageUrl ? (
+                  <Image
+                    src={meal.imageUrl}
+                    alt={meal.name}
+                    fill
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="flex items-center justify-center h-full">
+                    <ChefHat className="h-16 w-16 text-neutral-300" />
+                  </div>
+                )}
+                <div className="absolute top-2 right-2">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button variant="secondary" size="icon" className="h-8 w-8">
+                        <MoreHorizontal className="h-4 w-4" />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuLabel>Actions</DropdownMenuLabel>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuItem asChild>
+                        <Link href={`/nutritionist/meals/${meal.id}/edit`}>
+                          <Edit className="h-4 w-4 mr-2" />
+                          Edit
+                        </Link>
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        className="text-red-600"
+                        onClick={() => deleteMeal(meal.id)}
+                      >
+                        <Trash2 className="h-4 w-4 mr-2" />
+                        Delete
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </div>
+                <div className="absolute top-2 left-2">
+                  <span className="text-2xl">{getMealTypeIcon(meal.mealType)}</span>
+                </div>
+              </div>
+
+              {/* Meal Info */}
+              <CardHeader>
+                <div className="space-y-2">
+                  <div className="flex items-start justify-between">
+                    <h3 className="font-semibold text-lg line-clamp-1">{meal.name}</h3>
+                  </div>
+                  <p className="text-sm text-neutral-600 line-clamp-2">
+                    {meal.description}
+                  </p>
+                </div>
+              </CardHeader>
+
+              <CardContent className="space-y-4">
+                {/* Badges */}
+                <div className="flex flex-wrap gap-2">
+                  <Badge variant="secondary" className={getDietTypeColor(meal.dietType)}>
+                    {meal.dietType.replace('_', ' ')}
+                  </Badge>
+                  <Badge variant="outline">
+                    {meal.servings} {meal.servings === 1 ? 'serving' : 'servings'}
+                  </Badge>
+                </div>
+
+                {/* Nutrition Info */}
+                <div className="grid grid-cols-2 gap-3">
+                  <div className="flex items-center gap-2">
+                    <Flame className="h-4 w-4 text-orange-500" />
+                    <div className="text-sm">
+                      <p className="font-semibold">{meal.calories}</p>
+                      <p className="text-neutral-600 text-xs">calories</p>
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Clock className="h-4 w-4 text-blue-500" />
+                    <div className="text-sm">
+                      <p className="font-semibold">{meal.prepTime + meal.cookTime}</p>
+                      <p className="text-neutral-600 text-xs">minutes</p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Macros */}
+                <div className="grid grid-cols-3 gap-2 pt-3 border-t">
+                  <div className="text-center">
+                    <p className="text-sm font-semibold text-red-600">{meal.protein}g</p>
+                    <p className="text-xs text-neutral-600">Protein</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-sm font-semibold text-blue-600">{meal.carbs}g</p>
+                    <p className="text-xs text-neutral-600">Carbs</p>
+                  </div>
+                  <div className="text-center">
+                    <p className="text-sm font-semibold text-yellow-600">{meal.fats}g</p>
+                    <p className="text-xs text-neutral-600">Fats</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

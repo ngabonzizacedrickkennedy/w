@@ -1,5 +1,6 @@
 package com.sheshape.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -33,29 +34,29 @@ public class Meal {
     
     @Enumerated(EnumType.STRING)
     @Column(name = "meal_type", nullable = false)
-    private MealType mealType; // BREAKFAST, LUNCH, DINNER, SNACK
+    private MealType mealType;
     
     @Enumerated(EnumType.STRING)
     @Column(name = "diet_type", nullable = false)
-    private DietType dietType; // BALANCED, LOW_CARB, HIGH_PROTEIN, VEGAN, VEGETARIAN, KETO, PALEO
+    private DietType dietType;
     
     @Column(nullable = false)
     private Integer calories;
     
     @Column(nullable = false)
-    private Double protein; // in grams
+    private Double protein;
     
     @Column(nullable = false)
-    private Double carbs; // in grams
+    private Double carbs;
     
     @Column(nullable = false)
-    private Double fats; // in grams
+    private Double fats;
     
     @Column(name = "prep_time")
-    private Integer prepTime; // in minutes
+    private Integer prepTime;
     
     @Column(name = "cook_time")
-    private Integer cookTime; // in minutes
+    private Integer cookTime;
     
     @Column(nullable = false)
     private Integer servings;
@@ -81,9 +82,14 @@ public class Meal {
     @Column(name = "tag")
     private List<String> tags = new ArrayList<>();
     
-    @ManyToOne(fetch = FetchType.LAZY)
+    // FIXED: Added @JsonIgnoreProperties to prevent infinite recursion during serialization
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "created_by")
-    private User createdBy; // The nutritionist who created this meal
+    @JsonIgnoreProperties({"enrolledPrograms", "favoritedPrograms", "purchasedProducts", "orders", 
+                          "cartItems", "nutritionPlans", "enrolledNutritionPlans", "reviews", 
+                          "notifications", "mealLogs", "dailyMealPlans", "nutritionProfile", 
+                          "password", "roles", "createdMeals"})
+    private User createdBy;
     
     @Column(name = "is_active")
     private Boolean isActive = true;
