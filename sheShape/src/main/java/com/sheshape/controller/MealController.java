@@ -1,5 +1,6 @@
 package com.sheshape.controller;
 
+import com.sheshape.dto.MealDTO;
 import com.sheshape.model.DailyMealPlan;
 import com.sheshape.model.Meal;
 import com.sheshape.model.UserNutritionProfile;
@@ -17,6 +18,7 @@ import java.time.LocalDate;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.stream.Collectors;
 
 @RestController
 @RequestMapping("/api/meals")
@@ -94,11 +96,14 @@ public class MealController {
     }
     
     @GetMapping("/nutritionist/{nutritionistId}")
-    @Operation(summary = "Get meals created by a specific nutritionist")
-    public ResponseEntity<List<Meal>> getMealsByNutritionist(@PathVariable Long nutritionistId) {
-        List<Meal> meals = mealService.getMealsByNutritionist(nutritionistId);
-        return ResponseEntity.ok(meals);
-    }
+@Operation(summary = "Get meals created by a specific nutritionist")
+public ResponseEntity<List<MealDTO>> getMealsByNutritionist(@PathVariable Long nutritionistId) {
+    List<Meal> meals = mealService.getMealsByNutritionist(nutritionistId);
+    List<MealDTO> mealDTOs = meals.stream()
+            .map(MealDTO::new)
+            .collect(Collectors.toList());
+    return ResponseEntity.ok(mealDTOs);
+}
     
     @GetMapping("/{mealId}/rating")
     @Operation(summary = "Get average rating for a meal")
