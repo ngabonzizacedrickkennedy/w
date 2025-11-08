@@ -70,7 +70,7 @@ public class NutritionPlanController {
     // User nutrition plan endpoints
     
     @GetMapping("/users/{userId}/plans")
-    @PreAuthorize("hasRole('ADMIN') or @userSecurity.isCurrentUser(#userId)")
+     @PreAuthorize("hasRole('ADMIN') or hasRole('NUTRITIONIST') or @userSecurity.isCurrentUser(#userId)")
     public ResponseEntity<List<UserNutritionPlanDto>> getUserPlans(@PathVariable Long userId) {
         return ResponseEntity.ok(nutritionPlanService.getUserNutritionPlans(userId));
     }
