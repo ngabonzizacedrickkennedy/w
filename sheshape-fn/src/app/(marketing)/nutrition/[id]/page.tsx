@@ -37,7 +37,7 @@ export default function NutritionPlanDetailPage() {
   const { user } = useAuth();
   const [plan, setPlan] = useState<NutritionPlan | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  const [isPurchasing, setIsPurchasing] = useState(false);
+  
 
   const planId = parseInt(params.id as string);
 
@@ -63,23 +63,13 @@ export default function NutritionPlanDetailPage() {
 
   
 
-  const handlePurchase = async () => {
+  const handlePurchase = () => {
     if (!user) {
+      toast.info('Please log in to start this nutrition plan');
       router.push('/login');
       return;
     }
-
-    setIsPurchasing(true);
-    try {
-      await nutritionService.purchasePlan(user.id, planId);
-      toast.success('Plan purchased successfully!');
-      router.push('/dashboard/nutrition');
-    } catch (error) {
-      console.error('Failed to purchase plan:', error);
-      toast.error('Failed to purchase plan. Please try again.');
-    } finally {
-      setIsPurchasing(false);
-    }
+    router.push(`/nutrition/${planId}/payment`);
   };
 
   const getDurationLabel = (days: number) => {
@@ -491,9 +481,8 @@ export default function NutritionPlanDetailPage() {
                       className="w-full" 
                       size="lg"
                       onClick={handlePurchase}
-                      disabled={isPurchasing}
                     >
-                      {isPurchasing ? 'Processing...' : 'Start Your Journey'}
+                      Start Your Journey
                     </Button>
                     
                     <Button variant="outline" className="w-full" asChild>
