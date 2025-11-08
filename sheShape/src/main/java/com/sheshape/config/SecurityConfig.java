@@ -103,6 +103,9 @@ public class SecurityConfig {
                         // Nutritionist-specific endpoints - Require NUTRITIONIST or ADMIN role
                         .requestMatchers("/api/nutrition/plans/new").hasAnyRole("NUTRITIONIST", "ADMIN")
                         .requestMatchers("/api/nutrition/plans/{id}/edit").hasAnyRole("NUTRITIONIST", "ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/nutrition/plans").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/nutrition/plans/{id}").permitAll()
+                         .requestMatchers(HttpMethod.GET, "/api/nutrition/nutritionist/{nutritionistId}/plans").permitAll()
 
                         // All other endpoints require authentication
                         .anyRequest().authenticated()
