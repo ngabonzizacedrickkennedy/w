@@ -100,7 +100,7 @@ export default function NutritionPaymentPage({
     return v;
   };
 
-  const handleProcessPayment = async () => {
+   const handleProcessPayment = async () => {
     if (!plan || !user) return;
 
     // Validate payment form
@@ -134,8 +134,8 @@ export default function NutritionPaymentPage({
       // Simulate payment processing
       await new Promise((resolve) => setTimeout(resolve, 2000));
 
-      // Purchase nutrition plan
-      await nutritionService.purchasePlan(user.id, plan.id);
+      // Purchase nutrition plan - FIXED: remove userId parameter
+      await nutritionService.purchasePlan(plan.id);
 
       // Show success message
       toast.success("Payment Successful! Welcome to your nutrition journey! 🎉");
@@ -146,7 +146,8 @@ export default function NutritionPaymentPage({
       }, 1500);
     } catch (err: any) {
       console.error("Payment error:", err);
-      if (err?.response?.data?.message?.includes("already enrolled")) {
+      if (err?.response?.data?.message?.includes("already enrolled") || 
+          err?.response?.data?.message?.includes("already has this plan")) {
         toast.info("You're already enrolled! Redirecting...");
         setTimeout(() => {
           router.push("/my-nutrition");

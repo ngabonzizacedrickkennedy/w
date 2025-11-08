@@ -110,11 +110,14 @@ export const nutritionService = {
   },
   
   // Purchase a nutrition plan for a user
-  async purchasePlan(userId: number, planId: number): Promise<UserNutritionPlan> {
-    const response = await api.post(`/api/nutrition/users/${userId}/plans/${planId}/purchase`);
+async purchasePlan(planId: number): Promise<UserNutritionPlan> {
+    const response = await api.post(`/api/nutrition/plans/${planId}/purchase`);
     return response.data;
   },
-  
+  async getMyPlans(): Promise<UserNutritionPlan[]> {
+    const response = await api.get('/api/nutrition/my-plans');
+    return response.data;
+  },
   // Update user's nutrition plan status
   updateUserPlanStatus: async (userId: number, planId: number, status: string): Promise<UserNutritionPlan> => {
     const response = await api.put(`/api/nutrition/users/${userId}/plans/${planId}/status`, null, {
