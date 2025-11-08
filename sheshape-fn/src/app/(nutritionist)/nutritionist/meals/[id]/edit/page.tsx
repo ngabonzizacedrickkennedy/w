@@ -165,28 +165,28 @@ export default function EditMealPage() {
 
   // Upload image to S3
   const uploadImage = async (file: File) => {
-    setIsUploadingImage(true);
-    const uploadFormData = new FormData();
-    uploadFormData.append('file', file);
+  setIsUploadingImage(true);
+  const uploadFormData = new FormData();
+  uploadFormData.append('image', file); // Changed from 'file' to 'image'
 
-    try {
-      const response = await api.post('/api/upload', uploadFormData, {
-        headers: {
-          'Content-Type': 'multipart/form-data',
-        },
-      });
+  try {
+    const response = await api.post('/api/uploads/meal-image', uploadFormData, { // Changed from '/api/upload' to '/api/uploads/meal-image'
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+    });
 
-      const imageUrl = response.data.url || response.data.fileUrl || response.data;
-      setUploadedImageUrl(imageUrl);
-      setFormData(prev => ({ ...prev, imageUrl }));
-      toast.success('Image uploaded successfully');
-    } catch (error) {
-      console.error('Image upload failed:', error);
-      toast.error('Failed to upload image. Please try again.');
-    } finally {
-      setIsUploadingImage(false);
-    }
-  };
+    const imageUrl = response.data.imageUrl; // Changed to match backend response structure
+    setUploadedImageUrl(imageUrl);
+    setFormData(prev => ({ ...prev, imageUrl }));
+    toast.success('Image uploaded successfully');
+  } catch (error) {
+    console.error('Image upload failed:', error);
+    toast.error('Failed to upload image. Please try again.');
+  } finally {
+    setIsUploadingImage(false);
+  }
+};
 
   // Remove uploaded image
   const removeImage = () => {
