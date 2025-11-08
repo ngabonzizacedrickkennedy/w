@@ -1,10 +1,11 @@
 // src/app/(nutritionist)/nutritionist/meals/create/page.tsx
 'use client';
 
-import { useState } from 'react';
+import { useState, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { useAuth } from '@/context/AuthContext';
 import { mealService } from '@/services/mealService';
+import { api } from '@/lib/api';
 import { MealFormData, MealType, DietType } from '@/types/meal';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -29,9 +30,11 @@ import {
   Flame,
   Users,
   Upload,
-  Loader2
+  Loader2,
+  Image as ImageIcon
 } from 'lucide-react';
 import Link from 'next/link';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { toast } from 'react-toastify';
 
@@ -39,10 +42,14 @@ export default function CreateMealPage() {
   const router = useRouter();
   const { user } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
   const [currentIngredient, setCurrentIngredient] = useState('');
   const [currentInstruction, setCurrentInstruction] = useState('');
   const [currentAllergen, setCurrentAllergen] = useState('');
   const [currentTag, setCurrentTag] = useState('');
+  const [selectedImage, setSelectedImage] = useState<File | null>(null);
+  const [uploadedImageUrl, setUploadedImageUrl] = useState('');
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [formData, setFormData] = useState<MealFormData>({
     name: '',
@@ -63,6 +70,19 @@ export default function CreateMealPage() {
     tags: []
   });
 
+  const containerVariants = {
+    hidden: { opacity: 0 },
+    visible: {
+      opacity: 1,
+      transition: { staggerChildren: 0.1 }
+    }
+  };
+
+  const itemVariants = {
+    hidden: { y: 20, opacity: 0 },
+    visible: { y: 0, opacity: 1 }
+  };
+
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
     const { name, value } = e.target;
     setFormData(prev => ({
@@ -74,10 +94,78 @@ export default function CreateMealPage() {
   };
 
   const handleSelectChange = (name: string, value: string) => {
-    setFormData(prev => ({
-      ...prev,
-      [name]: value
-    }));
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  // Handle image file selection
+  const handleImageSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    const file = files[0];
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select a valid image file');
+      return;
+    }
+
+    // Validate file size (5MB max)
+    const maxSize = 5 * 1024 * 1024;
+    if (file.size > maxSize) {
+      toast.error('Image file size must not exceed 5MB');
+      return;
+    }
+
+    setSelectedImage(file);
+  };
+
+  // Upload image to S3
+  const uploadImage = async () => {
+    if (!selectedImage) {
+      toast.error('Please select an image file first');
+      return;
+    }
+
+    setIsUploadingImage(true);
+
+    try {
+      const formData = new FormData();
+      formData.append('image', selectedImage);
+
+      const response = await api.post('/api/uploads/meal-image', formData, {
+        headers: {
+          'Content-Type': 'multipart/form-data',
+        },
+      });
+
+      const imageUrl = response.data.imageUrl;
+      setUploadedImageUrl(imageUrl);
+      setFormData(prev => ({ ...prev, imageUrl }));
+      setSelectedImage(null);
+
+      // Clear file input
+      if (fileInputRef.current) {
+        fileInputRef.current.value = '';
+      }
+
+      toast.success('Image uploaded successfully');
+    } catch (err) {
+      console.error('Error uploading image:', err);
+      toast.error('Failed to upload image. Please try again.');
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  // Remove uploaded image
+  const removeImage = () => {
+    setUploadedImageUrl('');
+    setFormData(prev => ({ ...prev, imageUrl: '' }));
+    setSelectedImage(null);
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
   };
 
   const addIngredient = () => {
@@ -115,7 +203,7 @@ export default function CreateMealPage() {
   };
 
   const addAllergen = () => {
-    if (currentAllergen.trim() && !formData.allergens.includes(currentAllergen.trim())) {
+    if (currentAllergen.trim()) {
       setFormData(prev => ({
         ...prev,
         allergens: [...prev.allergens, currentAllergen.trim()]
@@ -124,15 +212,15 @@ export default function CreateMealPage() {
     }
   };
 
-  const removeAllergen = (allergen: string) => {
+  const removeAllergen = (index: number) => {
     setFormData(prev => ({
       ...prev,
-      allergens: prev.allergens.filter(a => a !== allergen)
+      allergens: prev.allergens.filter((_, i) => i !== index)
     }));
   };
 
   const addTag = () => {
-    if (currentTag.trim() && !formData.tags.includes(currentTag.trim())) {
+    if (currentTag.trim()) {
       setFormData(prev => ({
         ...prev,
         tags: [...prev.tags, currentTag.trim()]
@@ -141,24 +229,23 @@ export default function CreateMealPage() {
     }
   };
 
-  const removeTag = (tag: string) => {
+  const removeTag = (index: number) => {
     setFormData(prev => ({
       ...prev,
-      tags: prev.tags.filter(t => t !== tag)
+      tags: prev.tags.filter((_, i) => i !== index)
     }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    // Validation
-    if (!formData.name.trim()) {
-      toast.error('Please enter a meal name');
+    if (!user) {
+      toast.error('You must be logged in to create a meal');
       return;
     }
 
-    if (!formData.description.trim()) {
-      toast.error('Please enter a meal description');
+    if (!formData.name.trim()) {
+      toast.error('Meal name is required');
       return;
     }
 
@@ -172,20 +259,10 @@ export default function CreateMealPage() {
       return;
     }
 
-    if (formData.calories <= 0) {
-      toast.error('Calories must be greater than 0');
-      return;
-    }
-
-    if (formData.servings <= 0) {
-      toast.error('Servings must be greater than 0');
-      return;
-    }
-
     setIsSubmitting(true);
 
     try {
-      await mealService.createMeal(formData, user!.id);
+      await mealService.createMeal(formData, user.id);
       toast.success('Meal created successfully!');
       router.push('/nutritionist/meals');
     } catch (error: any) {
@@ -196,40 +273,24 @@ export default function CreateMealPage() {
     }
   };
 
-  const containerVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: {
-      opacity: 1,
-      y: 0,
-      transition: {
-        duration: 0.4,
-        staggerChildren: 0.1
-      }
-    }
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, x: -20 },
-    visible: {
-      opacity: 1,
-      x: 0
-    }
-  };
-
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-10">
+    <div className="container max-w-5xl mx-auto px-4 py-8">
       {/* Header */}
-      <div className="flex items-center gap-4">
-        <Button variant="ghost" size="icon" asChild>
+      <div className="mb-6">
+        <Button variant="ghost" asChild className="mb-4">
           <Link href="/nutritionist/meals">
-            <ArrowLeft className="h-5 w-5" />
+            <ArrowLeft className="h-4 w-4 mr-2" />
+            Back to Meals
           </Link>
         </Button>
-        <div>
-          <h1 className="text-3xl font-bold">Create New Meal</h1>
-          <p className="text-neutral-600 mt-1">
-            Add a nutritious meal to your library
-          </p>
+        <div className="flex items-center gap-3 mb-2">
+          <div className="h-12 w-12 rounded-lg bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center">
+            <ChefHat className="h-6 w-6 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-3xl font-bold">Create New Meal</h1>
+            <p className="text-neutral-600">Add a new meal to your library</p>
+          </div>
         </div>
       </div>
 
@@ -243,63 +304,112 @@ export default function CreateMealPage() {
         {/* Basic Information */}
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <ChefHat className="h-5 w-5" />
-              Basic Information
-            </CardTitle>
+            <CardTitle>Basic Information</CardTitle>
             <CardDescription>
-              Essential details about your meal
+              Provide the essential details about your meal
             </CardDescription>
           </CardHeader>
           
           <CardContent className="space-y-6">
-            {/* Meal Name */}
             <motion.div variants={itemVariants} className="space-y-2">
               <Label htmlFor="name">Meal Name *</Label>
               <Input
                 id="name"
                 name="name"
-                placeholder="e.g., Grilled Chicken Salad"
                 value={formData.name}
                 onChange={handleInputChange}
+                placeholder="e.g., Grilled Chicken Salad"
                 required
                 disabled={isSubmitting}
               />
             </motion.div>
 
-            {/* Description */}
             <motion.div variants={itemVariants} className="space-y-2">
               <Label htmlFor="description">Description *</Label>
               <Textarea
                 id="description"
                 name="description"
-                placeholder="Describe your meal, its benefits, and what makes it special..."
                 value={formData.description}
                 onChange={handleInputChange}
+                placeholder="Describe your meal..."
                 rows={4}
                 required
                 disabled={isSubmitting}
               />
             </motion.div>
 
-            {/* Image URL */}
+            {/* Image Upload Section */}
             <motion.div variants={itemVariants} className="space-y-2">
-              <Label htmlFor="imageUrl" className="flex items-center gap-2">
-                <Upload className="h-4 w-4" />
-                Image URL (optional)
-              </Label>
-              <Input
-                id="imageUrl"
-                name="imageUrl"
-                placeholder="https://example.com/meal-image.jpg"
-                value={formData.imageUrl}
-                onChange={handleInputChange}
-                disabled={isSubmitting}
-              />
+              <Label>Meal Image</Label>
+              <div className="border-2 border-dashed border-neutral-200 rounded-lg p-6">
+                {uploadedImageUrl ? (
+                  <div className="space-y-4">
+                    <div className="relative w-full h-48 rounded-lg overflow-hidden">
+                      <Image
+                        src={uploadedImageUrl}
+                        alt="Meal preview"
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={removeImage}
+                      disabled={isSubmitting}
+                      className="w-full"
+                    >
+                      <X className="h-4 w-4 mr-2" />
+                      Remove Image
+                    </Button>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex flex-col items-center justify-center text-center">
+                      <ImageIcon className="h-12 w-12 text-neutral-400 mb-2" />
+                      <p className="text-sm text-neutral-600 mb-1">
+                        {selectedImage ? selectedImage.name : 'No image selected'}
+                      </p>
+                      <p className="text-xs text-neutral-500">
+                        PNG, JPG, JPEG up to 5MB
+                      </p>
+                    </div>
+                    
+                    <Input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleImageSelect}
+                      disabled={isSubmitting || isUploadingImage}
+                      className="cursor-pointer"
+                    />
+                    
+                    {selectedImage && (
+                      <Button
+                        type="button"
+                        onClick={uploadImage}
+                        disabled={isSubmitting || isUploadingImage}
+                        className="w-full"
+                      >
+                        {isUploadingImage ? (
+                          <>
+                            <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-4 w-4 mr-2" />
+                            Upload Image
+                          </>
+                        )}
+                      </Button>
+                    )}
+                  </div>
+                )}
+              </div>
             </motion.div>
 
-            {/* Meal Type and Diet Type */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <motion.div variants={itemVariants} className="space-y-2">
                 <Label htmlFor="mealType">Meal Type *</Label>
                 <Select
@@ -359,15 +469,13 @@ export default function CreateMealPage() {
           <CardContent className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
               <motion.div variants={itemVariants} className="space-y-2">
-                <Label htmlFor="calories">Calories (kcal) *</Label>
+                <Label htmlFor="calories">Calories *</Label>
                 <Input
                   id="calories"
                   name="calories"
                   type="number"
                   min="0"
-                  step="1"
-                  placeholder="0"
-                  value={formData.calories || ''}
+                  value={formData.calories}
                   onChange={handleInputChange}
                   required
                   disabled={isSubmitting}
@@ -382,8 +490,7 @@ export default function CreateMealPage() {
                   type="number"
                   min="0"
                   step="0.1"
-                  placeholder="0"
-                  value={formData.protein || ''}
+                  value={formData.protein}
                   onChange={handleInputChange}
                   required
                   disabled={isSubmitting}
@@ -398,8 +505,7 @@ export default function CreateMealPage() {
                   type="number"
                   min="0"
                   step="0.1"
-                  placeholder="0"
-                  value={formData.carbs || ''}
+                  value={formData.carbs}
                   onChange={handleInputChange}
                   required
                   disabled={isSubmitting}
@@ -414,8 +520,7 @@ export default function CreateMealPage() {
                   type="number"
                   min="0"
                   step="0.1"
-                  placeholder="0"
-                  value={formData.fats || ''}
+                  value={formData.fats}
                   onChange={handleInputChange}
                   required
                   disabled={isSubmitting}
@@ -425,30 +530,25 @@ export default function CreateMealPage() {
           </CardContent>
         </Card>
 
-        {/* Preparation Details */}
+        {/* Time & Servings */}
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Clock className="h-5 w-5" />
               Preparation Details
             </CardTitle>
-            <CardDescription>
-              Time and serving information
-            </CardDescription>
           </CardHeader>
           
           <CardContent className="space-y-6">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
               <motion.div variants={itemVariants} className="space-y-2">
-                <Label htmlFor="prepTime">Prep Time (minutes) *</Label>
+                <Label htmlFor="prepTime">Prep Time (min) *</Label>
                 <Input
                   id="prepTime"
                   name="prepTime"
                   type="number"
                   min="0"
-                  step="1"
-                  placeholder="0"
-                  value={formData.prepTime || ''}
+                  value={formData.prepTime}
                   onChange={handleInputChange}
                   required
                   disabled={isSubmitting}
@@ -456,15 +556,13 @@ export default function CreateMealPage() {
               </motion.div>
 
               <motion.div variants={itemVariants} className="space-y-2">
-                <Label htmlFor="cookTime">Cook Time (minutes) *</Label>
+                <Label htmlFor="cookTime">Cook Time (min) *</Label>
                 <Input
                   id="cookTime"
                   name="cookTime"
                   type="number"
                   min="0"
-                  step="1"
-                  placeholder="0"
-                  value={formData.cookTime || ''}
+                  value={formData.cookTime}
                   onChange={handleInputChange}
                   required
                   disabled={isSubmitting}
@@ -472,18 +570,13 @@ export default function CreateMealPage() {
               </motion.div>
 
               <motion.div variants={itemVariants} className="space-y-2">
-                <Label htmlFor="servings" className="flex items-center gap-2">
-                  <Users className="h-4 w-4" />
-                  Servings *
-                </Label>
+                <Label htmlFor="servings">Servings *</Label>
                 <Input
                   id="servings"
                   name="servings"
                   type="number"
                   min="1"
-                  step="1"
-                  placeholder="1"
-                  value={formData.servings || ''}
+                  value={formData.servings}
                   onChange={handleInputChange}
                   required
                   disabled={isSubmitting}
@@ -496,26 +589,22 @@ export default function CreateMealPage() {
         {/* Ingredients */}
         <Card>
           <CardHeader>
-            <CardTitle>Ingredients *</CardTitle>
+            <CardTitle>Ingredients</CardTitle>
             <CardDescription>
-              Add all ingredients needed for this meal
+              List all ingredients needed for this meal
             </CardDescription>
           </CardHeader>
           
           <CardContent className="space-y-4">
             <div className="flex gap-2">
               <Input
-                placeholder="e.g., 2 cups of rice"
                 value={currentIngredient}
                 onChange={(e) => setCurrentIngredient(e.target.value)}
+                placeholder="e.g., 2 cups of rice"
                 onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addIngredient())}
                 disabled={isSubmitting}
               />
-              <Button
-                type="button"
-                onClick={addIngredient}
-                disabled={isSubmitting}
-              >
+              <Button type="button" onClick={addIngredient} disabled={isSubmitting}>
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
@@ -523,19 +612,8 @@ export default function CreateMealPage() {
             {formData.ingredients.length > 0 && (
               <div className="space-y-2">
                 {formData.ingredients.map((ingredient, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 20 }}
-                    className="flex items-center justify-between p-3 bg-neutral-50 rounded-lg"
-                  >
-                    <span className="text-sm">
-                      <span className="font-semibold text-neutral-700 mr-2">
-                        {index + 1}.
-                      </span>
-                      {ingredient}
-                    </span>
+                  <div key={index} className="flex items-center justify-between p-3 bg-neutral-50 rounded-lg">
+                    <span className="text-sm">{ingredient}</span>
                     <Button
                       type="button"
                       variant="ghost"
@@ -545,7 +623,7 @@ export default function CreateMealPage() {
                     >
                       <X className="h-4 w-4" />
                     </Button>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             )}
@@ -555,27 +633,22 @@ export default function CreateMealPage() {
         {/* Instructions */}
         <Card>
           <CardHeader>
-            <CardTitle>Cooking Instructions *</CardTitle>
+            <CardTitle>Instructions</CardTitle>
             <CardDescription>
-              Step-by-step instructions for preparing the meal
+              Step-by-step cooking instructions
             </CardDescription>
           </CardHeader>
           
           <CardContent className="space-y-4">
             <div className="flex gap-2">
               <Textarea
-                placeholder="e.g., Heat oil in a pan over medium heat"
                 value={currentInstruction}
                 onChange={(e) => setCurrentInstruction(e.target.value)}
+                placeholder="e.g., Heat oil in a pan..."
                 rows={2}
                 disabled={isSubmitting}
               />
-              <Button
-                type="button"
-                onClick={addInstruction}
-                disabled={isSubmitting}
-                className="shrink-0"
-              >
+              <Button type="button" onClick={addInstruction} disabled={isSubmitting}>
                 <Plus className="h-4 w-4" />
               </Button>
             </div>
@@ -583,144 +656,100 @@ export default function CreateMealPage() {
             {formData.instructions.length > 0 && (
               <div className="space-y-2">
                 {formData.instructions.map((instruction, index) => (
-                  <motion.div
-                    key={index}
-                    initial={{ opacity: 0, x: -20 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: 20 }}
-                    className="flex items-start justify-between p-3 bg-neutral-50 rounded-lg"
-                  >
-                    <span className="text-sm">
-                      <span className="font-semibold text-neutral-700 mr-2">
-                        Step {index + 1}:
-                      </span>
-                      {instruction}
-                    </span>
+                  <div key={index} className="flex items-start gap-3 p-3 bg-neutral-50 rounded-lg">
+                    <Badge variant="secondary" className="mt-0.5">{index + 1}</Badge>
+                    <span className="text-sm flex-1">{instruction}</span>
                     <Button
                       type="button"
                       variant="ghost"
                       size="sm"
                       onClick={() => removeInstruction(index)}
                       disabled={isSubmitting}
-                      className="shrink-0"
                     >
                       <X className="h-4 w-4" />
                     </Button>
-                  </motion.div>
+                  </div>
                 ))}
               </div>
             )}
           </CardContent>
         </Card>
 
-        {/* Allergens */}
+        {/* Allergens & Tags */}
         <Card>
           <CardHeader>
-            <CardTitle>Allergens (Optional)</CardTitle>
+            <CardTitle>Additional Information</CardTitle>
             <CardDescription>
-              List any common allergens in this meal
+              Allergen information and meal tags (optional)
             </CardDescription>
           </CardHeader>
           
-          <CardContent className="space-y-4">
-            <div className="flex gap-2">
-              <Input
-                placeholder="e.g., Gluten, Nuts, Dairy"
-                value={currentAllergen}
-                onChange={(e) => setCurrentAllergen(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addAllergen())}
-                disabled={isSubmitting}
-              />
-              <Button
-                type="button"
-                onClick={addAllergen}
-                disabled={isSubmitting}
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
+          <CardContent className="space-y-6">
+            <div className="space-y-4">
+              <Label>Allergens</Label>
+              <div className="flex gap-2">
+                <Input
+                  value={currentAllergen}
+                  onChange={(e) => setCurrentAllergen(e.target.value)}
+                  placeholder="e.g., Nuts, Dairy"
+                  onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addAllergen())}
+                  disabled={isSubmitting}
+                />
+                <Button type="button" onClick={addAllergen} disabled={isSubmitting}>
+                  <Plus className="h-4 w-4" />
+                </Button>
+              </div>
+              {formData.allergens.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {formData.allergens.map((allergen, index) => (
+                    <Badge key={index} variant="destructive" className="gap-1">
+                      {allergen}
+                      <X
+                        className="h-3 w-3 cursor-pointer"
+                        onClick={() => removeAllergen(index)}
+                      />
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
 
-            {formData.allergens.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {formData.allergens.map((allergen) => (
-                  <Badge
-                    key={allergen}
-                    variant="secondary"
-                    className="px-3 py-1"
-                  >
-                    {allergen}
-                    <button
-                      type="button"
-                      onClick={() => removeAllergen(allergen)}
-                      disabled={isSubmitting}
-                      className="ml-2 hover:text-red-600"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
+            <div className="space-y-4">
+              <Label>Tags</Label>
+              <div className="flex gap-2">
+                <Input
+                  value={currentTag}
+                  onChange={(e) => setCurrentTag(e.target.value)}
+                  placeholder="e.g., Quick, Healthy"
+                  onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
+                  disabled={isSubmitting}
+                />
+                <Button type="button" onClick={addTag} disabled={isSubmitting}>
+                  <Plus className="h-4 w-4" />
+                </Button>
               </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Tags */}
-        <Card>
-          <CardHeader>
-            <CardTitle>Tags (Optional)</CardTitle>
-            <CardDescription>
-              Add tags to help categorize and find this meal
-            </CardDescription>
-          </CardHeader>
-          
-          <CardContent className="space-y-4">
-            <div className="flex gap-2">
-              <Input
-                placeholder="e.g., Quick, Easy, Budget-friendly"
-                value={currentTag}
-                onChange={(e) => setCurrentTag(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && (e.preventDefault(), addTag())}
-                disabled={isSubmitting}
-              />
-              <Button
-                type="button"
-                onClick={addTag}
-                disabled={isSubmitting}
-              >
-                <Plus className="h-4 w-4" />
-              </Button>
+              {formData.tags.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {formData.tags.map((tag, index) => (
+                    <Badge key={index} variant="secondary" className="gap-1">
+                      {tag}
+                      <X
+                        className="h-3 w-3 cursor-pointer"
+                        onClick={() => removeTag(index)}
+                      />
+                    </Badge>
+                  ))}
+                </div>
+              )}
             </div>
-
-            {formData.tags.length > 0 && (
-              <div className="flex flex-wrap gap-2">
-                {formData.tags.map((tag) => (
-                  <Badge
-                    key={tag}
-                    variant="outline"
-                    className="px-3 py-1"
-                  >
-                    {tag}
-                    <button
-                      type="button"
-                      onClick={() => removeTag(tag)}
-                      disabled={isSubmitting}
-                      className="ml-2 hover:text-red-600"
-                    >
-                      <X className="h-3 w-3" />
-                    </button>
-                  </Badge>
-                ))}
-              </div>
-            )}
           </CardContent>
         </Card>
 
         {/* Submit Button */}
-        <motion.div variants={itemVariants} className="flex gap-4">
+        <div className="flex gap-4">
           <Button
             type="submit"
-            size="lg"
-            disabled={isSubmitting}
+            disabled={isSubmitting || isUploadingImage}
             className="flex-1"
           >
             {isSubmitting ? (
@@ -735,19 +764,15 @@ export default function CreateMealPage() {
               </>
             )}
           </Button>
-          
           <Button
             type="button"
             variant="outline"
-            size="lg"
-            asChild
+            onClick={() => router.push('/nutritionist/meals')}
             disabled={isSubmitting}
           >
-            <Link href="/nutritionist/meals">
-              Cancel
-            </Link>
+            Cancel
           </Button>
-        </motion.div>
+        </div>
       </motion.form>
     </div>
   );
