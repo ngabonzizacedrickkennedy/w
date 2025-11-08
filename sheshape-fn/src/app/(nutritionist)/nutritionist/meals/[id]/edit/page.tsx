@@ -98,11 +98,11 @@ export default function EditMealPage() {
       const meal = await mealService.getMealById(mealId);
       
       // Check if current user is the owner
-      if (meal.createdBy?.id !== user?.id) {
-        toast.error('You do not have permission to edit this meal');
-        router.push('/nutritionist/meals');
-        return;
-      }
+      if (meal.createdById !== user?.id) {
+  toast.error('You do not have permission to edit this meal');
+  router.push('/nutritionist/meals');
+  return;
+}
       
       setFormData({
         name: meal.name,

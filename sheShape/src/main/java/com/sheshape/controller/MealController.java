@@ -58,9 +58,10 @@ public class MealController {
     
     @GetMapping("/{mealId}")
     @Operation(summary = "Get meal by ID")
-    public ResponseEntity<Meal> getMealById(@PathVariable Long mealId) {
+    public ResponseEntity<MealDTO> getMealById(@PathVariable Long mealId) {
         Meal meal = mealService.getMealById(mealId);
-        return ResponseEntity.ok(meal);
+        MealDTO mealDTO = new MealDTO(meal);
+        return ResponseEntity.ok(mealDTO);
     }
     
     @GetMapping
@@ -96,14 +97,14 @@ public class MealController {
     }
     
     @GetMapping("/nutritionist/{nutritionistId}")
-@Operation(summary = "Get meals created by a specific nutritionist")
-public ResponseEntity<List<MealDTO>> getMealsByNutritionist(@PathVariable Long nutritionistId) {
-    List<Meal> meals = mealService.getMealsByNutritionist(nutritionistId);
-    List<MealDTO> mealDTOs = meals.stream()
-            .map(MealDTO::new)
-            .collect(Collectors.toList());
-    return ResponseEntity.ok(mealDTOs);
-}
+    @Operation(summary = "Get meals created by a specific nutritionist")
+    public ResponseEntity<List<MealDTO>> getMealsByNutritionist(@PathVariable Long nutritionistId) {
+        List<Meal> meals = mealService.getMealsByNutritionist(nutritionistId);
+        List<MealDTO> mealDTOs = meals.stream()
+                .map(MealDTO::new)
+                .collect(Collectors.toList());
+        return ResponseEntity.ok(mealDTOs);
+    }
     
     @GetMapping("/{mealId}/rating")
     @Operation(summary = "Get average rating for a meal")
@@ -194,10 +195,10 @@ public ResponseEntity<List<MealDTO>> getMealsByNutritionist(@PathVariable Long n
         return ResponseEntity.ok(completedPlan);
     }
     
-    @PostMapping("/daily-plan/{userId}/regenerate")
-    @Operation(summary = "Regenerate meal plan for a date range")
-    public ResponseEntity<Map<String, String>> regenerateMealPlan(
-        @PathVariable Long userId,
+    @PostMapping("/daily-plan/regenerate")
+    @Operation(summary = "Regenerate daily meal plan", description = "Regenerates meal plans for a date range")
+    public ResponseEntity<Map<String, String>> regenerateDailyMealPlan(
+        @RequestParam Long userId,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
     ) {
@@ -207,9 +208,113 @@ public ResponseEntity<List<MealDTO>> getMealsByNutritionist(@PathVariable Long n
         return ResponseEntity.ok(response);
     }
     
-    // ========== STATISTICS ==========
+    // ========== MEAL LOG OPERATIONS ==========
     
-    @GetMapping("/stats/{userId}/calories-today")
+    @PostMapping("/log")
+    @Operation(summary = "Log a meal manually", description = "Users can manually log meals they consumed")
+    public ResponseEntity<Map<String, Object>> logMeal(
+        @RequestParam Long userId,
+        @RequestParam Long mealId,
+        @RequestParam Double servings,
+        @RequestParam(required = false) Integer rating,
+        @RequestParam(required = false) String notes
+    ) {
+        mealService.logMeal(userId, mealId, servings, rating, notes);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", "Meal logged successfully");
+        return ResponseEntity.ok(response);
+    }
+    
+    @PostMapping("/log/from-plan")
+    @Operation(summary = "Log a meal from daily plan", description = "Log a meal that was part of the daily plan")
+    public ResponseEntity<Map<String, Object>> logMealFromPlan(
+        @RequestParam Long userId,
+        @RequestParam Long dailyMealPlanId,
+        @RequestParam(required = false) Integer rating,
+        @RequestParam(required = false) String notes
+    ) {
+        mealService.logMealFromPlan(userId, dailyMealPlanId, rating, notes);
+        Map<String, Object> response = new HashMap<>();
+        response.put("message", "Meal logged from plan successfully");
+        return ResponseEntity.ok(response);
+    }
+    
+    @GetMapping("/log/{userId}")
+    @Operation(summary = "Get user's meal logs")
+    public ResponseEntity<List<Map<String, Object>>> getUserMealLogs(@PathVariable Long userId) {
+        List<Map<String, Object>> logs = mealService.getUserMealLogs(userId).stream()
+            .map(log -> {
+                Map<String, Object> logMap = new HashMap<>();
+                logMap.put("id", log.getId());
+                logMap.put("consumedAt", log.getConsumedAt());
+                logMap.put("servingsConsumed", log.getServingsConsumed());
+                logMap.put("caloriesConsumed", log.getCaloriesConsumed());
+                logMap.put("proteinConsumed", log.getProteinConsumed());
+                logMap.put("carbsConsumed", log.getCarbsConsumed());
+                logMap.put("fatsConsumed", log.getFatsConsumed());
+                logMap.put("rating", log.getRating());
+                logMap.put("notes", log.getNotes());
+                logMap.put("mealType", log.getMealType());
+                logMap.put("meal", new MealDTO(log.getMeal()));
+                return logMap;
+            })
+            .collect(Collectors.toList());
+        return ResponseEntity.ok(logs);
+    }
+    
+    @GetMapping("/log/{userId}/range")
+    @Operation(summary = "Get user's meal logs by date range")
+    public ResponseEntity<List<Map<String, Object>>> getUserMealLogsByDateRange(
+        @PathVariable Long userId,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
+    ) {
+        List<Map<String, Object>> logs = mealService.getUserMealLogsByDateRange(userId, startDate, endDate).stream()
+            .map(log -> {
+                Map<String, Object> logMap = new HashMap<>();
+                logMap.put("id", log.getId());
+                logMap.put("consumedAt", log.getConsumedAt());
+                logMap.put("servingsConsumed", log.getServingsConsumed());
+                logMap.put("caloriesConsumed", log.getCaloriesConsumed());
+                logMap.put("proteinConsumed", log.getProteinConsumed());
+                logMap.put("carbsConsumed", log.getCarbsConsumed());
+                logMap.put("fatsConsumed", log.getFatsConsumed());
+                logMap.put("rating", log.getRating());
+                logMap.put("notes", log.getNotes());
+                logMap.put("mealType", log.getMealType());
+                logMap.put("meal", new MealDTO(log.getMeal()));
+                return logMap;
+            })
+            .collect(Collectors.toList());
+        return ResponseEntity.ok(logs);
+    }
+    
+    @GetMapping("/log/{userId}/today")
+    @Operation(summary = "Get today's meal logs")
+    public ResponseEntity<List<Map<String, Object>>> getTodaysMealLogs(@PathVariable Long userId) {
+        List<Map<String, Object>> logs = mealService.getTodaysMealLogs(userId).stream()
+            .map(log -> {
+                Map<String, Object> logMap = new HashMap<>();
+                logMap.put("id", log.getId());
+                logMap.put("consumedAt", log.getConsumedAt());
+                logMap.put("servingsConsumed", log.getServingsConsumed());
+                logMap.put("caloriesConsumed", log.getCaloriesConsumed());
+                logMap.put("proteinConsumed", log.getProteinConsumed());
+                logMap.put("carbsConsumed", log.getCarbsConsumed());
+                logMap.put("fatsConsumed", log.getFatsConsumed());
+                logMap.put("rating", log.getRating());
+                logMap.put("notes", log.getNotes());
+                logMap.put("mealType", log.getMealType());
+                logMap.put("meal", new MealDTO(log.getMeal()));
+                return logMap;
+            })
+            .collect(Collectors.toList());
+        return ResponseEntity.ok(logs);
+    }
+    
+    // ========== STATISTICS AND ANALYTICS ==========
+    
+    @GetMapping("/stats/{userId}/today-calories")
     @Operation(summary = "Get today's total calories consumed")
     public ResponseEntity<Map<String, Integer>> getTodayCalories(@PathVariable Long userId) {
         Integer calories = mealService.getTodayCaloriesConsumed(userId);
@@ -219,7 +324,7 @@ public ResponseEntity<List<MealDTO>> getMealsByNutritionist(@PathVariable Long n
     }
     
     @GetMapping("/stats/{userId}/completed-meals")
-    @Operation(summary = "Get completed meals count for a date range")
+    @Operation(summary = "Get completed meals count for date range")
     public ResponseEntity<Map<String, Long>> getCompletedMealsCount(
         @PathVariable Long userId,
         @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,

@@ -37,6 +37,7 @@ export enum Gender {
   OTHER = 'OTHER'
 }
 
+// Updated Meal interface to match MealDTO from backend
 export interface Meal {
   id: number;
   name: string;
@@ -55,17 +56,14 @@ export interface Meal {
   instructions: string[];
   allergens: string[];
   tags: string[];
-  createdBy?: {
-    id: number;
-    username: string;
-    profile?: {
-      firstName?: string;
-      lastName?: string;
-    };
-  };
   isActive: boolean;
   createdAt: string;
   updatedAt: string;
+  // Creator information from MealDTO
+  createdById?: number;
+  createdByUsername?: string;
+  createdByFirstName?: string;
+  createdByLastName?: string;
 }
 
 export interface MealFormData {
@@ -150,9 +148,9 @@ export interface DailyMealPlan {
   isCompleted: boolean;
   completedAt?: string;
   caloriesTarget: number;
-  proteinTarget?: number;
-  carbsTarget?: number;
-  fatsTarget?: number;
+  proteinTarget: number;
+  carbsTarget: number;
+  fatsTarget: number;
   createdAt: string;
 }
 
@@ -183,16 +181,23 @@ export interface MealLogFormData {
 }
 
 export interface DailyNutritionSummary {
-  totalMeals: number;
+  date: string;
   totalCalories: number;
   totalProtein: number;
   totalCarbs: number;
   totalFats: number;
-  meals: MealLog[];
+  mealsLogged: number;
+  targetCalories: number;
+  targetProtein: number;
+  targetCarbs: number;
+  targetFats: number;
 }
 
 export interface MealSearchParams {
   name?: string;
   dietType?: DietType;
   mealType?: MealType;
+  minCalories?: number;
+  maxCalories?: number;
+  allergens?: string[];
 }
