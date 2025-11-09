@@ -32,10 +32,7 @@ const nutritionistNavigation = [
   { name: "My Clients", href: "/nutritionist/clients", icon: Users },
   { name: "Meal Library", href: "/nutritionist/meals", icon: Apple },
   { name: "Analytics", href: "/nutritionist/analytics", icon: TrendingUp },
-  { name: "Profile", href: "/profile", icon: User },
-  { name: "Orders", href: "/orders", icon: ShoppingBag },
-  { name: "Favorites", href: "/favorites", icon: Heart },
-  { name: "Settings", href: "/settings", icon: Settings },
+  
 ];
 
 export function NutritionistSidebar() {
