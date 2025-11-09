@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { Home } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -35,6 +36,7 @@ const adminNavigation = [
   { name: "Products", href: "/admin/products", icon: Package },
   { name: "Orders", href: "/admin/orders", icon: ShoppingBag },
   { name: "Blog", href: "/admin/blog", icon: FileText },
+  { name: "Home Settings", href: "/admin/home-settings", icon: Home },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart },
   { name: "Settings", href: "/admin/settings", icon: Settings },
 ];
