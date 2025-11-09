@@ -4,6 +4,9 @@ import com.sheshape.security.JwtAuthenticationFilter;
 import com.sheshape.security.JwtAuthorizationFilter;
 import com.sheshape.security.JwtUtil;
 import com.sheshape.service.UserDetailsServiceImpl;
+
+import jakarta.servlet.http.HttpServletResponse;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -53,6 +56,18 @@ public class SecurityConfig {
                 .csrf(AbstractHttpConfigurer::disable)
                 .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
+                .exceptionHandling(exception -> exception
+                        .authenticationEntryPoint((request, response, authException) -> {
+                            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"error\":\"Unauthorized\"}");
+                        })
+                        .accessDeniedHandler((request, response, accessDeniedException) -> {
+                            response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                            response.setContentType("application/json");
+                            response.getWriter().write("{\"error\":\"Access Denied\"}");
+                        })
+                )
                 .authorizeHttpRequests(auth -> auth
                         // Public endpoints - No authentication required
                         .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
