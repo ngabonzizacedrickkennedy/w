@@ -31,6 +31,7 @@ const userNavigation = [
   { name: "My Programs", href: "/my-programs", icon: Dumbbell },
   { name: "Continue Watching", href: "/continue-watching", icon: PlayCircle },
   { name: "My Nutrition", href: "/my-nutrition", icon: Utensils },
+  { name: "Meals", href: "/meals", icon: Utensils },
   { name: "Profile", href: "/profile", icon: User },
   { name: "Orders", href: "/orders", icon: ShoppingBag },
   { name: "Favorites", href: "/favorites", icon: Heart },
@@ -40,10 +41,7 @@ const userNavigation = [
 const trainerNavigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "My Programs", href: "/my-programs", icon: Dumbbell },
-  { name: "My Nutrition", href: "/my-nutrition", icon: Utensils },
   { name: "Profile", href: "/profile", icon: User },
-  { name: "Orders", href: "/orders", icon: ShoppingBag },
-  { name: "Favorites", href: "/favorites", icon: Heart },
   { name: "Settings", href: "/settings", icon: Settings },
   { name: "My Clients", href: "/my-clients", icon: Users },
   { name: "Create Program", href: "/create-program", icon: FilePlus },
@@ -54,9 +52,7 @@ const nutritionistNavigation = [
   { name: "My Plans", href: "/nutritionist/plans", icon: Utensils },
   { name: "Create Plan", href: "/nutritionist/plans/create", icon: FilePlus },
   { name: "My Clients", href: "/nutritionist/clients", icon: Users },
-  { name: "Profile", href: "/profile", icon: User },
-  { name: "Orders", href: "/orders", icon: ShoppingBag },
-  { name: "Favorites", href: "/favorites", icon: Heart },
+  { name: "Profile", href: "/profile", icon: User },  
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 

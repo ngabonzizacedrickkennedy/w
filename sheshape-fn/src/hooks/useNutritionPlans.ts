@@ -211,7 +211,7 @@ export function useNutritionPlans(options: UseNutritionPlansOptions = {}) {
     setIsLoading(true);
     setError(null);
     try {
-      const userPlan = await nutritionService.purchasePlan(targetUserId, planId);
+      const userPlan = await nutritionService.purchasePlan(targetUserId);
       setUserPlans(prevUserPlans => [...prevUserPlans, userPlan]);
       toast.success('Plan purchased successfully!');
       return userPlan;
