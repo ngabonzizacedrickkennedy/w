@@ -69,6 +69,10 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
+                        .requestMatchers("/api/auth/**").permitAll()
+                        .requestMatchers("/api/home-settings/**").permitAll()
+                        .requestMatchers("/api/feedbacks/success-stories").permitAll()
+                        .requestMatchers("/api/feedbacks/stats").permitAll()
                         // Public endpoints - No authentication required
                         .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
 
