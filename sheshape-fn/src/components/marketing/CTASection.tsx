@@ -1,10 +1,12 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
+import { homeSettingsService } from '@/services/homeSettingsService';
 
 const benefits = [
   'Personalized workout programs',
@@ -16,12 +18,30 @@ const benefits = [
 ];
 
 export function CTASection() {
+  const [backgroundImage, setBackgroundImage] = useState('/images/cta-background.jpg');
+
+  // Fetch background image from database
+  useEffect(() => {
+    const fetchBackground = async () => {
+      try {
+        const settings = await homeSettingsService.getHomeSettings();
+        if (settings.ctaBackgroundUrl) {
+          setBackgroundImage(settings.ctaBackgroundUrl);
+        }
+      } catch (error) {
+        console.error('Failed to fetch CTA background:', error);
+      }
+    };
+
+    fetchBackground();
+  }, []);
+
   return (
     <section className="relative py-16 md:py-24 overflow-hidden">
       {/* Background image with overlay */}
       <div className="absolute inset-0 -z-10">
         <Image
-          src="/images/cta-background.jpg"
+          src={backgroundImage}
           alt="Women exercising together"
           fill
           className="object-cover object-center"

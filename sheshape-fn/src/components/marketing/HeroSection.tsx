@@ -1,13 +1,59 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { ArrowRight, Play, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { feedbackService } from '@/services/feedbackService';
+import { homeSettingsService } from '@/services/homeSettingsService';
+import { programService } from '@/services/programService';
 
 export function HeroSection() {
+  const [stats, setStats] = useState({
+    transformedCount: 50000,
+    programsCount: 200,
+    averageRating: 4.9
+  });
+  const [heroImage, setHeroImage] = useState<string>('/images/hero-image.jpg');
+
+  // Fetch data from database
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const [feedbackStats, programsResponse, homeSettings] = await Promise.all([
+          feedbackService.getStats(),
+          programService.getPrograms({ page: 1, limit: 1 }),
+          homeSettingsService.getHomeSettings()
+        ]);
+
+        setStats({
+          transformedCount: feedbackStats.transformedCount || 50000,
+          programsCount: programsResponse.totalCount || 200,
+          averageRating: feedbackStats.averageRating || 4.9
+        });
+
+        if (homeSettings.heroImageUrl) {
+          setHeroImage(homeSettings.heroImageUrl);
+        }
+      } catch (error) {
+        console.error('Failed to fetch hero stats:', error);
+      }
+    };
+
+    fetchData();
+  }, []);
+
+  // Format large numbers (e.g., 50000 -> "50K+")
+  const formatCount = (count: number) => {
+    if (count >= 1000) {
+      return `${Math.floor(count / 1000)}K+`;
+    }
+    return `${count}+`;
+  };
+
   return (
     <section className="relative min-h-screen flex items-center bg-gradient-to-br from-primary/5 via-white to-secondary/5 overflow-hidden">
       {/* Background Pattern */}
@@ -64,7 +110,7 @@ export function HeroSection() {
               designed exclusively for women. Transform your body and mind with SheShape.
             </motion.p>
 
-            {/* Stats */}
+            {/* Stats - Dynamic from Database */}
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -72,15 +118,21 @@ export function HeroSection() {
               className="flex flex-wrap justify-center lg:justify-start gap-8 mb-10"
             >
               <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-primary">50K+</div>
+                <div className="text-2xl md:text-3xl font-bold text-primary">
+                  {formatCount(stats.transformedCount)}
+                </div>
                 <div className="text-sm text-neutral-600">Women Transformed</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-secondary">200+</div>
+                <div className="text-2xl md:text-3xl font-bold text-secondary">
+                  {stats.programsCount}+
+                </div>
                 <div className="text-sm text-neutral-600">Workout Programs</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-accent1">4.9</div>
+                <div className="text-2xl md:text-3xl font-bold text-accent1">
+                  {stats.averageRating.toFixed(1)}
+                </div>
                 <div className="text-sm text-neutral-600">Average Rating</div>
               </div>
             </motion.div>
@@ -117,7 +169,7 @@ export function HeroSection() {
                     <div key={i} className="w-8 h-8 rounded-full bg-gradient-to-r from-primary to-secondary border-2 border-white"></div>
                   ))}
                 </div>
-                Join 50,000+ happy women
+                Join {formatCount(stats.transformedCount)} happy women
               </div>
               <div className="flex items-center text-sm text-neutral-500">
                 <div className="flex text-yellow-400 mr-2">
@@ -125,7 +177,7 @@ export function HeroSection() {
                     <Star key={i} className="h-4 w-4 fill-current" />
                   ))}
                 </div>
-                4.9/5 from 12K+ reviews
+                {stats.averageRating.toFixed(1)}/5 from 12K+ reviews
               </div>
             </motion.div>
           </motion.div>
@@ -138,10 +190,10 @@ export function HeroSection() {
             className="relative"
           >
             <div className="relative aspect-[4/5] max-w-lg mx-auto">
-              {/* Main Image */}
+              {/* Main Image - Dynamic from Database */}
               <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl">
                 <Image
-                  src="/images/hero-image.jpg"
+                  src={heroImage}
                   alt="Strong confident woman working out"
                   fill
                   className="object-cover"

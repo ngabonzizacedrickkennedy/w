@@ -1,5 +1,6 @@
 'use client';
 
+import { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { 
   Dumbbell, 
@@ -11,6 +12,8 @@ import {
   Target,
   Award
 } from 'lucide-react';
+import { feedbackService } from '@/services/feedbackService';
+import { programService } from '@/services/programService';
 
 const features = [
   {
@@ -57,14 +60,45 @@ const features = [
   },
 ];
 
-const stats = [
-  { number: '50K+', label: 'Active Members', icon: Users },
-  { number: '200+', label: 'Workout Programs', icon: Dumbbell },
-  { number: '95%', label: 'Success Rate', icon: Award },
-  { number: '24/7', label: 'Support Available', icon: Zap },
-];
-
 export function FeatureHighlights() {
+  const [stats, setStats] = useState([
+    { number: '50+', label: 'Active Members', icon: Users },
+    { number: '200+', label: 'Workout Programs', icon: Dumbbell },
+    { number: '95%', label: 'Success Rate', icon: Award },
+    { number: '24/7', label: 'Support Available', icon: Zap },
+  ]);
+
+  // Fetch dynamic stats from database
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        const [feedbackStats, programsResponse] = await Promise.all([
+          feedbackService.getStats(),
+          programService.getPrograms({ page: 1, limit: 1 })
+        ]);
+
+        const activeMembers = feedbackStats.transformedCount > 0 
+          ? `${Math.floor(feedbackStats.transformedCount / 1000)}+` 
+          : '50+';
+        
+        const workoutPrograms = programsResponse.totalCount > 0
+          ? `${programsResponse.totalCount}+`
+          : '200+';
+
+        setStats([
+          { number: activeMembers, label: 'Active Members', icon: Users },
+          { number: workoutPrograms, label: 'Workout Programs', icon: Dumbbell },
+          { number: '95%', label: 'Success Rate', icon: Award },
+          { number: '24/7', label: 'Support Available', icon: Zap },
+        ]);
+      } catch (error) {
+        console.error('Failed to fetch feature stats:', error);
+      }
+    };
+
+    fetchStats();
+  }, []);
+
   return (
     <section className="py-20 bg-white">
       <div className="container-custom mx-auto px-4 sm:px-6 lg:px-8">
@@ -88,7 +122,7 @@ export function FeatureHighlights() {
           </p>
         </motion.div>
 
-        {/* Stats Grid */}
+        {/* Stats Grid - Dynamic from Database */}
         <motion.div
           initial={{ opacity: 0, y: 30 }}
           whileInView={{ opacity: 1, y: 0 }}
