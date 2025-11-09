@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Table,
   TableBody,
@@ -9,147 +9,97 @@ import {
   TableHeader,
   TableRow,
 } from '@/components/ui/table';
-import { 
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
-import { Button } from '@/components/ui/button';
-import { formatDate, formatPrice } from '@/lib/utils';
-import { MoreHorizontal, Eye, Edit, AlertTriangle, CheckCircle } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
+import { formatPrice } from '@/lib/utils';
+import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { api } from '@/lib/api';
 
-// Sample order data
-const orders = [
-  {
-    id: '#1234',
-    date: '2025-03-15T09:24:45',
-    customer: 'Sarah Johnson',
-    product: 'Premium Yoga Mat',
-    amount: 89.99,
-    status: 'Delivered',
-  },
-  {
-    id: '#1235',
-    date: '2025-03-15T10:15:32',
-    customer: 'Michael Brown',
-    product: '3-Month Fitness Program',
-    amount: 149.99,
-    status: 'Processing',
-  },
-  {
-    id: '#1236',
-    date: '2025-03-15T11:05:18',
-    customer: 'Emma Wilson',
-    product: 'Resistance Bands Set',
-    amount: 34.99,
-    status: 'Shipped',
-  },
-  {
-    id: '#1237',
-    date: '2025-03-15T12:12:44',
-    customer: 'David Lee',
-    product: 'Nutritional Consultation',
-    amount: 79.99,
-    status: 'Pending',
-  },
-  {
-    id: '#1238',
-    date: '2025-03-15T14:30:22',
-    customer: 'Jessica Martinez',
-    product: 'Weekly Meal Plan',
-    amount: 29.99,
-    status: 'Processing',
-  },
-];
+interface Order {
+  id: number;
+  orderNumber: string;
+  userEmail: string;
+  status: string;
+  totalAmount: number;
+}
 
 export function AdminRecentOrders() {
-  // In a real app, we would fetch this data from an API
-  const [orderData] = useState(orders);
+  const [orders, setOrders] = useState<Order[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Function to determine badge color based on status
-  const getStatusColor = (status: string) => {
-    switch (status.toLowerCase()) {
-      case 'delivered':
-        return 'bg-green-100 text-green-800';
-      case 'shipped':
-        return 'bg-blue-100 text-blue-800';
-      case 'processing':
-        return 'bg-yellow-100 text-yellow-800';
-      case 'pending':
-        return 'bg-neutral-100 text-neutral-800';
-      case 'cancelled':
-        return 'bg-red-100 text-red-800';
-      default:
-        return 'bg-neutral-100 text-neutral-800';
+  useEffect(() => {
+    fetchOrders();
+  }, []);
+
+  const fetchOrders = async () => {
+    try {
+      const response = await api.get('/api/orders/all', {
+        params: { page: 0, size: 5, sortBy: 'createdAt', direction: 'desc' }
+      });
+      setOrders(response.data.content);
+    } catch (error) {
+      console.error('Failed to fetch orders:', error);
+    } finally {
+      setIsLoading(false);
     }
   };
 
+  const getStatusColor = (status: string) => {
+    switch (status) {
+      case 'DELIVERED':
+        return 'bg-green-100 text-green-800 border-green-200';
+      case 'PROCESSING':
+        return 'bg-blue-100 text-blue-800 border-blue-200';
+      case 'SHIPPED':
+        return 'bg-purple-100 text-purple-800 border-purple-200';
+      case 'PENDING':
+        return 'bg-yellow-100 text-yellow-800 border-yellow-200';
+      case 'CANCELLED':
+        return 'bg-red-100 text-red-800 border-red-200';
+      default:
+        return 'bg-gray-100 text-gray-800 border-gray-200';
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <LoadingSpinner />
+      </div>
+    );
+  }
+
+  if (orders.length === 0) {
+    return (
+      <div className="text-center py-8 text-muted-foreground">
+        No orders found
+      </div>
+    );
+  }
+
   return (
-    <div className="rounded-md border">
-      <Table>
-        <TableHeader>
-          <TableRow>
-            <TableHead>Order</TableHead>
-            <TableHead>Date</TableHead>
-            <TableHead>Customer</TableHead>
-            <TableHead>Product</TableHead>
-            <TableHead className="text-right">Amount</TableHead>
-            <TableHead>Status</TableHead>
-            <TableHead className="text-right">Actions</TableHead>
+    <Table>
+      <TableHeader>
+        <TableRow>
+          <TableHead>Order</TableHead>
+          <TableHead>Customer</TableHead>
+          <TableHead>Amount</TableHead>
+          <TableHead>Status</TableHead>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
+        {orders.map((order) => (
+          <TableRow key={order.id}>
+            <TableCell className="font-medium">{order.orderNumber}</TableCell>
+            <TableCell>{order.userEmail}</TableCell>
+            <TableCell>{formatPrice(order.totalAmount)}</TableCell>
+            <TableCell>
+              <Badge className={getStatusColor(order.status)} variant="outline">
+                {order.status}
+              </Badge>
+            </TableCell>
           </TableRow>
-        </TableHeader>
-        <TableBody>
-          {orderData.map((order) => (
-            <TableRow key={order.id}>
-              <TableCell className="font-medium">{order.id}</TableCell>
-              <TableCell>{formatDate(order.date)}</TableCell>
-              <TableCell>{order.customer}</TableCell>
-              <TableCell>{order.product}</TableCell>
-              <TableCell className="text-right">{formatPrice(order.amount)}</TableCell>
-              <TableCell>
-                <Badge variant="outline" className={getStatusColor(order.status)}>
-                  {order.status}
-                </Badge>
-              </TableCell>
-              <TableCell className="text-right">
-                <DropdownMenu>
-                  <DropdownMenuTrigger asChild>
-                    <Button variant="ghost" className="h-8 w-8 p-0">
-                      <span className="sr-only">Open menu</span>
-                      <MoreHorizontal className="h-4 w-4" />
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end">
-                    <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem>
-                      <Eye className="mr-2 h-4 w-4" />
-                      <span>View details</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Edit className="mr-2 h-4 w-4" />
-                      <span>Edit order</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <CheckCircle className="mr-2 h-4 w-4" />
-                      <span>Mark as shipped</span>
-                    </DropdownMenuItem>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem className="text-red-600">
-                      <AlertTriangle className="mr-2 h-4 w-4" />
-                      <span>Cancel order</span>
-                    </DropdownMenuItem>
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </TableCell>
-            </TableRow>
-          ))}
-        </TableBody>
-      </Table>
-    </div>
+        ))}
+      </TableBody>
+    </Table>
   );
 }

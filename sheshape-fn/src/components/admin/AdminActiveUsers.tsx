@@ -1,77 +1,79 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { getInitials } from '@/lib/utils';
+import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { api } from '@/lib/api';
 
-// Sample active users data
-const activeUsers = [
-  {
-    id: 1,
-    name: 'Sarah Johnson',
-    email: 'sarah.j@example.com',
-    role: 'Client',
-    avatar: '/images/avatars/user-1.jpg',
-    lastActive: '2 minutes ago',
-    currentPage: 'Workout Programs',
-  },
-  {
-    id: 2,
-    name: 'Michael Brown',
-    email: 'michael.b@example.com',
-    role: 'Client',
-    avatar: '/images/avatars/user-2.jpg',
-    lastActive: '5 minutes ago',
-    currentPage: 'Shopping Cart',
-  },
-  {
-    id: 3,
-    name: 'Emma Wilson',
-    email: 'emma.w@example.com',
-    role: 'Trainer',
-    avatar: '/images/avatars/user-3.jpg',
-    lastActive: '1 minute ago',
-    currentPage: 'Training Dashboard',
-  },
-  {
-    id: 4,
-    name: 'David Lee',
-    email: 'david.l@example.com',
-    role: 'Nutritionist',
-    avatar: '/images/avatars/user-4.jpg',
-    lastActive: 'Just now',
-    currentPage: 'Nutrition Plans',
-  },
-  {
-    id: 5,
-    name: 'Jessica Martinez',
-    email: 'jessica.m@example.com',
-    role: 'Client',
-    avatar: '/images/avatars/user-5.jpg',
-    lastActive: '10 minutes ago',
-    currentPage: 'Profile Settings',
-  },
-];
+interface User {
+  id: number;
+  username: string;
+  email: string;
+  role: string;
+  profile?: {
+    firstName?: string;
+    lastName?: string;
+    profilePictureUrl?: string;
+  };
+}
 
 export function AdminActiveUsers() {
-  // In a real app, we would fetch this data from an API
-  const [users] = useState(activeUsers);
+  const [users, setUsers] = useState<User[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
 
-  // Function to get color based on user role
+  useEffect(() => {
+    fetchUsers();
+  }, []);
+
+  const fetchUsers = async () => {
+    try {
+      const response = await api.get('/api/users');
+      setUsers(response.data.slice(0, 5));
+    } catch (error) {
+      console.error('Failed to fetch users:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const getRoleColor = (role: string) => {
-    switch (role.toLowerCase()) {
-      case 'client':
+    switch (role.toUpperCase()) {
+      case 'CLIENT':
         return 'text-blue-600';
-      case 'trainer':
+      case 'TRAINER':
         return 'text-green-600';
-      case 'nutritionist':
+      case 'NUTRITIONIST':
         return 'text-purple-600';
-      case 'admin':
+      case 'ADMIN':
         return 'text-red-600';
       default:
         return 'text-neutral-600';
     }
   };
+
+  const getDisplayName = (user: User) => {
+    if (user.profile?.firstName && user.profile?.lastName) {
+      return `${user.profile.firstName} ${user.profile.lastName}`;
+    }
+    return user.username;
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center py-8">
+        <LoadingSpinner />
+      </div>
+    );
+  }
+
+  if (users.length === 0) {
+    return (
+      <div className="text-center py-8 text-muted-foreground">
+        No users found
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-4">
@@ -79,17 +81,16 @@ export function AdminActiveUsers() {
         <div key={user.id} className="flex items-center justify-between border-b pb-4 last:border-0 last:pb-0">
           <div className="flex items-center">
             <Avatar className="h-10 w-10">
-              <AvatarImage src={user.avatar} alt={user.name} />
-              <AvatarFallback>{getInitials(user.name)}</AvatarFallback>
+              <AvatarImage src={user.profile?.profilePictureUrl} alt={getDisplayName(user)} />
+              <AvatarFallback>{getInitials(getDisplayName(user))}</AvatarFallback>
             </Avatar>
             <div className="ml-3">
-              <p className="text-sm font-medium">{user.name}</p>
+              <p className="text-sm font-medium">{getDisplayName(user)}</p>
               <p className="text-xs text-muted-foreground">{user.email}</p>
             </div>
           </div>
           <div className="text-right">
             <p className={`text-xs font-medium ${getRoleColor(user.role)}`}>{user.role}</p>
-            <p className="text-xs text-muted-foreground">{user.lastActive}</p>
           </div>
         </div>
       ))}
