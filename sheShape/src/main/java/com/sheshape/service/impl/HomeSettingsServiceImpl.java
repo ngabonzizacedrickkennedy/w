@@ -23,10 +23,12 @@ public class HomeSettingsServiceImpl implements HomeSettingsService {
     @Transactional(readOnly = true)
     public HomeSettingsDto getHomeSettings() {
         HomeSettings settings = homeSettingsRepository.findFirstByOrderByIdDesc()
-                .orElseGet(() -> {
-                    HomeSettings newSettings = new HomeSettings();
-                    return homeSettingsRepository.save(newSettings);
-                });
+                .orElse(null);
+        
+        if (settings == null) {
+            return new HomeSettingsDto(null, null, null);
+        }
+        
         return new HomeSettingsDto(settings);
     }
     
@@ -34,10 +36,14 @@ public class HomeSettingsServiceImpl implements HomeSettingsService {
     @Transactional
     public HomeSettingsDto updateHeroImage(MultipartFile image) {
         HomeSettings settings = homeSettingsRepository.findFirstByOrderByIdDesc()
-                .orElseGet(HomeSettings::new);
+                .orElse(new HomeSettings());
         
         if (settings.getHeroImageKey() != null) {
-            fileStorageService.deleteFile(settings.getHeroImageKey());
+            try {
+                fileStorageService.deleteFile(settings.getHeroImageKey());
+            } catch (Exception e) {
+                log.warn("Failed to delete old hero image: {}", e.getMessage());
+            }
         }
         
         String fileKey = fileStorageService.uploadFile(image, "home/");
@@ -52,10 +58,14 @@ public class HomeSettingsServiceImpl implements HomeSettingsService {
     @Transactional
     public HomeSettingsDto updateCtaBackground(MultipartFile image) {
         HomeSettings settings = homeSettingsRepository.findFirstByOrderByIdDesc()
-                .orElseGet(HomeSettings::new);
+                .orElse(new HomeSettings());
         
         if (settings.getCtaBackgroundKey() != null) {
-            fileStorageService.deleteFile(settings.getCtaBackgroundKey());
+            try {
+                fileStorageService.deleteFile(settings.getCtaBackgroundKey());
+            } catch (Exception e) {
+                log.warn("Failed to delete old CTA background: {}", e.getMessage());
+            }
         }
         
         String fileKey = fileStorageService.uploadFile(image, "home/");

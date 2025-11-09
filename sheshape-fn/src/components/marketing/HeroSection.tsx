@@ -17,9 +17,9 @@ export function HeroSection() {
     programsCount: 200,
     averageRating: 4.9
   });
-  const [heroImage, setHeroImage] = useState<string>('/images/hero-image.jpg');
+  const [heroImage, setHeroImage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // Fetch data from database
   useEffect(() => {
     const fetchData = async () => {
       try {
@@ -35,18 +35,19 @@ export function HeroSection() {
           averageRating: feedbackStats.averageRating || 4.9
         });
 
-        if (homeSettings.heroImageUrl) {
+        if (homeSettings?.heroImageUrl) {
           setHeroImage(homeSettings.heroImageUrl);
         }
       } catch (error) {
         console.error('Failed to fetch hero stats:', error);
+      } finally {
+        setLoading(false);
       }
     };
 
     fetchData();
   }, []);
 
-  // Format large numbers (e.g., 50000 -> "50K+")
   const formatCount = (count: number) => {
     if (count >= 1000) {
       return `${Math.floor(count / 1000)}K+`;
@@ -56,7 +57,6 @@ export function HeroSection() {
 
   return (
     <section className="relative min-h-screen flex items-center bg-gradient-to-br from-primary/5 via-white to-secondary/5 overflow-hidden">
-      {/* Background Pattern */}
       <div className="absolute inset-0 opacity-5">
         <div className="absolute top-20 left-10 w-32 h-32 bg-primary rounded-full"></div>
         <div className="absolute top-40 right-20 w-24 h-24 bg-secondary rounded-full"></div>
@@ -66,14 +66,12 @@ export function HeroSection() {
 
       <div className="container-custom mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-16">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          {/* Content */}
           <motion.div
             initial={{ opacity: 0, y: 30 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.8 }}
             className="text-center lg:text-left"
           >
-            {/* Badge */}
             <motion.div
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -86,7 +84,6 @@ export function HeroSection() {
               </Badge>
             </motion.div>
 
-            {/* Headline */}
             <motion.h1 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -99,7 +96,6 @@ export function HeroSection() {
               </span>
             </motion.h1>
 
-            {/* Subheading */}
             <motion.p 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -110,7 +106,6 @@ export function HeroSection() {
               designed exclusively for women. Transform your body and mind with SheShape.
             </motion.p>
 
-            {/* Stats - Dynamic from Database */}
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -137,7 +132,6 @@ export function HeroSection() {
               </div>
             </motion.div>
 
-            {/* CTA Buttons */}
             <motion.div 
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
@@ -156,7 +150,6 @@ export function HeroSection() {
               </Button>
             </motion.div>
 
-            {/* Trust Indicators */}
             <motion.div 
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
@@ -182,61 +175,56 @@ export function HeroSection() {
             </motion.div>
           </motion.div>
 
-          {/* Hero Image */}
-          <motion.div
-            initial={{ opacity: 0, x: 30 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ delay: 0.4, duration: 0.8 }}
-            className="relative"
-          >
-            <div className="relative aspect-[4/5] max-w-lg mx-auto">
-              {/* Main Image - Dynamic from Database */}
-              <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl">
-                <Image
-                  src={heroImage}
-                  alt="Strong confident woman working out"
-                  fill
-                  className="object-cover"
-                  priority
-                  placeholder="blur"
-                  blurDataURL="data:image/jpeg;base64,/9j/4AAQSkZJRgABAQAAAQABAAD/2wBDAAYEBQYFBAYGBQYHBwYIChAKCgkJChQODwwQFxQYGBcUFhYaHSUfGhsjHBYWICwgIyYnKSopGR8tMC0oMCUoKSj/2wBDAQcHBwoIChMKChMoGhYaKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCgoKCj/wAARCAAIAAoDASIAAhEBAxEB/8QAFQABAQAAAAAAAAAAAAAAAAAAAAv/xAAhEAACAQMDBQAAAAAAAAAAAAABAgMABAUGIWGRkbHB0f/EABUBAQEAAAAAAAAAAAAAAAAAAAMF/8QAGhEAAgIDAAAAAAAAAAAAAAAAAAECEgMRkf/aAAwDAQACEQMRAD8AltJagyeH0AthI5xdrLcNM91BF5pX2HaH9bcfaSXWGaRmknyugNMdgOuvaUmUSLnyTDKKKngxYlQAkj3HnPaKKKxGHOFaiPEcFoANqUMBqcuXKVY6GLYKU0MjQSNl3jHLfmKKJPHaFbUeCAxtNiMLBLwdGfLMlU+LKqWrjlELfI4kvl2+MUUfFjks"
-                />
-                
-                {/* Floating Elements */}
-                <motion.div
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 1, duration: 0.5 }}
-                  className="absolute -top-4 -right-4 bg-white rounded-full p-3 shadow-lg"
-                >
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-primary">24/7</div>
-                    <div className="text-xs text-neutral-600">Support</div>
-                  </div>
-                </motion.div>
+          {!loading && heroImage && (
+            <motion.div
+              initial={{ opacity: 0, x: 30 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ delay: 0.4, duration: 0.8 }}
+              className="relative"
+            >
+              <div className="relative aspect-[4/5] max-w-lg mx-auto">
+                <div className="relative w-full h-full rounded-2xl overflow-hidden shadow-2xl">
+                  <Image
+                    src={heroImage}
+                    alt="Strong confident woman working out"
+                    fill
+                    className="object-cover"
+                    priority
+                  />
+                  
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 1, duration: 0.5 }}
+                    className="absolute -top-4 -right-4 bg-white rounded-full p-3 shadow-lg"
+                  >
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-primary">24/7</div>
+                      <div className="text-xs text-neutral-600">Support</div>
+                    </div>
+                  </motion.div>
 
-                <motion.div
-                  initial={{ opacity: 0, scale: 0 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  transition={{ delay: 1.2, duration: 0.5 }}
-                  className="absolute -bottom-4 -left-4 bg-white rounded-full p-3 shadow-lg"
-                >
-                  <div className="text-center">
-                    <div className="text-lg font-bold text-secondary">100%</div>
-                    <div className="text-xs text-neutral-600">Results</div>
-                  </div>
-                </motion.div>
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ delay: 1.2, duration: 0.5 }}
+                    className="absolute -bottom-4 -left-4 bg-white rounded-full p-3 shadow-lg"
+                  >
+                    <div className="text-center">
+                      <div className="text-lg font-bold text-secondary">100%</div>
+                      <div className="text-xs text-neutral-600">Results</div>
+                    </div>
+                  </motion.div>
+                </div>
+
+                <div className="absolute -z-10 top-8 right-8 w-72 h-72 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-full blur-3xl"></div>
+                <div className="absolute -z-10 bottom-8 left-8 w-48 h-48 bg-gradient-to-br from-accent1/20 to-accent2/20 rounded-full blur-2xl"></div>
               </div>
-
-              {/* Decorative Elements */}
-              <div className="absolute -z-10 top-8 right-8 w-72 h-72 bg-gradient-to-br from-primary/20 to-secondary/20 rounded-full blur-3xl"></div>
-              <div className="absolute -z-10 bottom-8 left-8 w-48 h-48 bg-gradient-to-br from-accent1/20 to-accent2/20 rounded-full blur-2xl"></div>
-            </div>
-          </motion.div>
+            </motion.div>
+          )}
         </div>
       </div>
 
-      {/* Scroll Indicator */}
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}

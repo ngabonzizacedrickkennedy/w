@@ -18,18 +18,20 @@ const benefits = [
 ];
 
 export function CTASection() {
-  const [backgroundImage, setBackgroundImage] = useState('/images/cta-background.jpg');
+  const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
-  // Fetch background image from database
   useEffect(() => {
     const fetchBackground = async () => {
       try {
         const settings = await homeSettingsService.getHomeSettings();
-        if (settings.ctaBackgroundUrl) {
+        if (settings?.ctaBackgroundUrl) {
           setBackgroundImage(settings.ctaBackgroundUrl);
         }
       } catch (error) {
         console.error('Failed to fetch CTA background:', error);
+      } finally {
+        setLoading(false);
       }
     };
 
@@ -38,21 +40,25 @@ export function CTASection() {
 
   return (
     <section className="relative py-16 md:py-24 overflow-hidden">
-      {/* Background image with overlay */}
-      <div className="absolute inset-0 -z-10">
-        <Image
-          src={backgroundImage}
-          alt="Women exercising together"
-          fill
-          className="object-cover object-center"
-          priority
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-secondary/90 mix-blend-multiply" />
-      </div>
+      {!loading && backgroundImage && (
+        <div className="absolute inset-0 -z-10">
+          <Image
+            src={backgroundImage}
+            alt="Women exercising together"
+            fill
+            className="object-cover object-center"
+            priority
+          />
+          <div className="absolute inset-0 bg-gradient-to-r from-primary/90 to-secondary/90 mix-blend-multiply" />
+        </div>
+      )}
+
+      {!loading && !backgroundImage && (
+        <div className="absolute inset-0 -z-10 bg-gradient-to-r from-primary to-secondary" />
+      )}
 
       <div className="container-custom relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
-          {/* Left side text content */}
           <div className="text-white">
             <motion.h2 
               className="text-3xl md:text-4xl font-bold mb-6"
@@ -109,7 +115,6 @@ export function CTASection() {
             </motion.div>
           </div>
           
-          {/* Right side pricing card */}
           <motion.div
             initial={{ opacity: 0, x: 20 }}
             whileInView={{ opacity: 1, x: 0 }}
@@ -123,7 +128,6 @@ export function CTASection() {
             </div>
             
             <div className="p-6 space-y-6">
-              {/* Monthly plan */}
               <div className="border border-primary/20 rounded-xl p-5 bg-white hover:border-primary hover:shadow-md transition-all">
                 <div className="flex justify-between items-start mb-4">
                   <div>
@@ -158,7 +162,6 @@ export function CTASection() {
                 </Button>
               </div>
               
-              {/* Yearly plan - featured */}
               <div className="border-2 border-primary rounded-xl p-5 bg-white relative shadow-md">
                 <div className="absolute -top-3 right-5 bg-accent1 text-white text-xs px-3 py-1 rounded-full">
                   BEST VALUE
