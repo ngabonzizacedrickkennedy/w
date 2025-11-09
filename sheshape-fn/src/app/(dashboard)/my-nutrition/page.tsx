@@ -49,7 +49,7 @@ export default function MyNutritionPage() {
 
     try {
       setIsLoading(true);
-      const userPlans = await nutritionService.getUserPlans(user.id);
+      const userPlans = await nutritionService.getMyPlans();
       setPlans(userPlans);
     } catch (error) {
       console.error("Failed to fetch nutrition plans:", error);
