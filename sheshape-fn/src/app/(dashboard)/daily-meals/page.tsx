@@ -2,7 +2,8 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { mealService, DailyMealPlan } from '@/services/mealService';
+import { mealService } from '@/services/mealService';
+import { DailyMealPlan } from '@/types/meal';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
@@ -243,7 +244,7 @@ export default function DailyMealsPage() {
                           <div>
                             <h3 className="font-semibold mb-2">Instructions</h3>
                             <div className="space-y-2">
-                              {plan.meal.instructions.split('\n').map((step, idx) => (
+                             {plan.meal.instructions.map((step: string, idx: number) => (
                                 step.trim() && (
                                   <div key={idx} className="flex gap-3">
                                     <div className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-sm font-semibold">

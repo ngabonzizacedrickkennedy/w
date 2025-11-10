@@ -1,5 +1,5 @@
 import { api } from '@/lib/api';
-import { DailyMealPlan } from './mealService';
+import { DailyMealPlan } from '@/types/meal';
 import { UserNutritionPlan } from './nutritionService';
 
 export const nutritionistService = {
@@ -11,7 +11,6 @@ export const nutritionistService = {
     return response.data;
   },
   
-
   // Assign a meal to a client
   assignMealToClient: async (
     userId: number,
