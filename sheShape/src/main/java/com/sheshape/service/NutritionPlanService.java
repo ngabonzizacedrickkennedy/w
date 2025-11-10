@@ -29,4 +29,5 @@ public interface NutritionPlanService {
     UserNutritionPlanDto purchaseNutritionPlan(Long userId, Long planId);
     
     UserNutritionPlanDto updateUserNutritionPlanStatus(Long userId, Long planId, String status);
+    List<UserNutritionPlanDto> getClientsForNutritionist(Long nutritionistId);
 }

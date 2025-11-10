@@ -6,6 +6,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { CalendarPlus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   LayoutDashboard,
@@ -31,6 +32,7 @@ const nutritionistNavigation = [
   { name: "Create Plan", href: "/nutritionist/plans/create", icon: FilePlus },
   { name: "My Clients", href: "/nutritionist/clients", icon: Users },
   { name: "Meal Library", href: "/nutritionist/meals", icon: Apple },
+  { name: "Plan Meals", href: "/nutritionist/plan-meals", icon: CalendarPlus },
   { name: "Analytics", href: "/nutritionist/analytics", icon: TrendingUp },
   
 ];

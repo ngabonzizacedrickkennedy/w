@@ -1,10 +1,15 @@
 package com.sheshape.controller;
 
 import com.sheshape.dto.UserNutritionPlanDto;
+import com.sheshape.model.DailyMealPlan;
 import com.sheshape.service.NutritionPlanService;
 import com.sheshape.service.MealService;
 import com.sheshape.service.UserService;
+
+import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -167,5 +172,46 @@ public class NutritionistController {
         );
         
         return performance;
+    }
+     @GetMapping("/my-clients")
+    @Operation(summary = "Get all clients enrolled in nutritionist's plans")
+    public ResponseEntity<List<UserNutritionPlanDto>> getMyClients(@RequestParam Long nutritionistId) {
+        List<UserNutritionPlanDto> clients = nutritionPlanService.getUsersForNutritionPlan(nutritionistId);
+        return ResponseEntity.ok(clients);
+    }
+    
+    @PostMapping("/assign-meal")
+    @Operation(summary = "Assign a meal to a client for a specific day and meal type")
+    public ResponseEntity<DailyMealPlan> assignMealToClient(
+            @RequestParam Long userId,
+            @RequestParam Long mealId,
+            @RequestParam String planDate,
+            @RequestParam Long nutritionPlanId
+    ) {
+        LocalDate date = LocalDate.parse(planDate);
+        DailyMealPlan assignedPlan = mealService.assignMealToUser(userId, mealId, date, nutritionPlanId);
+        return new ResponseEntity<>(assignedPlan, HttpStatus.CREATED);
+    }
+    
+    @GetMapping("/client-meal-plan")
+    @Operation(summary = "Get a client's meal plan for a date range")
+    public ResponseEntity<List<DailyMealPlan>> getClientMealPlan(
+            @RequestParam Long userId,
+            @RequestParam String startDate,
+            @RequestParam String endDate
+    ) {
+        LocalDate start = LocalDate.parse(startDate);
+        LocalDate end = LocalDate.parse(endDate);
+        List<DailyMealPlan> plans = mealService.getMealPlanRange(userId, start, end);
+        return ResponseEntity.ok(plans);
+    }
+    
+    @DeleteMapping("/remove-meal/{dailyMealPlanId}")
+    @Operation(summary = "Remove an assigned meal from client's plan")
+    public ResponseEntity<Map<String, String>> removeMealFromPlan(@PathVariable Long dailyMealPlanId) {
+        mealService.removeMealFromPlan(dailyMealPlanId);
+        Map<String, String> response = new HashMap<>();
+        response.put("message", "Meal removed successfully");
+        return ResponseEntity.ok(response);
     }
 }

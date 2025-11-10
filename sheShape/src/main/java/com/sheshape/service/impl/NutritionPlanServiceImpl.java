@@ -16,13 +16,19 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import java.util.ArrayList;
+import java.util.stream.Collectors;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 public class NutritionPlanServiceImpl implements NutritionPlanService {
+     private static final Logger log = LoggerFactory.getLogger(NutritionPlanServiceImpl.class);
 
     private final NutritionPlanRepository nutritionPlanRepository;
     private final UserRepository userRepository;
@@ -235,4 +241,26 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
         
         return new UserNutritionPlanDto(updatedUserPlan);
     }
+    @Override
+    public List<UserNutritionPlanDto> getClientsForNutritionist(Long nutritionistId) {
+        log.info("Fetching clients for nutritionist {}", nutritionistId);
+        
+        // Get all plans by this nutritionist
+        List<NutritionPlan> plans = nutritionPlanRepository.findByNutritionistIdAndIsActiveTrue(nutritionistId);
+        
+        // Get all users enrolled in these plans
+        List<UserNutritionPlan> allClients = new ArrayList<>();
+        for (NutritionPlan plan : plans) {
+            List<UserNutritionPlan> planUsers = userNutritionPlanRepository.findByPlanId(plan.getId());
+            allClients.addAll(planUsers);
+        }
+        
+        return allClients.stream()
+                .map(this::convertToDto)
+                .collect(Collectors.toList());
+    }
+    private UserNutritionPlanDto convertToDto(UserNutritionPlan userPlan) {
+        return new UserNutritionPlanDto(userPlan);
+    }
+    
 }

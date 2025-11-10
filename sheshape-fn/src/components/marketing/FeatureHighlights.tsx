@@ -62,8 +62,8 @@ const features = [
 
 export function FeatureHighlights() {
   const [stats, setStats] = useState([
-    { number: '50+', label: 'Active Members', icon: Users },
-    { number: '200+', label: 'Workout Programs', icon: Dumbbell },
+    { number: '0+', label: 'Active Members', icon: Users },
+    { number: '0+', label: 'Workout Programs', icon: Dumbbell },
     { number: '95%', label: 'Success Rate', icon: Award },
     { number: '24/7', label: 'Support Available', icon: Zap },
   ]);
@@ -79,11 +79,11 @@ export function FeatureHighlights() {
 
         const activeMembers = feedbackStats.transformedCount > 0 
           ? `${Math.floor(feedbackStats.transformedCount / 1000)}+` 
-          : '50+';
+          : '0+';
         
         const workoutPrograms = programsResponse.totalCount > 0
           ? `${programsResponse.totalCount}+`
-          : '200+';
+          : '0+';
 
         setStats([
           { number: activeMembers, label: 'Active Members', icon: Users },

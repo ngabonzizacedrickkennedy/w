@@ -20,7 +20,7 @@ public interface DailyMealPlanRepository extends JpaRepository<DailyMealPlan, Lo
     
     List<DailyMealPlan> findByUser_IdAndPlanDateAndIsCompletedFalse(Long userId, LocalDate planDate);
     
-    Optional<DailyMealPlan> findByUser_IdAndPlanDateAndMealType(Long userId, LocalDate planDate, Meal.MealType mealType);
+   List<DailyMealPlan> findByUser_IdAndPlanDateAndMealType(Long userId, LocalDate planDate, Meal.MealType mealType);
     
     List<DailyMealPlan> findByNutritionPlan_Id(Long nutritionPlanId);
     
@@ -40,4 +40,5 @@ public interface DailyMealPlanRepository extends JpaRepository<DailyMealPlan, Lo
     );
     
     void deleteByUser_IdAndPlanDateBetween(Long userId, LocalDate startDate, LocalDate endDate);
+    
 }

@@ -7,6 +7,7 @@ import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { MessageSquare } from "lucide-react";
+import { Calendar } from "lucide-react";
 import { Home } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
@@ -34,6 +35,7 @@ const userNavigation = [
   { name: "Continue Watching", href: "/continue-watching", icon: PlayCircle },
   { name: "My Nutrition", href: "/my-nutrition", icon: Utensils },
   { name: "Meals", href: "/meals", icon: Utensils },
+  { name: "Today's Plan", href: "/daily-meals", icon: Calendar },
   { name: "Feedback", href: "/feedback", icon: MessageSquare },
   { name: "Profile", href: "/profile", icon: User },
   { name: "Orders", href: "/orders", icon: ShoppingBag },
