@@ -131,24 +131,39 @@ export default function NutritionPaymentPage({
     try {
       setIsProcessing(true);
 
+      // Check if already enrolled first
+      const myPlans = await nutritionService.getMyPlans();
+      const isAlreadyEnrolled = myPlans.some(
+        (enrollment) => enrollment.planId === plan.id
+      );
+
+      if (isAlreadyEnrolled) {
+        toast.info("You are already enrolled in this plan. Redirecting...");
+        setTimeout(() => {
+          router.push("/my-nutrition");
+        }, 1500);
+        return;
+      }
+
       // Simulate payment processing
       await new Promise((resolve) => setTimeout(resolve, 2000));
 
-      // Purchase nutrition plan - FIXED: remove userId parameter
+      // Purchase nutrition plan
       await nutritionService.purchasePlan(plan.id);
 
-      // Show success message
       toast.success("Payment Successful! Welcome to your nutrition journey! 🎉");
 
-      // Redirect to my nutrition dashboard
       setTimeout(() => {
         router.push("/my-nutrition");
       }, 1500);
     } catch (err: any) {
-      console.error("Payment error:", err);
-      if (err?.response?.data?.message?.includes("already enrolled") || 
-          err?.response?.data?.message?.includes("already has this plan")) {
-        toast.info("You're already enrolled! Redirecting...");
+      const errorMessage = err?.response?.data?.message || "";
+      
+      if (
+        errorMessage.includes("already has this nutrition plan") ||
+        errorMessage.includes("already enrolled")
+      ) {
+        toast.info("You are already enrolled in this plan. Redirecting...");
         setTimeout(() => {
           router.push("/my-nutrition");
         }, 1500);

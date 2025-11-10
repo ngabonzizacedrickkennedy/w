@@ -1,9 +1,12 @@
 package com.sheshape.model;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 
 import lombok.AllArgsConstructor;
@@ -40,10 +43,16 @@ public class NutritionPlan {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "nutritionist_id", nullable = false)
+    @JsonIgnore
     private User nutritionist;
     
     @OneToMany(mappedBy = "plan", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
     private Set<UserNutritionPlan> users = new HashSet<>();
+    
+    @OneToMany(mappedBy = "nutritionPlan", cascade = CascadeType.ALL, orphanRemoval = true)
+    @JsonIgnore
+    private List<DailyMealPlan> dailyMealPlans = new ArrayList<>();
     
     @CreatedDate
     @Column(name = "created_at", updatable = false)
