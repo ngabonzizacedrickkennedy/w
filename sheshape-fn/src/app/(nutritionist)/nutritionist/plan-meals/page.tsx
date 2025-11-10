@@ -2,8 +2,9 @@
 
 import { useState, useEffect } from 'react';
 import { useAuth } from '@/context/AuthContext';
-import { nutritionistService } from '@/services/nutritionistService';
-import { mealService, Meal } from '@/services/mealService';
+import * as nutritionistServiceExport from '@/services/nutritionistService';
+import * as mealServiceExport from '@/services/mealService';
+import { Meal } from '@/types/meal';
 import { UserNutritionPlan } from '@/services/nutritionService';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -11,7 +12,7 @@ import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Calendar } from '@/components/ui/calendar';
+import { Calendar } from '@/components/ui/Calendar';
 import {
   Dialog,
   DialogContent,
@@ -38,6 +39,9 @@ import {
 } from 'lucide-react';
 import { toast } from 'react-toastify';
 import { getInitials, formatDate } from '@/lib/utils';
+
+const nutritionistService = nutritionistServiceExport.nutritionistService;
+const mealService = mealServiceExport.mealService;
 
 export default function PlanMealsPage() {
   const { user } = useAuth();
@@ -67,7 +71,7 @@ export default function PlanMealsPage() {
     setIsLoading(true);
     try {
       const clientsData = await nutritionistService.getMyClients(user!.id);
-      const activeClients = clientsData.filter(c => c.status === 'ACTIVE');
+      const activeClients = clientsData.filter((c: UserNutritionPlan) => c.status === 'ACTIVE');
       setClients(activeClients);
       setFilteredClients(activeClients);
     } catch (error) {
@@ -95,11 +99,11 @@ export default function PlanMealsPage() {
 
     const query = searchQuery.toLowerCase();
     const filtered = clients.filter(
-      (client) =>
-        client.user.username.toLowerCase().includes(query) ||
-        client.user.email.toLowerCase().includes(query) ||
-        client.user.profile?.firstName?.toLowerCase().includes(query) ||
-        client.user.profile?.lastName?.toLowerCase().includes(query)
+      (client: UserNutritionPlan) =>
+        client.user?.username.toLowerCase().includes(query) ||
+        client.user?.email.toLowerCase().includes(query) ||
+        client.user?.profile?.firstName?.toLowerCase().includes(query) ||
+        client.user?.profile?.lastName?.toLowerCase().includes(query)
     );
     setFilteredClients(filtered);
   };
@@ -129,6 +133,8 @@ export default function PlanMealsPage() {
   };
 
   const getDaysArray = (client: UserNutritionPlan) => {
+    if (!client.plan) return [];
+    
     const days = [];
     const purchaseDate = new Date(client.purchaseDate);
     for (let i = 0; i < client.plan.durationDays; i++) {
@@ -137,6 +143,16 @@ export default function PlanMealsPage() {
       days.push(date);
     }
     return days;
+  };
+
+  const getClientDisplayName = (client: UserNutritionPlan): string => {
+    if (!client.user) return 'Unknown';
+    const firstName = client.user.profile?.firstName;
+    const lastName = client.user.profile?.lastName;
+    if (firstName && lastName) {
+      return `${firstName} ${lastName}`;
+    }
+    return firstName || client.user.username || 'Unknown';
   };
 
   if (isLoading) {
@@ -162,28 +178,25 @@ export default function PlanMealsPage() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-3xl font-bold flex items-center gap-3">
-          <CalendarPlus className="h-8 w-8 text-primary" />
-          Plan Client Meals
-        </h1>
-        <p className="text-neutral-600 mt-1">
-          Assign meals to your clients for their nutrition plans
-        </p>
+      <div className="flex justify-between items-center">
+        <div>
+          <h1 className="text-3xl font-bold">Plan Meals for Clients</h1>
+          <p className="text-neutral-600 mt-1">
+            Assign meals to your clients' nutrition plans
+          </p>
+        </div>
       </div>
 
-      {/* Search */}
-      <div className="flex items-center gap-4">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-400" />
-          <Input
-            placeholder="Search clients..."
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="pl-10"
-          />
-        </div>
+      {/* Search Bar */}
+      <div className="relative">
+        <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-neutral-400 h-4 w-4" />
+        <Input
+          type="text"
+          placeholder="Search clients by name, email..."
+          value={searchQuery}
+          onChange={(e) => setSearchQuery(e.target.value)}
+          className="pl-10"
+        />
       </div>
 
       {/* Clients Grid */}
@@ -191,191 +204,178 @@ export default function PlanMealsPage() {
         {filteredClients.map((client) => (
           <Card key={client.id} className="hover:shadow-lg transition-shadow">
             <CardHeader>
-              <div className="flex items-center gap-3">
-                <Avatar>
-                  <AvatarImage src={client.user.profile?.profileImage} />
+              <div className="flex items-center gap-4">
+                <Avatar className="h-12 w-12">
+                  <AvatarImage src={client.user?.profile?.profileImage} />
                   <AvatarFallback>
-                    {getInitials(
-                      client.user.profile?.firstName,
-                      client.user.profile?.lastName
-                    )}
+                    {getInitials(getClientDisplayName(client))}
                   </AvatarFallback>
                 </Avatar>
                 <div className="flex-1">
                   <CardTitle className="text-lg">
-                    {client.user.profile?.firstName} {client.user.profile?.lastName}
+                    {getClientDisplayName(client)}
                   </CardTitle>
-                  <p className="text-sm text-neutral-500">@{client.user.username}</p>
+                  <p className="text-sm text-neutral-600">{client.user?.email || 'No email'}</p>
                 </div>
               </div>
             </CardHeader>
-
             <CardContent className="space-y-4">
-              {/* Plan Info */}
-              <div>
-                <p className="text-sm font-semibold text-neutral-700">
-                  {client.plan.title}
-                </p>
-                <p className="text-xs text-neutral-500">
-                  {client.plan.durationDays} days plan
-                </p>
+              <div className="flex items-center gap-2 text-sm">
+                <Utensils className="h-4 w-4 text-neutral-500" />
+                <span className="font-medium">{client.plan?.title || 'Unknown Plan'}</span>
               </div>
 
-              {/* Dates */}
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                <div>
-                  <p className="text-neutral-500">Started</p>
-                  <p className="font-semibold">{formatDate(client.purchaseDate)}</p>
+              <div className="flex items-center justify-between text-sm">
+                <div className="flex items-center gap-2">
+                  <CalendarIcon className="h-4 w-4 text-neutral-500" />
+                  <span>{client.plan?.durationDays || 0} days</span>
                 </div>
-                <div>
-                  <p className="text-neutral-500">Expires</p>
-                  <p className="font-semibold">{formatDate(client.expiryDate)}</p>
-                </div>
+                <Badge variant={client.status === 'ACTIVE' ? 'default' : 'secondary'}>
+                  {client.status}
+                </Badge>
               </div>
 
-              {/* Action */}
-              <Button
-                onClick={() => {
-                  setSelectedClient(client);
-                  setShowAssignDialog(true);
-                }}
-                className="w-full"
-              >
-                <CalendarPlus className="h-4 w-4 mr-2" />
-                Assign Meals
-              </Button>
+              <div className="pt-2 border-t">
+                <p className="text-xs text-neutral-500 mb-2">
+                  Purchased: {formatDate(client.purchaseDate)}
+                </p>
+                <Dialog open={showAssignDialog && selectedClient?.id === client.id} 
+                        onOpenChange={(open) => {
+                          setShowAssignDialog(open);
+                          if (open) setSelectedClient(client);
+                        }}>
+                  <DialogTrigger asChild>
+                    <Button 
+                      className="w-full" 
+                      size="sm"
+                      onClick={() => setSelectedClient(client)}
+                    >
+                      <CalendarPlus className="mr-2 h-4 w-4" />
+                      Assign Meals
+                    </Button>
+                  </DialogTrigger>
+                  <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+                    <DialogHeader>
+                      <DialogTitle>
+                        Assign Meal to {selectedClient ? getClientDisplayName(selectedClient) : 'Client'}
+                      </DialogTitle>
+                      <DialogDescription>
+                        Select a date and meal to add to the client's nutrition plan
+                      </DialogDescription>
+                    </DialogHeader>
+
+                    <div className="space-y-6">
+                      {/* Date Selection */}
+                      <div>
+                        <label className="text-sm font-medium mb-2 block">
+                          Select Date
+                        </label>
+                        <Calendar
+                          mode="single"
+                          selected={selectedDate}
+                          onSelect={(date) => date && setSelectedDate(date)}
+                          className="rounded-md border"
+                          disabled={(date) => {
+                            if (!selectedClient?.plan) return true;
+                            const purchaseDate = new Date(selectedClient.purchaseDate);
+                            const expiryDate = new Date(selectedClient.expiryDate);
+                            return date < purchaseDate || date > expiryDate;
+                          }}
+                        />
+                      </div>
+
+                      {/* Meal Type Selection */}
+                      <div>
+                        <label className="text-sm font-medium mb-2 block">
+                          Meal Type
+                        </label>
+                        <Select value={selectedMealType} onValueChange={setSelectedMealType}>
+                          <SelectTrigger>
+                            <SelectValue placeholder="Select meal type" />
+                          </SelectTrigger>
+                          <SelectContent>
+                            <SelectItem value="BREAKFAST">Breakfast</SelectItem>
+                            <SelectItem value="LUNCH">Lunch</SelectItem>
+                            <SelectItem value="DINNER">Dinner</SelectItem>
+                            <SelectItem value="SNACK">Snack</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Meal Selection */}
+                      <div>
+                        <label className="text-sm font-medium mb-2 block">
+                          Select Meal
+                        </label>
+                        <div className="grid grid-cols-1 gap-3 max-h-64 overflow-y-auto">
+                          {meals.length === 0 ? (
+                            <p className="text-sm text-neutral-500 text-center py-4">
+                              No meals available. Create meals first.
+                            </p>
+                          ) : (
+                            meals.map((meal) => (
+                              <div
+                                key={meal.id}
+                                onClick={() => setSelectedMeal(meal.id)}
+                                className={`p-3 border rounded-lg cursor-pointer transition-all ${
+                                  selectedMeal === meal.id
+                                    ? 'border-pink-500 bg-pink-50'
+                                    : 'border-neutral-200 hover:border-neutral-300'
+                                }`}
+                              >
+                                <div className="flex items-center justify-between">
+                                  <div className="flex-1">
+                                    <p className="font-medium">{meal.name}</p>
+                                    <p className="text-sm text-neutral-600">
+                                      {meal.calories} cal • {meal.protein}g protein
+                                    </p>
+                                  </div>
+                                  {selectedMeal === meal.id && (
+                                    <CheckCircle2 className="h-5 w-5 text-pink-500" />
+                                  )}
+                                </div>
+                              </div>
+                            ))
+                          )}
+                        </div>
+                      </div>
+
+                      {/* Action Buttons */}
+                      <div className="flex gap-3 pt-4">
+                        <Button
+                          variant="outline"
+                          className="flex-1"
+                          onClick={() => {
+                            setShowAssignDialog(false);
+                            setSelectedMeal(null);
+                            setSelectedMealType('');
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          className="flex-1"
+                          onClick={handleAssignMeal}
+                          disabled={!selectedMeal || !selectedMealType}
+                        >
+                          Assign Meal
+                        </Button>
+                      </div>
+                    </div>
+                  </DialogContent>
+                </Dialog>
+              </div>
             </CardContent>
           </Card>
         ))}
       </div>
 
-      {/* Assign Meal Dialog */}
-      <Dialog open={showAssignDialog} onOpenChange={setShowAssignDialog}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle className="text-2xl">
-              Assign Meals to {selectedClient?.user.profile?.firstName}
-            </DialogTitle>
-            <DialogDescription>
-              Select a date and meal to assign from your meal library
-            </DialogDescription>
-          </DialogHeader>
-
-          <div className="space-y-6 mt-4">
-            {/* Date Selection */}
-            <div>
-              <label className="text-sm font-semibold mb-2 block">
-                Select Date (Day of Plan)
-              </label>
-              <div className="grid grid-cols-7 gap-2">
-                {selectedClient &&
-                  getDaysArray(selectedClient).map((date, index) => {
-                    const isSelected =
-                      selectedDate.toDateString() === date.toDateString();
-                    const isPast = date < new Date(new Date().setHours(0, 0, 0, 0));
-                    
-                    return (
-                      <button
-                        key={index}
-                        onClick={() => setSelectedDate(date)}
-                        disabled={isPast}
-                        className={`p-3 rounded-lg border-2 transition-all ${
-                          isSelected
-                            ? 'border-primary bg-primary/10'
-                            : isPast
-                            ? 'border-neutral-200 bg-neutral-50 opacity-50 cursor-not-allowed'
-                            : 'border-neutral-200 hover:border-primary/50'
-                        }`}
-                      >
-                        <div className="text-xs text-neutral-500">Day {index + 1}</div>
-                        <div className="text-sm font-semibold">
-                          {date.getDate()}/{date.getMonth() + 1}
-                        </div>
-                      </button>
-                    );
-                  })}
-              </div>
-            </div>
-
-            {/* Meal Type Selection */}
-            <div>
-              <label className="text-sm font-semibold mb-2 block">Meal Type</label>
-              <Select value={selectedMealType} onValueChange={setSelectedMealType}>
-                <SelectTrigger>
-                  <SelectValue placeholder="Select meal type" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="BREAKFAST">Breakfast</SelectItem>
-                  <SelectItem value="LUNCH">Lunch</SelectItem>
-                  <SelectItem value="DINNER">Dinner</SelectItem>
-                  <SelectItem value="SNACK">Snack</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            {/* Meal Selection */}
-            {selectedMealType && (
-              <div>
-                <label className="text-sm font-semibold mb-2 block">
-                  Select Meal from Library
-                </label>
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 max-h-96 overflow-y-auto">
-                  {meals
-                    .filter((m) => m.mealType === selectedMealType)
-                    .map((meal) => (
-                      <button
-                        key={meal.id}
-                        onClick={() => setSelectedMeal(meal.id)}
-                        className={`p-4 rounded-lg border-2 text-left transition-all ${
-                          selectedMeal === meal.id
-                            ? 'border-primary bg-primary/10'
-                            : 'border-neutral-200 hover:border-primary/50'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between mb-2">
-                          <h3 className="font-semibold">{meal.name}</h3>
-                          {selectedMeal === meal.id && (
-                            <CheckCircle2 className="h-5 w-5 text-primary" />
-                          )}
-                        </div>
-                        <div className="grid grid-cols-2 gap-2 text-xs text-neutral-600">
-                          <div>🔥 {meal.calories} cal</div>
-                          <div>🥩 {meal.protein}g protein</div>
-                        </div>
-                        <Badge variant="outline" className="mt-2">
-                          {meal.dietType}
-                        </Badge>
-                      </button>
-                    ))}
-                </div>
-              </div>
-            )}
-
-            {/* Actions */}
-            <div className="flex gap-3">
-              <Button
-                variant="outline"
-                onClick={() => {
-                  setShowAssignDialog(false);
-                  setSelectedMeal(null);
-                  setSelectedMealType('');
-                }}
-                className="flex-1"
-              >
-                Cancel
-              </Button>
-              <Button
-                onClick={handleAssignMeal}
-                disabled={!selectedMeal || !selectedMealType}
-                className="flex-1"
-              >
-                <CheckCircle2 className="h-4 w-4 mr-2" />
-                Assign Meal
-              </Button>
-            </div>
-          </div>
-        </DialogContent>
-      </Dialog>
+      {filteredClients.length === 0 && searchQuery && (
+        <div className="text-center py-12">
+          <User className="h-12 w-12 text-neutral-300 mx-auto mb-4" />
+          <p className="text-neutral-600">No clients found matching "{searchQuery}"</p>
+        </div>
+      )}
     </div>
   );
 }
