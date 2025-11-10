@@ -44,10 +44,11 @@ export default function DailyMealsPage() {
     setIsLoading(true);
     try {
       const plans = await mealService.getTodaysMealPlan(user!.id);
-      setTodayPlan(plans);
+      setTodayPlan(Array.isArray(plans) ? plans : []);
     } catch (error) {
       console.error('Failed to fetch today\'s meal plan:', error);
       toast.error('Failed to load today\'s meal plan');
+      setTodayPlan([]);
     } finally {
       setIsLoading(false);
     }
@@ -151,7 +152,7 @@ export default function DailyMealsPage() {
                     {getMealTypeTime(plan.mealType)}
                   </div>
                 </div>
-                <CardTitle className="text-xl">{plan.meal.name}</CardTitle>
+                <CardTitle className="text-xl">{plan.meal?.name || 'Unnamed Meal'}</CardTitle>
               </CardHeader>
 
               <CardContent className="space-y-4">
@@ -161,20 +162,20 @@ export default function DailyMealsPage() {
                     <Flame className="h-4 w-4 text-orange-500" />
                     <div>
                       <p className="text-xs text-neutral-500">Calories</p>
-                      <p className="font-semibold">{plan.meal.calories}</p>
+                      <p className="font-semibold">{plan.meal?.calories || 0}</p>
                     </div>
                   </div>
                   <div>
                     <p className="text-xs text-neutral-500">Protein</p>
-                    <p className="font-semibold">{plan.meal.protein}g</p>
+                    <p className="font-semibold">{plan.meal?.protein || 0}g</p>
                   </div>
                   <div>
                     <p className="text-xs text-neutral-500">Carbs</p>
-                    <p className="font-semibold">{plan.meal.carbs}g</p>
+                    <p className="font-semibold">{plan.meal?.carbs || 0}g</p>
                   </div>
                   <div>
                     <p className="text-xs text-neutral-500">Fats</p>
-                    <p className="font-semibold">{plan.meal.fats}g</p>
+                    <p className="font-semibold">{plan.meal?.fats || 0}g</p>
                   </div>
                 </div>
 
@@ -193,15 +194,15 @@ export default function DailyMealsPage() {
                     </DialogTrigger>
                     <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                       <DialogHeader>
-                        <DialogTitle className="text-2xl">{plan.meal.name}</DialogTitle>
+                        <DialogTitle className="text-2xl">{plan.meal?.name || 'Unnamed Meal'}</DialogTitle>
                         <DialogDescription>
-                          <Badge variant="outline">{plan.meal.dietType}</Badge>
+                          <Badge variant="outline">{plan.meal?.dietType || 'N/A'}</Badge>
                         </DialogDescription>
                       </DialogHeader>
 
                       <div className="space-y-6 mt-4">
                         {/* Description */}
-                        {plan.meal.description && (
+                        {plan.meal?.description && (
                           <div>
                             <h3 className="font-semibold mb-2">Description</h3>
                             <p className="text-neutral-600">{plan.meal.description}</p>
@@ -214,25 +215,25 @@ export default function DailyMealsPage() {
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                             <div className="bg-orange-50 p-3 rounded-lg">
                               <p className="text-xs text-orange-600">Calories</p>
-                              <p className="text-xl font-bold text-orange-700">{plan.meal.calories}</p>
+                              <p className="text-xl font-bold text-orange-700">{plan.meal?.calories || 0}</p>
                             </div>
                             <div className="bg-blue-50 p-3 rounded-lg">
                               <p className="text-xs text-blue-600">Protein</p>
-                              <p className="text-xl font-bold text-blue-700">{plan.meal.protein}g</p>
+                              <p className="text-xl font-bold text-blue-700">{plan.meal?.protein || 0}g</p>
                             </div>
                             <div className="bg-green-50 p-3 rounded-lg">
                               <p className="text-xs text-green-600">Carbs</p>
-                              <p className="text-xl font-bold text-green-700">{plan.meal.carbs}g</p>
+                              <p className="text-xl font-bold text-green-700">{plan.meal?.carbs || 0}g</p>
                             </div>
                             <div className="bg-yellow-50 p-3 rounded-lg">
                               <p className="text-xs text-yellow-600">Fats</p>
-                              <p className="text-xl font-bold text-yellow-700">{plan.meal.fats}g</p>
+                              <p className="text-xl font-bold text-yellow-700">{plan.meal?.fats || 0}g</p>
                             </div>
                           </div>
                         </div>
 
                         {/* Ingredients */}
-                        {plan.meal.ingredients && (
+                        {plan.meal?.ingredients && (
                           <div>
                             <h3 className="font-semibold mb-2">Ingredients</h3>
                             <p className="text-neutral-600 whitespace-pre-wrap">{plan.meal.ingredients}</p>
@@ -240,7 +241,7 @@ export default function DailyMealsPage() {
                         )}
 
                         {/* Instructions */}
-                        {plan.meal.instructions && (
+                        {plan.meal?.instructions && Array.isArray(plan.meal.instructions) && (
                           <div>
                             <h3 className="font-semibold mb-2">Instructions</h3>
                             <div className="space-y-2">
@@ -262,11 +263,11 @@ export default function DailyMealsPage() {
                         <div className="grid grid-cols-2 gap-4 p-4 bg-neutral-50 rounded-lg">
                           <div>
                             <p className="text-xs text-neutral-500">Prep Time</p>
-                            <p className="font-semibold">{plan.meal.prepTime} min</p>
+                            <p className="font-semibold">{plan.meal?.prepTime || 0} min</p>
                           </div>
                           <div>
                             <p className="text-xs text-neutral-500">Cook Time</p>
-                            <p className="font-semibold">{plan.meal.cookTime} min</p>
+                            <p className="font-semibold">{plan.meal?.cookTime || 0} min</p>
                           </div>
                         </div>
                       </div>
