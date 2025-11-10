@@ -304,7 +304,42 @@ public class MealServiceImpl implements MealService {
     
     @Override
     public List<DailyMealPlan> getDailyMealPlan(Long userId, LocalDate date) {
-        return dailyMealPlanRepository.findDailyPlanOrdered(userId, date);
+        log.info("=== FETCHING DAILY MEAL PLAN ===");
+        log.info("User ID: {}", userId);
+        log.info("Date requested: {}", date);
+        log.info("Current server date: {}", LocalDate.now());
+        
+        List<DailyMealPlan> plans = dailyMealPlanRepository.findDailyPlanOrdered(userId, date);
+        log.info("Found {} meal plans for user {} on date {}", plans.size(), userId, date);
+        
+        if (plans.isEmpty()) {
+            log.warn("NO PLANS FOUND! Debugging...");
+            
+            // Check if user exists
+            boolean userExists = userRepository.existsById(userId);
+            log.warn("User {} exists: {}", userId, userExists);
+            
+            // Check all plans for this user
+            List<DailyMealPlan> allUserPlans = dailyMealPlanRepository.findByUser_IdAndPlanDateBetween(
+                userId, date.minusDays(30), date.plusDays(30)
+            );
+            log.warn("User has {} total plans within 30 days", allUserPlans.size());
+            
+            if (!allUserPlans.isEmpty()) {
+                log.warn("Available dates for this user:");
+                allUserPlans.forEach(p -> log.warn("  - Plan ID: {}, Date: {}, MealType: {}, Meal: {}", 
+                    p.getId(), p.getPlanDate(), p.getMealType(), 
+                    p.getMeal() != null ? p.getMeal().getName() : "NULL"));
+            }
+            
+            // Check if ANY plans exist for the requested date (any user)
+            List<DailyMealPlan> allPlansForDate = dailyMealPlanRepository.findAll().stream()
+                .filter(p -> p.getPlanDate().equals(date))
+                .collect(Collectors.toList());
+            log.warn("Total plans in DB for date {}: {}", date, allPlansForDate.size());
+        }
+        
+        return plans;
     }
     
     @Override
@@ -489,4 +524,5 @@ public class MealServiceImpl implements MealService {
         log.info("Removing meal plan {}", dailyMealPlanId);
         dailyMealPlanRepository.deleteById(dailyMealPlanId);
     }
+    
 }

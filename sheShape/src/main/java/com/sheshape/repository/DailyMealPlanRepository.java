@@ -32,8 +32,11 @@ public interface DailyMealPlanRepository extends JpaRepository<DailyMealPlan, Lo
         @Param("endDate") LocalDate endDate
     );
     
-    @Query("SELECT d FROM DailyMealPlan d WHERE d.user.id = :userId " +
-           "AND d.planDate = :planDate ORDER BY d.mealType")
+    @Query("SELECT d FROM DailyMealPlan d " +
+           "LEFT JOIN FETCH d.meal m " +
+           "LEFT JOIN FETCH d.user u " +
+           "WHERE d.user.id = :userId AND d.planDate = :planDate " +
+           "ORDER BY d.mealType")
     List<DailyMealPlan> findDailyPlanOrdered(
         @Param("userId") Long userId,
         @Param("planDate") LocalDate planDate
