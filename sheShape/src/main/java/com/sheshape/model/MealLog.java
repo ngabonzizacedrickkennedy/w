@@ -27,6 +27,7 @@ public class MealLog {
     
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "meal_id", nullable = false)
+    @JsonIgnoreProperties({"createdBy", "hibernateLazyInitializer", "handler"})
     private Meal meal;
     
     @ManyToOne(fetch = FetchType.LAZY)
