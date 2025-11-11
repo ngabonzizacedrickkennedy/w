@@ -13,22 +13,23 @@ export const nutritionistService = {
   
   // Assign a meal to a client
   assignMealToClient: async (
-    userId: number,
-    mealId: number,
-    planDate: string,
-    nutritionPlanId: number
-  ): Promise<DailyMealPlan> => {
-    const response = await api.post('/api/nutritionist/assign-meal', null, {
-      params: {
-        userId,
-        mealId,
-        planDate,
-        nutritionPlanId
-      }
-    });
-    return response.data;
-  },
-
+  userId: number,
+  mealId: number,
+  planDate: string,
+  nutritionPlanId: number,
+  mealType: string
+): Promise<DailyMealPlan> => {
+  const response = await api.post('/api/nutritionist/assign-meal', null, {
+    params: {
+      userId,
+      mealId,
+      planDate,
+      nutritionPlanId,
+      mealType
+    }
+  });
+  return response.data;
+},
   // Get client's meal plan for date range
   getClientMealPlan: async (
     userId: number,

@@ -24,14 +24,14 @@ public class DailyMealPlan {
     private Long id;
     
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "user_id", nullable = false)
-    @JsonIgnoreProperties({"password", "meals", "enrolledPrograms", "dailyMealPlans", "mealLogs", "nutritionProfile"})
-    private User user;
-    
-    @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "meal_id", nullable = false)
-    @JsonIgnoreProperties({"nutritionist", "dailyMealPlans"})
-    private Meal meal;
+@JoinColumn(name = "user_id", nullable = false)
+@JsonIgnoreProperties({"password", "meals", "enrolledPrograms", "dailyMealPlans", "mealLogs", "nutritionProfile", "createdMeals", "userNutritionProfile", "orders", "cart", "sessions", "reviews"})
+private User user;
+
+@ManyToOne(fetch = FetchType.EAGER)
+@JoinColumn(name = "meal_id", nullable = false)
+@JsonIgnoreProperties({"createdBy", "nutritionist", "dailyMealPlans", "mealLogs"})
+private Meal meal;
     
     @Column(name = "plan_date", nullable = false)
     private LocalDate planDate;

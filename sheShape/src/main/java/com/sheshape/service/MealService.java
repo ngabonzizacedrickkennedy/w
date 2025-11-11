@@ -66,7 +66,7 @@ public interface MealService {
     Long getCompletedMealsCount(Long userId, LocalDate startDate, LocalDate endDate);
     
     Double getMealAverageRating(Long mealId);
-    DailyMealPlan assignMealToUser(Long userId, Long mealId, LocalDate planDate, Long nutritionPlanId);
+    DailyMealPlan assignMealToUser(Long userId, Long mealId, LocalDate planDate, Long nutritionPlanId, Meal.MealType mealType);
     
     void removeMealFromPlan(Long dailyMealPlanId);
 }

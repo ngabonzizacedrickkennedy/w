@@ -48,21 +48,39 @@ import {
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import { Progress } from "@/components/ui/progress";
 
-// CORRECTED Form schema - matches backend exactly
+// ENHANCED Form schema with clear error messages
 const profileSetupSchema = z.object({
-  // Personal Information - MATCH BACKEND EXACTLY
+  // Personal Information
   firstName: z.string().min(1, { message: "First name is required" }),
   lastName: z.string().min(1, { message: "Last name is required" }),
   dateOfBirth: z.string().optional(),
   gender: z.enum(["MALE", "FEMALE", "OTHER", "PREFER_NOT_TO_SAY"]).optional(),
   phoneNumber: z.string().optional(),
 
-  // Physical Attributes - MATCH BACKEND FIELD NAMES
-  heightCm: z.number().min(100).max(250).optional(),
-  currentWeightKg: z.number().min(30).max(300).optional(),
-  targetWeightKg: z.number().min(30).max(300).optional(),
+  // Physical Attributes with clear validation messages
+  heightCm: z
+    .number()
+    .min(100, { message: "Height must be at least 100 cm" })
+    .max(250, { message: "Height cannot exceed 250 cm" })
+    .optional()
+    .or(z.nan())
+    .transform((val) => (isNaN(val as number) ? undefined : val)),
+  currentWeightKg: z
+    .number()
+    .min(30, { message: "Weight must be at least 30 kg" })
+    .max(300, { message: "Weight cannot exceed 300 kg" })
+    .optional()
+    .or(z.nan())
+    .transform((val) => (isNaN(val as number) ? undefined : val)),
+  targetWeightKg: z
+    .number()
+    .min(30, { message: "Target weight must be at least 30 kg" })
+    .max(300, { message: "Target weight cannot exceed 300 kg" })
+    .optional()
+    .or(z.nan())
+    .transform((val) => (isNaN(val as number) ? undefined : val)),
 
-  // Fitness Information - MATCH BACKEND ENUMS
+  // Fitness Information
   fitnessLevel: z
     .enum(["BEGINNER", "INTERMEDIATE", "ADVANCED", "EXPERT"])
     .optional(),
@@ -77,20 +95,32 @@ const profileSetupSchema = z.object({
     ])
     .optional(),
 
-  // Fitness Details
-  workoutFrequency: z.number().min(1).max(7).optional(),
-  workoutDuration: z.number().min(15).max(180).optional(),
+  // Fitness Details with clear validation
+  workoutFrequency: z
+    .number()
+    .min(1, { message: "Must be at least 1 workout per week" })
+    .max(7, { message: "Cannot exceed 7 workouts per week" })
+    .optional()
+    .or(z.nan())
+    .transform((val) => (isNaN(val as number) ? undefined : val)),
+  workoutDuration: z
+    .number()
+    .min(15, { message: "Workout must be at least 15 minutes" })
+    .max(180, { message: "Workout cannot exceed 180 minutes" })
+    .optional()
+    .or(z.nan())
+    .transform((val) => (isNaN(val as number) ? undefined : val)),
   preferredWorkoutDays: z.array(z.string()).optional(),
   preferredWorkoutTimes: z.array(z.string()).optional(),
 
-  // Health Information - CRITICAL MISSING FIELDS
+  // Health Information
   healthConditions: z.array(z.string()).optional(),
   medications: z.array(z.string()).optional(),
   emergencyContactName: z.string().optional(),
   emergencyContactPhone: z.string().optional(),
   dietaryRestrictions: z.array(z.string()).optional(),
 
-  // Preferences - CRITICAL MISSING FIELD
+  // Preferences
   timezone: z.string().optional(),
   language: z.string().optional(),
   emailNotifications: z.boolean().optional(),
@@ -111,7 +141,6 @@ export function ProfileSetupForm() {
   const { user, setupProfile } = useAuth();
   const router = useRouter();
 
-  // FIXED useForm with correct default values
   const {
     register,
     handleSubmit,
@@ -119,36 +148,27 @@ export function ProfileSetupForm() {
     watch,
     setValue,
     getValues,
+    trigger,
   } = useForm<ProfileSetupFormValues>({
     resolver: zodResolver(profileSetupSchema),
     defaultValues: {
       firstName: user?.profile?.firstName || "",
       lastName: user?.profile?.lastName || "",
       phoneNumber: user?.profile?.phoneNumber || "",
-
-      // CRITICAL: Add default values for missing fields
       gender: undefined,
       dateOfBirth: "",
-      timezone: "UTC", // Default timezone instead of undefined
+      timezone: "UTC",
       language: "en",
-
-      // Fitness defaults with correct enum values
       fitnessLevel: "BEGINNER",
       primaryGoal: "GENERAL_FITNESS",
-
-      // Health information defaults
       healthConditions: [],
       medications: [],
       emergencyContactName: "",
       emergencyContactPhone: "",
       dietaryRestrictions: [],
-
-      // Preferences
       emailNotifications: true,
       pushNotifications: true,
       privacyLevel: "PRIVATE",
-
-      // Arrays and numbers
       preferredWorkoutDays: [],
       preferredWorkoutTimes: [],
       workoutFrequency: undefined,
@@ -160,20 +180,18 @@ export function ProfileSetupForm() {
     mode: "onChange",
   });
 
-  // Update progress bar based on form completion
+  // Update progress bar
   const updateProgress = useCallback(() => {
     const values = getValues();
     let completedFields = 0;
     let totalFields = 0;
 
-    // Count basic required fields
     const basicFields = ["firstName", "lastName"];
     basicFields.forEach((field) => {
       totalFields++;
       if (values[field as keyof ProfileSetupFormValues]) completedFields++;
     });
 
-    // Count optional but important fields
     const optionalFields = [
       "phoneNumber",
       "gender",
@@ -189,7 +207,6 @@ export function ProfileSetupForm() {
       if (values[field as keyof ProfileSetupFormValues]) completedFields++;
     });
 
-    // Count array fields
     if (values.preferredWorkoutDays && values.preferredWorkoutDays.length > 0) {
       completedFields++;
     }
@@ -200,7 +217,6 @@ export function ProfileSetupForm() {
     }
     totalFields++;
 
-    // Add profile image to counts
     totalFields++;
     if (profileImage) completedFields++;
 
@@ -208,10 +224,8 @@ export function ProfileSetupForm() {
     setSetupProgress(progress);
   }, [getValues, profileImage]);
 
-  // Track changes for progress updates
   const watchedValues = watch();
 
-  // Update progress when form values change
   useEffect(() => {
     updateProgress();
   }, [watchedValues, updateProgress]);
@@ -234,10 +248,19 @@ export function ProfileSetupForm() {
     fileInputRef.current?.click();
   };
 
-  const nextTab = () => {
-    if (activeTab === "personal") setActiveTab("fitness");
-    else if (activeTab === "fitness") setActiveTab("health");
-    else if (activeTab === "health") setActiveTab("preferences");
+  const nextTab = async () => {
+    // Validate current tab before moving forward
+    let isValid = true;
+    
+    if (activeTab === "personal") {
+      isValid = await trigger(["firstName", "lastName"]);
+      if (isValid) setActiveTab("fitness");
+    } else if (activeTab === "fitness") {
+      isValid = await trigger(["heightCm", "currentWeightKg", "targetWeightKg", "workoutFrequency", "workoutDuration"]);
+      if (isValid) setActiveTab("health");
+    } else if (activeTab === "health") {
+      setActiveTab("preferences");
+    }
   };
 
   const previousTab = () => {
@@ -298,42 +321,31 @@ export function ProfileSetupForm() {
     updateProgress();
   };
 
-  // FIXED onSubmit function with correct mapping
   const onSubmit = async (data: ProfileSetupFormValues) => {
     setError(null);
     setIsLoading(true);
 
     try {
-      // CRITICAL: Map form data to correct backend fields
       const profileData = {
-        // Personal Information - direct mapping
         firstName: data.firstName,
         lastName: data.lastName,
         dateOfBirth: data.dateOfBirth,
         gender: data.gender,
         phoneNumber: data.phoneNumber,
-
-        // Physical Attributes - correct field names
         heightCm: data.heightCm,
         currentWeightKg: data.currentWeightKg,
         targetWeightKg: data.targetWeightKg,
-
-        // Fitness Information - correct enums and field names
         fitnessLevel: data.fitnessLevel,
         primaryGoal: data.primaryGoal,
         workoutFrequency: data.workoutFrequency,
         workoutDuration: data.workoutDuration,
         preferredWorkoutDays: data.preferredWorkoutDays,
         preferredWorkoutTimes: data.preferredWorkoutTimes,
-
-        // Health Information - CRITICAL: Include these fields
         healthConditions: data.healthConditions || [],
         medications: data.medications || [],
         emergencyContactName: data.emergencyContactName,
         emergencyContactPhone: data.emergencyContactPhone,
         dietaryRestrictions: data.dietaryRestrictions || [],
-
-        // Preferences - CRITICAL: Include timezone
         timezone: data.timezone,
         language: data.language || "en",
         emailNotifications: data.emailNotifications ?? true,
@@ -346,7 +358,6 @@ export function ProfileSetupForm() {
       await setupProfile(profileData);
 
       setSuccessMessage("Profile setup completed successfully!");
-      router.push("/dashboard");
     } catch (err) {
       console.error("Profile setup error:", err);
       setError("Profile setup failed. Please try again.");
@@ -355,7 +366,6 @@ export function ProfileSetupForm() {
     }
   };
 
-  // Watch form inputs to enable/disable buttons
   const firstName = watch("firstName");
   const lastName = watch("lastName");
   const isPersonalInfoComplete = firstName && lastName;
@@ -412,7 +422,6 @@ export function ProfileSetupForm() {
 
             {/* Personal Information Tab */}
             <TabsContent value="personal" className="space-y-6">
-              {/* Profile image upload */}
               <div className="flex flex-col items-center justify-center mb-6">
                 <div className="relative h-24 w-24 mb-4">
                   {profileImage ? (
@@ -446,7 +455,6 @@ export function ProfileSetupForm() {
                 </Button>
               </div>
 
-              {/* Personal information fields */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="firstName">
@@ -556,11 +564,13 @@ export function ProfileSetupForm() {
               </div>
             </TabsContent>
 
-            {/* Fitness Information Tab */}
+            {/* Fitness Information Tab - ENHANCED WITH VALIDATION */}
             <TabsContent value="fitness" className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
-                  <Label htmlFor="heightCm">Height (cm)</Label>
+                  <Label htmlFor="heightCm">
+                    Height (cm) <span className="text-neutral-500 text-xs">(100-250)</span>
+                  </Label>
                   <div className="relative">
                     <Ruler className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
                     <Input
@@ -569,15 +579,26 @@ export function ProfileSetupForm() {
                       min="100"
                       max="250"
                       placeholder="170"
-                      className="pl-10"
+                      className={`pl-10 ${
+                        errors.heightCm
+                          ? "border-red-500 focus-visible:ring-red-500"
+                          : ""
+                      }`}
                       disabled={isLoading}
                       {...register("heightCm", { valueAsNumber: true })}
                     />
                   </div>
+                  {errors.heightCm && (
+                    <p className="text-sm text-red-500">
+                      {errors.heightCm.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="currentWeightKg">Current Weight (kg)</Label>
+                  <Label htmlFor="currentWeightKg">
+                    Current Weight (kg) <span className="text-neutral-500 text-xs">(30-300)</span>
+                  </Label>
                   <div className="relative">
                     <Weight className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
                     <Input
@@ -586,15 +607,26 @@ export function ProfileSetupForm() {
                       min="30"
                       max="300"
                       placeholder="70"
-                      className="pl-10"
+                      className={`pl-10 ${
+                        errors.currentWeightKg
+                          ? "border-red-500 focus-visible:ring-red-500"
+                          : ""
+                      }`}
                       disabled={isLoading}
                       {...register("currentWeightKg", { valueAsNumber: true })}
                     />
                   </div>
+                  {errors.currentWeightKg && (
+                    <p className="text-sm text-red-500">
+                      {errors.currentWeightKg.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="targetWeightKg">Target Weight (kg)</Label>
+                  <Label htmlFor="targetWeightKg">
+                    Target Weight (kg) <span className="text-neutral-500 text-xs">(30-300)</span>
+                  </Label>
                   <div className="relative">
                     <Weight className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-neutral-500" />
                     <Input
@@ -603,11 +635,20 @@ export function ProfileSetupForm() {
                       min="30"
                       max="300"
                       placeholder="65"
-                      className="pl-10"
+                      className={`pl-10 ${
+                        errors.targetWeightKg
+                          ? "border-red-500 focus-visible:ring-red-500"
+                          : ""
+                      }`}
                       disabled={isLoading}
                       {...register("targetWeightKg", { valueAsNumber: true })}
                     />
                   </div>
+                  {errors.targetWeightKg && (
+                    <p className="text-sm text-red-500">
+                      {errors.targetWeightKg.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
@@ -692,21 +733,33 @@ export function ProfileSetupForm() {
                 </div>
 
                 <div className="space-y-2">
-                  <Label htmlFor="workoutFrequency">Workouts per week</Label>
+                  <Label htmlFor="workoutFrequency">
+                    Workouts per week <span className="text-neutral-500 text-xs">(1-7)</span>
+                  </Label>
                   <Input
                     id="workoutFrequency"
                     type="number"
                     min="1"
                     max="7"
                     placeholder="3"
+                    className={
+                      errors.workoutFrequency
+                        ? "border-red-500 focus-visible:ring-red-500"
+                        : ""
+                    }
                     disabled={isLoading}
                     {...register("workoutFrequency", { valueAsNumber: true })}
                   />
+                  {errors.workoutFrequency && (
+                    <p className="text-sm text-red-500">
+                      {errors.workoutFrequency.message}
+                    </p>
+                  )}
                 </div>
 
                 <div className="space-y-2">
                   <Label htmlFor="workoutDuration">
-                    Workout duration (minutes)
+                    Workout duration (minutes) <span className="text-neutral-500 text-xs">(15-180)</span>
                   </Label>
                   <Input
                     id="workoutDuration"
@@ -714,9 +767,19 @@ export function ProfileSetupForm() {
                     min="15"
                     max="180"
                     placeholder="45"
+                    className={
+                      errors.workoutDuration
+                        ? "border-red-500 focus-visible:ring-red-500"
+                        : ""
+                    }
                     disabled={isLoading}
                     {...register("workoutDuration", { valueAsNumber: true })}
                   />
+                  {errors.workoutDuration && (
+                    <p className="text-sm text-red-500">
+                      {errors.workoutDuration.message}
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -730,7 +793,7 @@ export function ProfileSetupForm() {
               </div>
             </TabsContent>
 
-            {/* Health Information Tab */}
+            {/* Health Information Tab - ENHANCED WITH VALIDATION */}
             <TabsContent value="health" className="space-y-6">
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -742,9 +805,19 @@ export function ProfileSetupForm() {
                     <Input
                       id="emergencyContactName"
                       placeholder="John Doe"
+                      className={
+                        errors.emergencyContactName
+                          ? "border-red-500 focus-visible:ring-red-500"
+                          : ""
+                      }
                       disabled={isLoading}
                       {...register("emergencyContactName")}
                     />
+                    {errors.emergencyContactName && (
+                      <p className="text-sm text-red-500">
+                        {errors.emergencyContactName.message}
+                      </p>
+                    )}
                   </div>
 
                   <div className="space-y-2">
@@ -755,9 +828,19 @@ export function ProfileSetupForm() {
                     <Input
                       id="emergencyContactPhone"
                       placeholder="+1234567890"
+                      className={
+                        errors.emergencyContactPhone
+                          ? "border-red-500 focus-visible:ring-red-500"
+                          : ""
+                      }
                       disabled={isLoading}
                       {...register("emergencyContactPhone")}
                     />
+                    {errors.emergencyContactPhone && (
+                      <p className="text-sm text-red-500">
+                        {errors.emergencyContactPhone.message}
+                      </p>
+                    )}
                   </div>
                 </div>
 

@@ -109,29 +109,29 @@ export default function PlanMealsPage() {
   };
 
   const handleAssignMeal = async () => {
-    if (!selectedClient || !selectedMeal || !selectedMealType) {
-      toast.error('Please select a meal and meal type');
-      return;
-    }
+  if (!selectedClient || !selectedMeal || !selectedMealType) {
+    toast.error('Please select a meal and meal type');
+    return;
+  }
 
-    try {
-      const dateStr = selectedDate.toISOString().split('T')[0];
-      await nutritionistService.assignMealToClient(
-        selectedClient.userId,
-        selectedMeal,
-        dateStr,
-        selectedClient.planId
-      );
-      toast.success('Meal assigned successfully!');
-      setShowAssignDialog(false);
-      setSelectedMeal(null);
-      setSelectedMealType('');
-    } catch (error) {
-      console.error('Failed to assign meal:', error);
-      toast.error('Failed to assign meal');
-    }
-  };
-
+  try {
+    const dateStr = selectedDate.toISOString().split('T')[0];
+    await nutritionistService.assignMealToClient(
+      selectedClient.userId,
+      selectedMeal,
+      dateStr,
+      selectedClient.planId,
+      selectedMealType // ✅ Pass the selected meal type
+    );
+    toast.success('Meal assigned successfully!');
+    setShowAssignDialog(false);
+    setSelectedMeal(null);
+    setSelectedMealType('');
+  } catch (error) {
+    console.error('Failed to assign meal:', error);
+    toast.error('Failed to assign meal');
+  }
+};
   const getDaysArray = (client: UserNutritionPlan) => {
     if (!client.plan) return [];
     

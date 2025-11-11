@@ -475,48 +475,50 @@ public class MealServiceImpl implements MealService {
         return rating != null ? rating : 0.0;
     }
     @Override
-    @Transactional
-    public DailyMealPlan assignMealToUser(Long userId, Long mealId, LocalDate planDate, Long nutritionPlanId) {
-        log.info("Assigning meal {} to user {} for date {}", mealId, userId, planDate);
-        
-        User user = userRepository.findById(userId)
-            .orElseThrow(() -> new RuntimeException("User not found"));
-        
-        Meal meal = getMealById(mealId);
-        
-        NutritionPlan nutritionPlan = nutritionPlanRepository.findById(nutritionPlanId)
-            .orElseThrow(() -> new RuntimeException("Nutrition plan not found"));
-        
-        // Check if meal already assigned for this date and meal type
-        List<DailyMealPlan> existing = dailyMealPlanRepository
-            .findByUser_IdAndPlanDateAndMealType(userId, planDate, meal.getMealType());
-        
-        if (!existing.isEmpty()) {
-            // Update existing
-            DailyMealPlan existingPlan = existing.get(0);
-            existingPlan.setMeal(meal);
-            existingPlan.setCaloriesTarget(meal.getCalories());
-            existingPlan.setProteinTarget(meal.getProtein());
-            existingPlan.setCarbsTarget(meal.getCarbs());
-            existingPlan.setFatsTarget(meal.getFats());
-            return dailyMealPlanRepository.save(existingPlan);
-        }
-        
-        // Create new
-        DailyMealPlan dailyPlan = new DailyMealPlan();
-        dailyPlan.setUser(user);
-        dailyPlan.setMeal(meal);
-        dailyPlan.setPlanDate(planDate);
-        dailyPlan.setMealType(meal.getMealType());
-        dailyPlan.setNutritionPlan(nutritionPlan);
-        dailyPlan.setIsCompleted(false);
-        dailyPlan.setCaloriesTarget(meal.getCalories());
-        dailyPlan.setProteinTarget(meal.getProtein());
-        dailyPlan.setCarbsTarget(meal.getCarbs());
-        dailyPlan.setFatsTarget(meal.getFats());
-        
-        return dailyMealPlanRepository.save(dailyPlan);
+@Transactional
+public DailyMealPlan assignMealToUser(Long userId, Long mealId, LocalDate planDate, Long nutritionPlanId, Meal.MealType mealType) {
+    log.info("Assigning meal {} to user {} for date {} with meal type {}", mealId, userId, planDate, mealType);
+    
+    User user = userRepository.findById(userId)
+        .orElseThrow(() -> new RuntimeException("User not found"));
+    
+    Meal meal = getMealById(mealId);
+    
+    NutritionPlan nutritionPlan = nutritionPlanRepository.findById(nutritionPlanId)
+        .orElseThrow(() -> new RuntimeException("Nutrition plan not found"));
+    
+    // Check if meal already assigned for this date and meal type
+    List<DailyMealPlan> existing = dailyMealPlanRepository
+        .findByUser_IdAndPlanDateAndMealType(userId, planDate, mealType);
+    
+    if (!existing.isEmpty()) {
+        // Update existing
+        DailyMealPlan existingPlan = existing.get(0);
+        existingPlan.setMeal(meal);
+        existingPlan.setCaloriesTarget(meal.getCalories());
+        existingPlan.setProteinTarget(meal.getProtein());
+        existingPlan.setCarbsTarget(meal.getCarbs());
+        existingPlan.setFatsTarget(meal.getFats());
+        log.info("Updated existing meal plan {} with new meal", existingPlan.getId());
+        return dailyMealPlanRepository.save(existingPlan);
     }
+    
+    // Create new
+    DailyMealPlan dailyPlan = new DailyMealPlan();
+    dailyPlan.setUser(user);
+    dailyPlan.setMeal(meal);
+    dailyPlan.setPlanDate(planDate);
+    dailyPlan.setMealType(mealType); // ✅ Use the selected meal type from UI
+    dailyPlan.setNutritionPlan(nutritionPlan);
+    dailyPlan.setIsCompleted(false);
+    dailyPlan.setCaloriesTarget(meal.getCalories());
+    dailyPlan.setProteinTarget(meal.getProtein());
+    dailyPlan.setCarbsTarget(meal.getCarbs());
+    dailyPlan.setFatsTarget(meal.getFats());
+    
+    log.info("Created new meal plan for user {} on {}", userId, planDate);
+    return dailyMealPlanRepository.save(dailyPlan);
+}
     
     @Override
     @Transactional

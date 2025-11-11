@@ -2,6 +2,7 @@ package com.sheshape.controller;
 
 import com.sheshape.dto.UserNutritionPlanDto;
 import com.sheshape.model.DailyMealPlan;
+import com.sheshape.model.Meal;
 import com.sheshape.service.NutritionPlanService;
 import com.sheshape.service.MealService;
 import com.sheshape.service.UserService;
@@ -181,17 +182,19 @@ public ResponseEntity<List<UserNutritionPlanDto>> getMyClients(@RequestParam Lon
 }
     
     @PostMapping("/assign-meal")
-    @Operation(summary = "Assign a meal to a client for a specific day and meal type")
-    public ResponseEntity<DailyMealPlan> assignMealToClient(
-            @RequestParam Long userId,
-            @RequestParam Long mealId,
-            @RequestParam String planDate,
-            @RequestParam Long nutritionPlanId
-    ) {
-        LocalDate date = LocalDate.parse(planDate);
-        DailyMealPlan assignedPlan = mealService.assignMealToUser(userId, mealId, date, nutritionPlanId);
-        return new ResponseEntity<>(assignedPlan, HttpStatus.CREATED);
-    }
+@Operation(summary = "Assign a meal to a client for a specific day and meal type")
+public ResponseEntity<DailyMealPlan> assignMealToClient(
+        @RequestParam Long userId,
+        @RequestParam Long mealId,
+        @RequestParam String planDate,
+        @RequestParam Long nutritionPlanId,
+        @RequestParam String mealType
+) {
+    LocalDate date = LocalDate.parse(planDate);
+    Meal.MealType type = Meal.MealType.valueOf(mealType);
+    DailyMealPlan assignedPlan = mealService.assignMealToUser(userId, mealId, date, nutritionPlanId, type);
+    return new ResponseEntity<>(assignedPlan, HttpStatus.CREATED);
+}
     
     @GetMapping("/client-meal-plan")
     @Operation(summary = "Get a client's meal plan for a date range")
