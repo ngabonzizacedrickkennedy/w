@@ -168,11 +168,15 @@ public class MealController {
     }
     
     @GetMapping("/daily-plan/{userId}/today")
-    @Operation(summary = "Get user's meal plan for today")
-    public ResponseEntity<List<DailyMealPlan>> getTodaysMealPlan(@PathVariable Long userId) {
-        List<DailyMealPlan> plans = mealService.getDailyMealPlan(userId, LocalDate.now());
-        return ResponseEntity.ok(plans);
-    }
+@Operation(summary = "Get user's meal plan for today")
+public ResponseEntity<List<DailyMealPlan>> getTodaysMealPlan(
+    @PathVariable Long userId,
+    @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+) {
+    LocalDate queryDate = date != null ? date : LocalDate.now();
+    List<DailyMealPlan> plans = mealService.getDailyMealPlan(userId, queryDate);
+    return ResponseEntity.ok(plans);
+}
     
     @GetMapping("/daily-plan/{userId}/range")
     @Operation(summary = "Get user's meal plan for a date range")

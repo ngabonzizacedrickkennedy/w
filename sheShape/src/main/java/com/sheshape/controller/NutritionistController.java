@@ -173,12 +173,12 @@ public class NutritionistController {
         
         return performance;
     }
-     @GetMapping("/my-clients")
-    @Operation(summary = "Get all clients enrolled in nutritionist's plans")
-    public ResponseEntity<List<UserNutritionPlanDto>> getMyClients(@RequestParam Long nutritionistId) {
-        List<UserNutritionPlanDto> clients = nutritionPlanService.getUsersForNutritionPlan(nutritionistId);
-        return ResponseEntity.ok(clients);
-    }
+   @GetMapping("/my-clients")
+@Operation(summary = "Get all clients enrolled in nutritionist's plans")
+public ResponseEntity<List<UserNutritionPlanDto>> getMyClients(@RequestParam Long nutritionistId) {
+    List<UserNutritionPlanDto> clients = nutritionPlanService.getClientsForNutritionist(nutritionistId);
+    return ResponseEntity.ok(clients);
+}
     
     @PostMapping("/assign-meal")
     @Operation(summary = "Assign a meal to a client for a specific day and meal type")
