@@ -1,5 +1,5 @@
 package com.sheshape.model;
-
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.sheshape.model.profile.Profile;
 import jakarta.persistence.*;
 import java.time.LocalDateTime;
@@ -15,6 +15,7 @@ import org.springframework.data.annotation.LastModifiedDate;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler", "password"})
 public class User {
     
     @Id
@@ -50,6 +51,7 @@ public class User {
 
     @EqualsAndHashCode.Exclude
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)
+    @JsonIgnoreProperties({"user", "hibernateLazyInitializer", "handler"})
     private Profile profile;
     
     @ManyToMany(fetch = FetchType.EAGER)

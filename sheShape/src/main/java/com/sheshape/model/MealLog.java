@@ -1,5 +1,5 @@
 package com.sheshape.model;
-
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Data;
@@ -13,6 +13,7 @@ import java.time.LocalDateTime;
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
+@JsonIgnoreProperties({"hibernateLazyInitializer", "handler"})
 public class MealLog {
     
     @Id
@@ -21,6 +22,7 @@ public class MealLog {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
+    @JsonIgnoreProperties({"password", "authorities", "profile", "createdAt", "updatedAt", "hibernateLazyInitializer", "handler"})
     private User user;
     
     @ManyToOne(fetch = FetchType.EAGER)
@@ -29,6 +31,7 @@ public class MealLog {
     
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "daily_meal_plan_id")
+    @JsonIgnoreProperties({"user", "meal", "nutritionPlan", "hibernateLazyInitializer", "handler"})
     private DailyMealPlan dailyMealPlan; // Reference to the planned meal if it was from a plan
     
     @CreationTimestamp
