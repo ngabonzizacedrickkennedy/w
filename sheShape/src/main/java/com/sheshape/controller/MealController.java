@@ -1,5 +1,6 @@
 package com.sheshape.controller;
 
+import com.sheshape.dto.DailyMealPlanDTO;
 import com.sheshape.dto.MealDTO;
 import com.sheshape.model.DailyMealPlan;
 import com.sheshape.model.Meal;
@@ -146,59 +147,70 @@ public class MealController {
     // ========== DAILY MEAL PLAN OPERATIONS ==========
     
     @PostMapping("/daily-plan/generate")
-    @Operation(summary = "Generate daily meal plan", description = "Automatically generates meal plans based on user profile")
-    public ResponseEntity<List<DailyMealPlan>> generateDailyMealPlan(
-        @RequestParam Long userId,
-        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
-        @RequestParam(required = false) Long nutritionPlanId
-    ) {
-        List<DailyMealPlan> plans = mealService.generateDailyMealPlan(userId, startDate, endDate, nutritionPlanId);
-        return ResponseEntity.ok(plans);
-    }
+@Operation(summary = "Generate daily meal plan", description = "Automatically generates meal plans based on user profile")
+public ResponseEntity<List<DailyMealPlanDTO>> generateDailyMealPlan(
+    @RequestParam Long userId,
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate,
+    @RequestParam(required = false) Long nutritionPlanId
+) {
+    List<DailyMealPlan> plans = mealService.generateDailyMealPlan(userId, startDate, endDate, nutritionPlanId);
+    List<DailyMealPlanDTO> dtos = plans.stream()
+        .map(DailyMealPlanDTO::new)
+        .collect(Collectors.toList());
+    return ResponseEntity.ok(dtos);
+}
     
     @GetMapping("/daily-plan/{userId}")
-    @Operation(summary = "Get user's daily meal plan for a specific date")
-    public ResponseEntity<List<DailyMealPlan>> getDailyMealPlan(
-        @PathVariable Long userId,
-        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
-    ) {
-        List<DailyMealPlan> plans = mealService.getDailyMealPlan(userId, date);
-        return ResponseEntity.ok(plans);
-    }
+@Operation(summary = "Get user's daily meal plan for a specific date")
+public ResponseEntity<List<DailyMealPlanDTO>> getDailyMealPlan(
+    @PathVariable Long userId,
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
+) {
+    List<DailyMealPlan> plans = mealService.getDailyMealPlan(userId, date);
+    List<DailyMealPlanDTO> dtos = plans.stream()
+        .map(DailyMealPlanDTO::new)
+        .collect(Collectors.toList());
+    return ResponseEntity.ok(dtos);
+}
     
     @GetMapping("/daily-plan/{userId}/today")
 @Operation(summary = "Get user's meal plan for today")
-public ResponseEntity<List<DailyMealPlan>> getTodaysMealPlan(
+public ResponseEntity<List<DailyMealPlanDTO>> getTodaysMealPlan(
     @PathVariable Long userId,
     @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
 ) {
     LocalDate queryDate = date != null ? date : LocalDate.now();
     List<DailyMealPlan> plans = mealService.getDailyMealPlan(userId, queryDate);
-    return ResponseEntity.ok(plans);
+    List<DailyMealPlanDTO> dtos = plans.stream()
+        .map(DailyMealPlanDTO::new)
+        .collect(Collectors.toList());
+    return ResponseEntity.ok(dtos);
 }
     
-    @GetMapping("/daily-plan/{userId}/range")
-    @Operation(summary = "Get user's meal plan for a date range")
-    public ResponseEntity<List<DailyMealPlan>> getMealPlanRange(
-        @PathVariable Long userId,
-        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
-        @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
-    ) {
-        List<DailyMealPlan> plans = mealService.getMealPlanRange(userId, startDate, endDate);
-        return ResponseEntity.ok(plans);
-    }
+   @GetMapping("/daily-plan/{userId}/range")
+@Operation(summary = "Get user's meal plan for a date range")
+public ResponseEntity<List<DailyMealPlanDTO>> getMealPlanRange(
+    @PathVariable Long userId,
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate startDate,
+    @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate endDate
+) {
+    List<DailyMealPlan> plans = mealService.getMealPlanRange(userId, startDate, endDate);
+    List<DailyMealPlanDTO> dtos = plans.stream()
+        .map(DailyMealPlanDTO::new)
+        .collect(Collectors.toList());
+    return ResponseEntity.ok(dtos);
+}
     
     @PutMapping("/daily-plan/{dailyMealPlanId}/complete")
-    @Operation(summary = "Mark a meal as completed")
-    public ResponseEntity<DailyMealPlan> markMealAsCompleted(
-        @PathVariable Long dailyMealPlanId,
-        @RequestParam Long userId
-    ) {
-        DailyMealPlan completedPlan = mealService.markMealAsCompleted(dailyMealPlanId, userId);
-        return ResponseEntity.ok(completedPlan);
-    }
-    
+@Operation(summary = "Mark a meal as completed")
+public ResponseEntity<DailyMealPlanDTO> markMealAsCompleted(
+    @PathVariable Long dailyMealPlanId,
+    @RequestParam Long userId
+) {
+    DailyMealPlan completedPlan = mealService.markMealAsCompleted(dailyMealPlanId, userId);
+    return ResponseEntity.ok(new DailyMealPlanDTO(completedPlan));
+}
     @PostMapping("/daily-plan/regenerate")
     @Operation(summary = "Regenerate daily meal plan", description = "Regenerates meal plans for a date range")
     public ResponseEntity<Map<String, String>> regenerateDailyMealPlan(

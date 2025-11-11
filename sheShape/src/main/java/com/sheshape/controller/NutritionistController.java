@@ -1,6 +1,9 @@
 package com.sheshape.controller;
 
+import com.sheshape.dto.DailyMealPlanDTO;
 import com.sheshape.dto.UserNutritionPlanDto;
+import com.sheshape.dto.DailyMealPlanDTO;
+import java.util.stream.Collectors;
 import com.sheshape.model.DailyMealPlan;
 import com.sheshape.model.Meal;
 import com.sheshape.service.NutritionPlanService;
@@ -181,9 +184,9 @@ public ResponseEntity<List<UserNutritionPlanDto>> getMyClients(@RequestParam Lon
     return ResponseEntity.ok(clients);
 }
     
-    @PostMapping("/assign-meal")
+  @PostMapping("/assign-meal")
 @Operation(summary = "Assign a meal to a client for a specific day and meal type")
-public ResponseEntity<DailyMealPlan> assignMealToClient(
+public ResponseEntity<DailyMealPlanDTO> assignMealToClient(
         @RequestParam Long userId,
         @RequestParam Long mealId,
         @RequestParam String planDate,
@@ -193,21 +196,24 @@ public ResponseEntity<DailyMealPlan> assignMealToClient(
     LocalDate date = LocalDate.parse(planDate);
     Meal.MealType type = Meal.MealType.valueOf(mealType);
     DailyMealPlan assignedPlan = mealService.assignMealToUser(userId, mealId, date, nutritionPlanId, type);
-    return new ResponseEntity<>(assignedPlan, HttpStatus.CREATED);
+    return new ResponseEntity<>(new DailyMealPlanDTO(assignedPlan), HttpStatus.CREATED);
 }
     
     @GetMapping("/client-meal-plan")
-    @Operation(summary = "Get a client's meal plan for a date range")
-    public ResponseEntity<List<DailyMealPlan>> getClientMealPlan(
-            @RequestParam Long userId,
-            @RequestParam String startDate,
-            @RequestParam String endDate
-    ) {
-        LocalDate start = LocalDate.parse(startDate);
-        LocalDate end = LocalDate.parse(endDate);
-        List<DailyMealPlan> plans = mealService.getMealPlanRange(userId, start, end);
-        return ResponseEntity.ok(plans);
-    }
+@Operation(summary = "Get a client's meal plan for a date range")
+public ResponseEntity<List<DailyMealPlanDTO>> getClientMealPlan(
+        @RequestParam Long userId,
+        @RequestParam String startDate,
+        @RequestParam String endDate
+) {
+    LocalDate start = LocalDate.parse(startDate);
+    LocalDate end = LocalDate.parse(endDate);
+    List<DailyMealPlan> plans = mealService.getMealPlanRange(userId, start, end);
+    List<DailyMealPlanDTO> dtos = plans.stream()
+        .map(DailyMealPlanDTO::new)
+        .collect(Collectors.toList());
+    return ResponseEntity.ok(dtos);
+}
     
     @DeleteMapping("/remove-meal/{dailyMealPlanId}")
     @Operation(summary = "Remove an assigned meal from client's plan")
