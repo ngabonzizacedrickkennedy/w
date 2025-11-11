@@ -195,20 +195,17 @@ export default function DailyMealsPage() {
                     <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
                       <DialogHeader>
                         <DialogTitle className="text-2xl">{plan.meal?.name || 'Unnamed Meal'}</DialogTitle>
-                        <DialogDescription>
-                          <Badge variant="outline">{plan.meal?.dietType || 'N/A'}</Badge>
-                        </DialogDescription>
+                        <Badge variant="outline" className="w-fit">
+                          {plan.mealType}
+                        </Badge>
+                        {plan.meal?.description && (
+                          <DialogDescription>
+                            {plan.meal.description}
+                          </DialogDescription>
+                        )}
                       </DialogHeader>
 
                       <div className="space-y-6 mt-4">
-                        {/* Description */}
-                        {plan.meal?.description && (
-                          <div>
-                            <h3 className="font-semibold mb-2">Description</h3>
-                            <p className="text-neutral-600">{plan.meal.description}</p>
-                          </div>
-                        )}
-
                         {/* Nutrition */}
                         <div>
                           <h3 className="font-semibold mb-3">Nutrition Facts</h3>
@@ -231,6 +228,14 @@ export default function DailyMealsPage() {
                             </div>
                           </div>
                         </div>
+
+                        {/* Diet Type */}
+                        {plan.meal?.dietType && (
+                          <div>
+                            <h3 className="font-semibold mb-2">Diet Type</h3>
+                            <Badge variant="secondary">{plan.meal.dietType}</Badge>
+                          </div>
+                        )}
 
                         {/* Ingredients */}
                         {plan.meal?.ingredients && (
