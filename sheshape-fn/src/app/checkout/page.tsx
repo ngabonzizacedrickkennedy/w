@@ -18,6 +18,8 @@ import {
   AlertCircle,
   Loader,
   ArrowLeft,
+  Sparkles,
+  CheckCircle2,
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { useAuth } from "@/context/AuthContext";
@@ -140,7 +142,7 @@ export default function CheckoutPage() {
   });
 
   const [paymentData, setPaymentData] = useState<PaymentData>({
-    paymentMethod: "CASH_ON_DELIVERY", // Changed default to CASH_ON_DELIVERY
+    paymentMethod: "CASH_ON_DELIVERY",
     cardNumber: "",
     expiryMonth: "",
     expiryYear: "",
@@ -219,14 +221,11 @@ export default function CheckoutPage() {
     return true;
   };
 
-  // ✅ FIXED: Proper payment validation logic
   const validatePaymentData = (): boolean => {
-    // Cash on Delivery doesn't need card details
     if (paymentData.paymentMethod === "CASH_ON_DELIVERY") {
       return true;
     }
 
-    // PayPal and Digital Wallet don't need card details (would be handled by external provider)
     if (
       paymentData.paymentMethod === "PAYPAL" ||
       paymentData.paymentMethod === "DIGITAL_WALLET"
@@ -234,12 +233,10 @@ export default function CheckoutPage() {
       return true;
     }
 
-    // For Credit Card and Debit Card, validate all card fields
     if (
       paymentData.paymentMethod === "CREDIT_CARD" ||
       paymentData.paymentMethod === "DEBIT_CARD"
     ) {
-      // Check if all fields are filled
       if (
         !paymentData.cardNumber ||
         !paymentData.cardHolderName ||
@@ -251,19 +248,16 @@ export default function CheckoutPage() {
         return false;
       }
 
-      // Validate card number format (16 digits)
       if (!/^\d{16}$/.test(paymentData.cardNumber.replace(/\s/g, ""))) {
         toast.error("Please enter a valid 16-digit card number");
         return false;
       }
 
-      // Validate CVV format (3 or 4 digits)
       if (!/^\d{3,4}$/.test(paymentData.cvv)) {
         toast.error("Please enter a valid CVV");
         return false;
       }
 
-      // Validate expiry date is not in the past
       const currentYear = new Date().getFullYear();
       const currentMonth = new Date().getMonth() + 1;
       const expiryYear = parseInt(paymentData.expiryYear);
@@ -325,7 +319,6 @@ export default function CheckoutPage() {
       return;
     }
 
-    // Validate terms acceptance
     if (!agreedToTerms) {
       toast.error("Please agree to the Terms of Service and Privacy Policy");
       return;
@@ -334,7 +327,6 @@ export default function CheckoutPage() {
     setIsPlacingOrder(true);
 
     try {
-      // Prepare the address data
       const shippingAddress: Address = {
         firstName: shippingData.firstName,
         lastName: shippingData.lastName,
@@ -353,11 +345,9 @@ export default function CheckoutPage() {
       const billingAddress = shippingData.sameAsBilling
         ? shippingAddress
         : {
-            // Add billing address logic if different from shipping
             ...shippingAddress,
           };
 
-      // ✅ FIXED: Only include payment details for card payments
       const paymentDetails =
         paymentData.paymentMethod === "CREDIT_CARD" ||
         paymentData.paymentMethod === "DEBIT_CARD"
@@ -370,16 +360,14 @@ export default function CheckoutPage() {
             }
           : undefined;
 
-      // Prepare the checkout request
       const checkoutRequest: CheckoutRequest = {
         paymentMethod: paymentData.paymentMethod,
         shippingAddress,
         billingAddress,
-        notes: "", // You can add a notes field to the form if needed
+        notes: "",
         paymentDetails,
       };
 
-      // Place the order via API
       const createdOrder = await orderService.checkout(checkoutRequest);
 
       setOrder(createdOrder);
@@ -412,10 +400,13 @@ export default function CheckoutPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-green-50 flex items-center justify-center">
         <div className="text-center">
-          <Loader className="h-8 w-8 animate-spin mx-auto mb-4" />
-          <p className="text-gray-600">Loading checkout...</p>
+          <div className="relative">
+            <div className="w-20 h-20 border-4 border-purple-200 border-t-purple-600 rounded-full animate-spin mx-auto mb-4"></div>
+            <Sparkles className="h-8 w-8 text-green-500 absolute top-1/2 left-1/2 transform -translate-x-1/2 -translate-y-1/2" />
+          </div>
+          <p className="text-gray-700 font-medium">Loading your checkout...</p>
         </div>
       </div>
     );
@@ -423,39 +414,46 @@ export default function CheckoutPage() {
 
   if (currentStep === "success" && order) {
     return (
-      <div className="min-h-screen bg-gray-50 flex items-center justify-center">
-        <div className="max-w-md mx-auto bg-white rounded-lg shadow-lg p-8 text-center">
-          <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
-            <Check className="h-8 w-8 text-green-600" />
-          </div>
-          <h1 className="text-2xl font-bold text-gray-900 mb-2">
-            Order Placed Successfully!
-          </h1>
-          <p className="text-gray-600 mb-4">
-            Thank you for your order. We'll send you a confirmation email
-            shortly.
-          </p>
+      <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-green-50 flex items-center justify-center p-4">
+        <div className="max-w-md mx-auto bg-white rounded-2xl shadow-2xl p-8 text-center relative overflow-hidden">
+          {/* Decorative Elements */}
+          <div className="absolute top-0 left-0 w-full h-2 bg-gradient-to-r from-purple-600 via-green-500 to-purple-600"></div>
+          <div className="absolute -top-20 -right-20 w-40 h-40 bg-purple-200 rounded-full opacity-20"></div>
+          <div className="absolute -bottom-20 -left-20 w-40 h-40 bg-green-200 rounded-full opacity-20"></div>
 
-          <div className="bg-gray-50 rounded-lg p-4 mb-6">
-            <p className="text-sm text-gray-600">Order Number</p>
-            <p className="text-lg font-semibold text-gray-900">
-              {order.orderNumber}
+          <div className="relative z-10">
+            <div className="w-20 h-20 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center mx-auto mb-6 shadow-lg transform hover:scale-110 transition-transform">
+              <CheckCircle2 className="h-10 w-10 text-white" />
+            </div>
+            <h1 className="text-3xl font-bold bg-gradient-to-r from-purple-600 to-green-600 bg-clip-text text-transparent mb-3">
+              Order Placed Successfully!
+            </h1>
+            <p className="text-gray-600 mb-6 leading-relaxed">
+              Thank you for your order. We'll send you a confirmation email
+              shortly with all the details.
             </p>
-          </div>
 
-          <div className="space-y-3">
-            <button
-              onClick={() => router.push("/orders")}
-              className="w-full bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition-colors"
-            >
-              View Order Details
-            </button>
-            <button
-              onClick={() => router.push("/")}
-              className="w-full bg-gray-200 text-gray-800 py-2 px-4 rounded-lg hover:bg-gray-300 transition-colors"
-            >
-              Continue Shopping
-            </button>
+            <div className="bg-gradient-to-br from-purple-50 to-green-50 rounded-xl p-5 mb-8 border border-purple-100">
+              <p className="text-sm text-gray-600 mb-1">Order Number</p>
+              <p className="text-2xl font-bold bg-gradient-to-r from-purple-600 to-green-600 bg-clip-text text-transparent">
+                {order.orderNumber}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <button
+                onClick={() => router.push("/orders")}
+                className="w-full bg-gradient-to-r from-purple-600 to-purple-700 text-white py-3.5 px-6 rounded-xl hover:from-purple-700 hover:to-purple-800 transition-all duration-300 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+              >
+                View Order Details
+              </button>
+              <button
+                onClick={() => router.push("/")}
+                className="w-full bg-gradient-to-r from-green-500 to-green-600 text-white py-3.5 px-6 rounded-xl hover:from-green-600 hover:to-green-700 transition-all duration-300 font-semibold shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
+              >
+                Continue Shopping
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -463,35 +461,41 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
+    <div className="min-h-screen bg-gradient-to-br from-purple-50 via-white to-green-50">
       {/* Back Button */}
-<div className="bg-white border-b">
-  <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-    <button
-      onClick={() => router.back()}
-      className="flex items-center space-x-2 py-4 text-gray-600 hover:text-gray-900 transition-colors"
-    >
-      <ArrowLeft className="h-5 w-5" />
-      <span className="text-sm font-medium">Back</span>
-    </button>
-  </div>
-</div>
-      <div className="bg-white border-b">
+      <div className="bg-white/80 backdrop-blur-sm border-b border-purple-100">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex items-center justify-between h-16">
-            <h1 className="text-2xl font-bold text-gray-900">Checkout</h1>
-            <div className="flex items-center space-x-4">
-              <Shield className="h-5 w-5 text-green-600" />
-              <span className="text-sm text-gray-600">Secure Checkout</span>
+          <button
+            onClick={() => router.back()}
+            className="flex items-center space-x-2 py-4 text-gray-600 hover:text-purple-700 transition-colors group"
+          >
+            <ArrowLeft className="h-5 w-5 group-hover:-translate-x-1 transition-transform" />
+            <span className="text-sm font-medium">Back</span>
+          </button>
+        </div>
+      </div>
+
+      {/* Header */}
+      <div className="bg-gradient-to-r from-purple-600 via-purple-700 to-green-600 text-white shadow-xl">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="flex items-center justify-between h-20">
+            <div className="flex items-center space-x-3">
+              <div className="w-12 h-12 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                <Sparkles className="h-6 w-6" />
+              </div>
+              <h1 className="text-3xl font-bold">Secure Checkout</h1>
+            </div>
+            <div className="flex items-center space-x-3 bg-white/20 backdrop-blur-sm px-4 py-2 rounded-full">
+              <Shield className="h-5 w-5" />
+              <span className="text-sm font-medium">256-bit Encryption</span>
             </div>
           </div>
         </div>
       </div>
 
       {/* Progress Steps */}
-      <div className="bg-white border-b">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+      <div className="bg-white/80 backdrop-blur-sm border-b border-purple-100 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div className="flex items-center justify-between">
             {steps.map((step, index) => {
               const isCompleted = completedSteps.includes(step.id);
@@ -500,32 +504,40 @@ export default function CheckoutPage() {
 
               return (
                 <div key={step.id} className="flex items-center">
-                  <div
-                    className={`flex items-center justify-center w-10 h-10 rounded-full ${
-                      isCompleted
-                        ? "bg-green-600 text-white"
-                        : isCurrent
-                        ? "bg-blue-600 text-white"
-                        : "bg-gray-200 text-gray-500"
-                    }`}
-                  >
-                    {isCompleted ? (
-                      <Check className="h-5 w-5" />
-                    ) : (
-                      <IconComponent className="h-5 w-5" />
-                    )}
+                  <div className="flex flex-col items-center">
+                    <div
+                      className={`flex items-center justify-center w-14 h-14 rounded-xl transition-all duration-300 ${
+                        isCompleted
+                          ? "bg-gradient-to-br from-green-500 to-green-600 text-white shadow-lg scale-105"
+                          : isCurrent
+                          ? "bg-gradient-to-br from-purple-600 to-purple-700 text-white shadow-lg scale-105 ring-4 ring-purple-200"
+                          : "bg-gray-100 text-gray-400"
+                      }`}
+                    >
+                      {isCompleted ? (
+                        <CheckCircle2 className="h-7 w-7" />
+                      ) : (
+                        <IconComponent className="h-7 w-7" />
+                      )}
+                    </div>
+                    <span
+                      className={`mt-2 text-sm font-semibold transition-colors ${
+                        isCompleted || isCurrent
+                          ? "text-gray-900"
+                          : "text-gray-400"
+                      }`}
+                    >
+                      {step.name}
+                    </span>
                   </div>
-                  <span
-                    className={`ml-2 text-sm font-medium ${
-                      isCompleted || isCurrent
-                        ? "text-gray-900"
-                        : "text-gray-500"
-                    }`}
-                  >
-                    {step.name}
-                  </span>
                   {index < steps.length - 1 && (
-                    <div className="w-16 h-0.5 bg-gray-200 mx-4" />
+                    <div
+                      className={`w-24 h-1 mx-4 rounded-full transition-all duration-300 ${
+                        isCompleted
+                          ? "bg-gradient-to-r from-green-500 to-purple-600"
+                          : "bg-gray-200"
+                      }`}
+                    />
                   )}
                 </div>
               );
@@ -540,30 +552,32 @@ export default function CheckoutPage() {
           {/* Left Column - Forms */}
           <div className="lg:col-span-2 space-y-6">
             {/* Shipping Information */}
-            <div className="bg-white rounded-lg shadow-sm border">
+            <div className="bg-white rounded-2xl shadow-xl border border-purple-100 overflow-hidden transform transition-all duration-300 hover:shadow-2xl">
               <div
-                className="p-6 cursor-pointer"
+                className="p-6 cursor-pointer bg-gradient-to-r from-purple-50 to-green-50 hover:from-purple-100 hover:to-green-100 transition-all"
                 onClick={() => toggleSection("shipping")}
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <MapPin className="h-6 w-6 text-blue-600" />
-                    <h3 className="text-lg font-semibold text-gray-900">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-12 h-12 bg-gradient-to-br from-purple-600 to-purple-700 rounded-xl flex items-center justify-center shadow-lg">
+                      <MapPin className="h-6 w-6 text-white" />
+                    </div>
+                    <h3 className="text-xl font-bold bg-gradient-to-r from-purple-700 to-green-600 bg-clip-text text-transparent">
                       Shipping Information
                     </h3>
                   </div>
                   {completedSteps.includes("shipping") && (
-                    <Check className="h-5 w-5 text-green-600" />
+                    <CheckCircle2 className="h-6 w-6 text-green-600" />
                   )}
                 </div>
               </div>
 
               {expandedSections.shipping && (
                 <div className="px-6 pb-6">
-                  <form onSubmit={handleShippingSubmit} className="space-y-4">
+                  <form onSubmit={handleShippingSubmit} className="space-y-5">
                     <div className="grid grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">
                           First Name *
                         </label>
                         <input
@@ -576,11 +590,11 @@ export default function CheckoutPage() {
                               firstName: e.target.value,
                             }))
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">
                           Last Name *
                         </label>
                         <input
@@ -593,13 +607,13 @@ export default function CheckoutPage() {
                               lastName: e.target.value,
                             }))
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                         />
                       </div>
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
                         Email *
                       </label>
                       <input
@@ -612,12 +626,12 @@ export default function CheckoutPage() {
                             email: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
                         Phone *
                       </label>
                       <input
@@ -630,12 +644,12 @@ export default function CheckoutPage() {
                             phone: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
                         Street Address *
                       </label>
                       <input
@@ -648,12 +662,12 @@ export default function CheckoutPage() {
                             street: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-1">
+                      <label className="block text-sm font-semibold text-gray-700 mb-2">
                         Apartment, Suite, etc. (Optional)
                       </label>
                       <input
@@ -665,13 +679,13 @@ export default function CheckoutPage() {
                             apartmentNumber: e.target.value,
                           }))
                         }
-                        className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                        className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                       />
                     </div>
 
                     <div className="grid grid-cols-3 gap-4">
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">
                           City *
                         </label>
                         <input
@@ -684,11 +698,11 @@ export default function CheckoutPage() {
                               city: e.target.value,
                             }))
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">
                           State *
                         </label>
                         <input
@@ -701,11 +715,11 @@ export default function CheckoutPage() {
                               state: e.target.value,
                             }))
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                         />
                       </div>
                       <div>
-                        <label className="block text-sm font-medium text-gray-700 mb-1">
+                        <label className="block text-sm font-semibold text-gray-700 mb-2">
                           ZIP Code *
                         </label>
                         <input
@@ -718,13 +732,12 @@ export default function CheckoutPage() {
                               zipCode: e.target.value,
                             }))
                           }
-                          className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                          className="w-full px-4 py-3 border-2 border-purple-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent transition-all"
                         />
                       </div>
                     </div>
 
-                    {/* Same as Billing Address Checkbox */}
-                    <div className="flex items-center space-x-2">
+                    <div className="flex items-center space-x-3 bg-purple-50 p-4 rounded-xl">
                       <input
                         type="checkbox"
                         id="sameAsBilling"
@@ -735,11 +748,11 @@ export default function CheckoutPage() {
                             sameAsBilling: e.target.checked,
                           }))
                         }
-                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                        className="h-5 w-5 text-purple-600 focus:ring-purple-500 border-purple-300 rounded-md"
                       />
                       <label
                         htmlFor="sameAsBilling"
-                        className="text-sm text-gray-700 cursor-pointer"
+                        className="text-sm font-medium text-gray-700 cursor-pointer"
                       >
                         Use same address for billing
                       </label>
@@ -747,7 +760,7 @@ export default function CheckoutPage() {
 
                     <button
                       type="submit"
-                      className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                      className="w-full bg-gradient-to-r from-purple-600 to-purple-700 text-white py-4 px-6 rounded-xl hover:from-purple-700 hover:to-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-all duration-300 font-semibold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                     >
                       Continue to Payment
                     </button>
@@ -757,33 +770,35 @@ export default function CheckoutPage() {
             </div>
 
             {/* Payment Information */}
-            <div className="bg-white rounded-lg shadow-sm border">
+            <div className="bg-white rounded-2xl shadow-xl border border-purple-100 overflow-hidden transform transition-all duration-300 hover:shadow-2xl">
               <div
-                className="p-6 cursor-pointer"
+                className="p-6 cursor-pointer bg-gradient-to-r from-green-50 to-purple-50 hover:from-green-100 hover:to-purple-100 transition-all"
                 onClick={() => toggleSection("payment")}
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <CreditCard className="h-6 w-6 text-blue-600" />
-                    <h3 className="text-lg font-semibold text-gray-900">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-12 h-12 bg-gradient-to-br from-green-600 to-green-700 rounded-xl flex items-center justify-center shadow-lg">
+                      <CreditCard className="h-6 w-6 text-white" />
+                    </div>
+                    <h3 className="text-xl font-bold bg-gradient-to-r from-green-600 to-purple-700 bg-clip-text text-transparent">
                       Payment Method
                     </h3>
                   </div>
                   {completedSteps.includes("payment") && (
-                    <Check className="h-5 w-5 text-green-600" />
+                    <CheckCircle2 className="h-6 w-6 text-green-600" />
                   )}
                 </div>
               </div>
 
               {expandedSections.payment && (
                 <div className="px-6 pb-6">
-                  <form onSubmit={handlePaymentSubmit} className="space-y-4">
+                  <form onSubmit={handlePaymentSubmit} className="space-y-5">
                     <div>
-                      <label className="block text-sm font-medium text-gray-700 mb-3">
+                      <label className="block text-sm font-semibold text-gray-700 mb-3">
                         Select Payment Method
                       </label>
-                      <div className="space-y-2">
-                        <label className="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50">
+                      <div className="space-y-3">
+                        <label className="flex items-center p-4 border-2 border-purple-200 rounded-xl cursor-pointer hover:bg-gradient-to-r hover:from-purple-50 hover:to-green-50 transition-all group">
                           <input
                             type="radio"
                             name="paymentMethod"
@@ -797,13 +812,15 @@ export default function CheckoutPage() {
                                 paymentMethod: e.target.value as any,
                               }))
                             }
-                            className="mr-3"
+                            className="h-5 w-5 text-purple-600 focus:ring-purple-500 mr-3"
                           />
-                          <CreditCard className="h-5 w-5 mr-2" />
-                          <span>Credit Card</span>
+                          <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center mr-3">
+                            <CreditCard className="h-5 w-5 text-white" />
+                          </div>
+                          <span className="font-semibold text-gray-700 group-hover:text-purple-700">Credit Card</span>
                         </label>
 
-                        <label className="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50">
+                        <label className="flex items-center p-4 border-2 border-purple-200 rounded-xl cursor-pointer hover:bg-gradient-to-r hover:from-purple-50 hover:to-green-50 transition-all group">
                           <input
                             type="radio"
                             name="paymentMethod"
@@ -815,13 +832,15 @@ export default function CheckoutPage() {
                                 paymentMethod: e.target.value as any,
                               }))
                             }
-                            className="mr-3"
+                            className="h-5 w-5 text-purple-600 focus:ring-purple-500 mr-3"
                           />
-                          <CreditCard className="h-5 w-5 mr-2" />
-                          <span>Debit Card</span>
+                          <div className="w-10 h-10 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center mr-3">
+                            <CreditCard className="h-5 w-5 text-white" />
+                          </div>
+                          <span className="font-semibold text-gray-700 group-hover:text-green-700">Debit Card</span>
                         </label>
 
-                        <label className="flex items-center p-3 border rounded-md cursor-pointer hover:bg-gray-50">
+                        <label className="flex items-center p-4 border-2 border-green-200 rounded-xl cursor-pointer hover:bg-gradient-to-r hover:from-green-50 hover:to-purple-50 transition-all group">
                           <input
                             type="radio"
                             name="paymentMethod"
@@ -835,19 +854,21 @@ export default function CheckoutPage() {
                                 paymentMethod: e.target.value as any,
                               }))
                             }
-                            className="mr-3"
+                            className="h-5 w-5 text-green-600 focus:ring-green-500 mr-3"
                           />
-                          <span>Cash on Delivery</span>
+                          <div className="w-10 h-10 bg-gradient-to-br from-green-600 to-purple-600 rounded-lg flex items-center justify-center mr-3">
+                            <Truck className="h-5 w-5 text-white" />
+                          </div>
+                          <span className="font-semibold text-gray-700 group-hover:text-green-700">Cash on Delivery</span>
                         </label>
                       </div>
                     </div>
 
-                    {/* ✅ FIXED: Only show card fields when card payment is selected */}
                     {(paymentData.paymentMethod === "CREDIT_CARD" ||
                       paymentData.paymentMethod === "DEBIT_CARD") && (
                       <>
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label className="block text-sm font-semibold text-gray-700 mb-2">
                             Card Number *
                           </label>
                           <input
@@ -856,11 +877,9 @@ export default function CheckoutPage() {
                             placeholder="1234 5678 9012 3456"
                             value={paymentData.cardNumber}
                             onChange={(e) => {
-                              // Only allow digits and limit to 16 digits
                               const value = e.target.value
                                 .replace(/\D/g, "")
                                 .slice(0, 16);
-                              // Format with spaces every 4 digits
                               const formatted = value.replace(
                                 /(\d{4})(?=\d)/g,
                                 "$1 "
@@ -871,12 +890,12 @@ export default function CheckoutPage() {
                               }));
                             }}
                             maxLength={19}
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="w-full px-4 py-3 border-2 border-green-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
                           />
                         </div>
 
                         <div>
-                          <label className="block text-sm font-medium text-gray-700 mb-1">
+                          <label className="block text-sm font-semibold text-gray-700 mb-2">
                             Cardholder Name *
                           </label>
                           <input
@@ -890,13 +909,13 @@ export default function CheckoutPage() {
                                 cardHolderName: e.target.value,
                               }))
                             }
-                            className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                            className="w-full px-4 py-3 border-2 border-green-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
                           />
                         </div>
 
                         <div className="grid grid-cols-3 gap-4">
                           <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label className="block text-sm font-semibold text-gray-700 mb-2">
                               Expiry Month *
                             </label>
                             <select
@@ -908,7 +927,7 @@ export default function CheckoutPage() {
                                   expiryMonth: e.target.value,
                                 }))
                               }
-                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-full px-4 py-3 border-2 border-green-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
                             >
                               <option value="">MM</option>
                               {Array.from({ length: 12 }, (_, i) => i + 1).map(
@@ -924,7 +943,7 @@ export default function CheckoutPage() {
                             </select>
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label className="block text-sm font-semibold text-gray-700 mb-2">
                               Expiry Year *
                             </label>
                             <select
@@ -936,7 +955,7 @@ export default function CheckoutPage() {
                                   expiryYear: e.target.value,
                                 }))
                               }
-                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-full px-4 py-3 border-2 border-green-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
                             >
                               <option value="">YYYY</option>
                               {Array.from(
@@ -950,7 +969,7 @@ export default function CheckoutPage() {
                             </select>
                           </div>
                           <div>
-                            <label className="block text-sm font-medium text-gray-700 mb-1">
+                            <label className="block text-sm font-semibold text-gray-700 mb-2">
                               CVV *
                             </label>
                             <input
@@ -965,13 +984,12 @@ export default function CheckoutPage() {
                                 }))
                               }
                               maxLength={4}
-                              className="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+                              className="w-full px-4 py-3 border-2 border-green-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-green-500 focus:border-transparent transition-all"
                             />
                           </div>
                         </div>
 
-                        {/* Save Card Checkbox */}
-                        <div className="flex items-center space-x-2">
+                        <div className="flex items-center space-x-3 bg-green-50 p-4 rounded-xl">
                           <input
                             type="checkbox"
                             id="saveCard"
@@ -982,11 +1000,11 @@ export default function CheckoutPage() {
                                 saveCard: e.target.checked,
                               }))
                             }
-                            className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded"
+                            className="h-5 w-5 text-green-600 focus:ring-green-500 border-green-300 rounded-md"
                           />
                           <label
                             htmlFor="saveCard"
-                            className="text-sm text-gray-700 cursor-pointer"
+                            className="text-sm font-medium text-gray-700 cursor-pointer"
                           >
                             Save card for future purchases
                           </label>
@@ -996,7 +1014,7 @@ export default function CheckoutPage() {
 
                     <button
                       type="submit"
-                      className="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
+                      className="w-full bg-gradient-to-r from-green-600 to-green-700 text-white py-4 px-6 rounded-xl hover:from-green-700 hover:to-green-800 focus:outline-none focus:ring-2 focus:ring-green-500 focus:ring-offset-2 transition-all duration-300 font-semibold text-lg shadow-lg hover:shadow-xl transform hover:-translate-y-0.5"
                     >
                       Continue to Review
                     </button>
@@ -1006,15 +1024,17 @@ export default function CheckoutPage() {
             </div>
 
             {/* Review Order */}
-            <div className="bg-white rounded-lg shadow-sm border">
+            <div className="bg-white rounded-2xl shadow-xl border border-purple-100 overflow-hidden transform transition-all duration-300 hover:shadow-2xl">
               <div
-                className="p-6 cursor-pointer"
+                className="p-6 cursor-pointer bg-gradient-to-r from-purple-50 to-green-50 hover:from-purple-100 hover:to-green-100 transition-all"
                 onClick={() => toggleSection("review")}
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center space-x-3">
-                    <Eye className="h-6 w-6 text-blue-600" />
-                    <h3 className="text-lg font-semibold text-gray-900">
+                  <div className="flex items-center space-x-4">
+                    <div className="w-12 h-12 bg-gradient-to-br from-purple-600 to-green-600 rounded-xl flex items-center justify-center shadow-lg">
+                      <Eye className="h-6 w-6 text-white" />
+                    </div>
+                    <h3 className="text-xl font-bold bg-gradient-to-r from-purple-700 to-green-600 bg-clip-text text-transparent">
                       Review Order
                     </h3>
                   </div>
@@ -1025,38 +1045,44 @@ export default function CheckoutPage() {
                 <div className="px-6 pb-6 space-y-6">
                   {/* Shipping Summary */}
                   <div>
-                    <h4 className="font-medium text-gray-900 mb-3">
+                    <h4 className="font-bold text-gray-900 mb-3 flex items-center">
+                      <MapPin className="h-5 w-5 mr-2 text-purple-600" />
                       Shipping Address
                     </h4>
-                    <div className="p-4 bg-gray-50 rounded-lg text-sm">
-                      <p className="font-medium">
+                    <div className="p-5 bg-gradient-to-br from-purple-50 to-green-50 rounded-xl border-2 border-purple-100 text-sm">
+                      <p className="font-semibold text-gray-900 text-base mb-2">
                         {shippingData.firstName} {shippingData.lastName}
                       </p>
-                      <p>{shippingData.street}</p>
+                      <p className="text-gray-700">{shippingData.street}</p>
                       {shippingData.apartmentNumber && (
-                        <p>{shippingData.apartmentNumber}</p>
+                        <p className="text-gray-700">{shippingData.apartmentNumber}</p>
                       )}
-                      <p>
+                      <p className="text-gray-700">
                         {shippingData.city}, {shippingData.state}{" "}
                         {shippingData.zipCode}
                       </p>
-                      <p>{shippingData.country}</p>
-                      <p className="mt-2 text-gray-600">
-                        Phone: {shippingData.phone}
-                      </p>
-                      <p className="text-gray-600">
-                        Email: {shippingData.email}
-                      </p>
+                      <p className="text-gray-700">{shippingData.country}</p>
+                      <div className="mt-3 pt-3 border-t border-purple-200">
+                        <p className="text-gray-600 flex items-center">
+                          <Phone className="h-4 w-4 mr-2 text-purple-600" />
+                          {shippingData.phone}
+                        </p>
+                        <p className="text-gray-600 flex items-center mt-1">
+                          <Mail className="h-4 w-4 mr-2 text-purple-600" />
+                          {shippingData.email}
+                        </p>
+                      </div>
                     </div>
                   </div>
 
                   {/* Payment Summary */}
                   <div>
-                    <h4 className="font-medium text-gray-900 mb-3">
+                    <h4 className="font-bold text-gray-900 mb-3 flex items-center">
+                      <CreditCard className="h-5 w-5 mr-2 text-green-600" />
                       Payment Method
                     </h4>
-                    <div className="p-4 bg-gray-50 rounded-lg text-sm">
-                      <p className="font-medium">
+                    <div className="p-5 bg-gradient-to-br from-green-50 to-purple-50 rounded-xl border-2 border-green-100 text-sm">
+                      <p className="font-semibold text-gray-900 text-base">
                         {paymentData.paymentMethod === "CREDIT_CARD" &&
                           "Credit Card"}
                         {paymentData.paymentMethod === "DEBIT_CARD" &&
@@ -1069,7 +1095,8 @@ export default function CheckoutPage() {
                       </p>
                       {(paymentData.paymentMethod === "CREDIT_CARD" ||
                         paymentData.paymentMethod === "DEBIT_CARD") && (
-                        <p className="text-gray-600">
+                        <p className="text-gray-600 mt-2 flex items-center">
+                          <Lock className="h-4 w-4 mr-2 text-green-600" />
                           •••• •••• •••• {paymentData.cardNumber.slice(-4)}
                         </p>
                       )}
@@ -1078,7 +1105,8 @@ export default function CheckoutPage() {
 
                   {/* Order Items */}
                   <div>
-                    <h4 className="font-medium text-gray-900 mb-3">
+                    <h4 className="font-bold text-gray-900 mb-3 flex items-center">
+                      <Sparkles className="h-5 w-5 mr-2 text-purple-600" />
                       Order Items
                     </h4>
                     <div className="space-y-3">
@@ -1093,31 +1121,31 @@ export default function CheckoutPage() {
                         return (
                           <div
                             key={item.id}
-                            className="flex items-center space-x-3 p-3 bg-gray-50 rounded"
+                            className="flex items-center space-x-4 p-4 bg-gradient-to-r from-purple-50 to-green-50 rounded-xl border border-purple-100 hover:shadow-md transition-shadow"
                           >
                             {productImage ? (
                               <img
                                 src={productImage}
                                 alt={productName}
-                                className="w-12 h-12 object-cover rounded"
+                                className="w-16 h-16 object-cover rounded-lg shadow-md"
                               />
                             ) : (
-                              <div className="w-12 h-12 bg-gray-200 rounded flex items-center justify-center">
-                                <span className="text-gray-400 text-xs">
+                              <div className="w-16 h-16 bg-gradient-to-br from-purple-200 to-green-200 rounded-lg flex items-center justify-center">
+                                <span className="text-gray-500 text-xs font-medium">
                                   No Image
                                 </span>
                               </div>
                             )}
                             <div className="flex-1">
-                              <p className="font-medium text-gray-900 text-sm">
+                              <p className="font-semibold text-gray-900">
                                 {productName}
                               </p>
-                              <p className="text-xs text-gray-600">
+                              <p className="text-sm text-gray-600">
                                 Qty: {item.quantity} × $
                                 {item.unitPrice?.toFixed(2) || "0.00"}
                               </p>
                             </div>
-                            <p className="font-medium text-gray-900">
+                            <p className="font-bold text-lg bg-gradient-to-r from-purple-600 to-green-600 bg-clip-text text-transparent">
                               ${item.totalPrice?.toFixed(2) || "0.00"}
                             </p>
                           </div>
@@ -1127,21 +1155,21 @@ export default function CheckoutPage() {
                   </div>
 
                   {/* Terms and Conditions */}
-                  <div className="border-t pt-4">
-                    <div className="flex items-start space-x-2 mb-4">
+                  <div className="border-t-2 border-purple-100 pt-6">
+                    <div className="flex items-start space-x-3 mb-6 p-4 bg-gradient-to-r from-purple-50 to-green-50 rounded-xl">
                       <input
                         type="checkbox"
                         id="terms"
                         checked={agreedToTerms}
                         onChange={(e) => setAgreedToTerms(e.target.checked)}
-                        className="h-4 w-4 text-blue-600 focus:ring-blue-500 border-gray-300 rounded mt-0.5"
+                        className="h-5 w-5 text-purple-600 focus:ring-purple-500 border-purple-300 rounded-md mt-0.5"
                       />
-                      <label htmlFor="terms" className="text-sm text-gray-600">
+                      <label htmlFor="terms" className="text-sm text-gray-700 leading-relaxed">
                         I agree to the{" "}
                         <a
                           href="/terms"
                           target="_blank"
-                          className="text-blue-600 hover:underline"
+                          className="text-purple-600 hover:text-purple-700 font-semibold hover:underline"
                         >
                           Terms of Service
                         </a>{" "}
@@ -1149,7 +1177,7 @@ export default function CheckoutPage() {
                         <a
                           href="/privacy"
                           target="_blank"
-                          className="text-blue-600 hover:underline"
+                          className="text-green-600 hover:text-green-700 font-semibold hover:underline"
                         >
                           Privacy Policy
                         </a>
@@ -1157,13 +1185,17 @@ export default function CheckoutPage() {
                     </div>
 
                     {/* Security Icons */}
-                    <div className="flex items-center justify-center space-x-4 mb-4 p-3 bg-gray-50 rounded-lg">
-                      <div className="flex items-center text-xs text-gray-600">
-                        <Shield className="h-4 w-4 mr-1 text-green-600" />
+                    <div className="flex items-center justify-center space-x-6 mb-6 p-4 bg-gradient-to-r from-green-50 to-purple-50 rounded-xl border-2 border-green-100">
+                      <div className="flex items-center text-sm font-semibold text-gray-700">
+                        <div className="w-8 h-8 bg-gradient-to-br from-green-500 to-green-600 rounded-lg flex items-center justify-center mr-2">
+                          <Shield className="h-5 w-5 text-white" />
+                        </div>
                         Secure Payment
                       </div>
-                      <div className="flex items-center text-xs text-gray-600">
-                        <Lock className="h-4 w-4 mr-1 text-green-600" />
+                      <div className="flex items-center text-sm font-semibold text-gray-700">
+                        <div className="w-8 h-8 bg-gradient-to-br from-purple-500 to-purple-600 rounded-lg flex items-center justify-center mr-2">
+                          <Lock className="h-5 w-5 text-white" />
+                        </div>
                         SSL Encrypted
                       </div>
                     </div>
@@ -1172,17 +1204,17 @@ export default function CheckoutPage() {
                     <button
                       onClick={handlePlaceOrder}
                       disabled={isPlacingOrder}
-                      className="w-full bg-green-600 text-white py-3 px-4 rounded-md hover:bg-green-700 focus:outline-none focus:ring-2 focus:ring-green-500 transition-colors disabled:bg-gray-400 disabled:cursor-not-allowed"
+                      className="w-full bg-gradient-to-r from-green-600 via-purple-600 to-green-600 text-white py-4 px-6 rounded-xl hover:from-green-700 hover:via-purple-700 hover:to-green-700 focus:outline-none focus:ring-4 focus:ring-purple-300 transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed font-bold text-lg shadow-2xl hover:shadow-3xl transform hover:-translate-y-1 disabled:transform-none"
                     >
                       {isPlacingOrder ? (
                         <span className="flex items-center justify-center">
-                          <Loader className="animate-spin h-5 w-5 mr-2" />
-                          Processing...
+                          <div className="w-6 h-6 border-3 border-white border-t-transparent rounded-full animate-spin mr-3"></div>
+                          Processing Order...
                         </span>
                       ) : (
                         <span className="flex items-center justify-center">
-                          <Lock className="h-5 w-5 mr-2" />
-                          Place Order
+                          <Lock className="h-6 w-6 mr-3" />
+                          Place Order Securely
                         </span>
                       )}
                     </button>
@@ -1192,7 +1224,7 @@ export default function CheckoutPage() {
             </div>
           </div>
 
-          {/* Right Column - Order Summary */}
+          {/* Right Column - Order Summary (UNCHANGED) */}
           <div className="lg:col-span-1">
             <div className="bg-white rounded-lg shadow-sm border p-6 sticky top-4">
               <h3 className="text-lg font-semibold text-gray-900 mb-4">
@@ -1247,7 +1279,7 @@ export default function CheckoutPage() {
                       <span className="text-gray-900">
                         {cart.shippingAmount === 0
                           ? "FREE"
-                          : `$${cart.shippingAmount.toFixed(2)}`}
+                          : `${cart.shippingAmount.toFixed(2)}`}
                       </span>
                     </div>
                   )}
