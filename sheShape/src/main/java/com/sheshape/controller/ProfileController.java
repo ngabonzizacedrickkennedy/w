@@ -7,6 +7,8 @@ import com.sheshape.exception.ResourceNotFoundException;
 import com.sheshape.security.JwtUtil;
 import com.sheshape.service.ProfileService;
 import com.sheshape.service.UserService;
+
+import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -557,4 +559,17 @@ public class ProfileController {
 
         return (completedFields * 100) / totalFields;
     }
+    @GetMapping("/user/{userId}")
+@PreAuthorize("hasAnyRole('TRAINER', 'NUTRITIONIST', 'ADMIN')")
+@Operation(summary = "Get user profile by ID", description = "Retrieve complete profile for specific user (trainers/nutritionists/admins only)")
+public ResponseEntity<Map<String, Object>> getUserProfileById(@PathVariable Long userId) {
+    ProfileResponseDTO profile = profileService.getUserProfile(userId);
+    
+    Map<String, Object> response = new HashMap<>();
+    response.put("success", true);
+    response.put("message", "Profile retrieved successfully");
+    response.put("data", profile);
+    
+    return ResponseEntity.ok(response);
+}
 }
