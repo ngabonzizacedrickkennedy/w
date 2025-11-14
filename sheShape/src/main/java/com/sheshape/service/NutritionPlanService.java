@@ -2,6 +2,7 @@ package com.sheshape.service;
 
 import com.sheshape.dto.NutritionPlanDto;
 import com.sheshape.dto.UserNutritionPlanDto;
+import com.sheshape.model.NutritionPlan;
 
 import java.util.List;
 
@@ -30,4 +31,6 @@ public interface NutritionPlanService {
     
     UserNutritionPlanDto updateUserNutritionPlanStatus(Long userId, Long planId, String status);
     List<UserNutritionPlanDto> getClientsForNutritionist(Long nutritionistId);
+   NutritionPlan deactivatePlan(Long id);
+NutritionPlan activatePlan(Long id);
 }

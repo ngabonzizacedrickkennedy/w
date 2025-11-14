@@ -2,6 +2,7 @@ package com.sheshape.controller;
 
 import com.sheshape.dto.NutritionPlanDto;
 import com.sheshape.dto.UserNutritionPlanDto;
+import com.sheshape.model.NutritionPlan;
 import com.sheshape.service.NutritionPlanService;
 import com.sheshape.service.UserService;
 import jakarta.validation.Valid;
@@ -113,4 +114,17 @@ public class NutritionPlanController {
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(nutritionPlanService.purchaseNutritionPlan(userId, planId));
     }
+   @PutMapping("/plans/{id}/deactivate")
+@PreAuthorize("hasRole('NUTRITIONIST')")
+public ResponseEntity<NutritionPlan> deactivatePlan(@PathVariable Long id) {
+    NutritionPlan deactivatedPlan = nutritionPlanService.deactivatePlan(id);
+    return ResponseEntity.ok(deactivatedPlan);
+}
+
+@PutMapping("/plans/{id}/activate")
+@PreAuthorize("hasRole('NUTRITIONIST')")
+public ResponseEntity<NutritionPlan> activatePlan(@PathVariable Long id) {
+    NutritionPlan activatedPlan = nutritionPlanService.activatePlan(id);
+    return ResponseEntity.ok(activatedPlan);
+}
 }

@@ -262,5 +262,24 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
     private UserNutritionPlanDto convertToDto(UserNutritionPlan userPlan) {
         return new UserNutritionPlanDto(userPlan);
     }
+   @Override
+@Transactional
+public NutritionPlan deactivatePlan(Long id) {
+    NutritionPlan plan = nutritionPlanRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Nutrition plan not found with id: " + id));
+    
+    plan.setIsActive(false);
+    return nutritionPlanRepository.save(plan);
+}
+
+@Override
+@Transactional
+public NutritionPlan activatePlan(Long id) {
+    NutritionPlan plan = nutritionPlanRepository.findById(id)
+            .orElseThrow(() -> new RuntimeException("Nutrition plan not found with id: " + id));
+    
+    plan.setIsActive(true);
+    return nutritionPlanRepository.save(plan);
+}
     
 }
