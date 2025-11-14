@@ -45,10 +45,7 @@ const adminNavigation = [
 const trainerNavigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "My Programs", href: "/my-programs", icon: Dumbbell },
-  { name: "My Nutrition", href: "/my-nutrition", icon: Utensils },
   { name: "Profile", href: "/profile", icon: User },
-  { name: "Orders", href: "/orders", icon: ShoppingBag },
-  { name: "Favorites", href: "/favorites", icon: Heart },
   { name: "Settings", href: "/settings", icon: Settings },
   { name: "My Clients", href: "/my-clients", icon: Users },
   { name: "Create Program", href: "/create-program", icon: FilePlus },

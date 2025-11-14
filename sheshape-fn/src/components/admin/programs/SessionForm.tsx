@@ -73,14 +73,14 @@ const sessionSchema = z.object({
 
 type SessionFormValues = z.infer<typeof sessionSchema>;
 
-// Interface for the component props
 interface SessionFormProps {
   programId: string;
   sessionId?: string;
   mode: "create" | "edit";
+  isTrainer?: boolean;
 }
 
-export function SessionForm({ programId, sessionId, mode }: SessionFormProps) {
+export function SessionForm({ programId, sessionId, mode, isTrainer = false }: SessionFormProps) {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isInitialLoading, setIsInitialLoading] = useState(mode === "edit");
@@ -285,7 +285,11 @@ export function SessionForm({ programId, sessionId, mode }: SessionFormProps) {
       }
 
       // Navigate back to program details
-      router.push(`/admin/programs/view/${programId}`);
+     // Navigate back to program details
+      const viewRoute = isTrainer 
+        ? `/trainer/programs/view/${programId}`
+        : `/admin/programs/view/${programId}`;
+      router.push(viewRoute);
     } catch (err: unknown) {
       console.error("Error saving session:", err);
 
@@ -322,7 +326,10 @@ export function SessionForm({ programId, sessionId, mode }: SessionFormProps) {
     try {
       await api.delete(`/api/gym/sessions/${sessionId}`);
       toast.success("Session deleted successfully");
-      router.push(`/admin/programs/view/${programId}`);
+      const viewRoute = isTrainer 
+        ? `/trainer/programs/view/${programId}`
+        : `/admin/programs/view/${programId}`;
+      router.push(viewRoute);
     } catch (err) {
       console.error("Error deleting session:", err);
       toast.error("Failed to delete session");
@@ -344,7 +351,12 @@ export function SessionForm({ programId, sessionId, mode }: SessionFormProps) {
       <Button
         variant="ghost"
         className="mb-4"
-        onClick={() => router.push(`/admin/programs/view/${programId}`)}
+        onClick={() => {
+          const viewRoute = isTrainer 
+            ? `/trainer/programs/view/${programId}`
+            : `/admin/programs/view/${programId}`;
+          router.push(viewRoute);
+        }}
       >
         <ArrowLeft className="mr-2 h-4 w-4" /> Back to Program
       </Button>

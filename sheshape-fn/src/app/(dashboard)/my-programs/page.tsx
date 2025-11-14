@@ -121,14 +121,14 @@ export default function MyProgramsPage() {
 
   // Route trainers to admin view page
   const handleViewProgram = (programId: number) => {
-    if (user?.role === "TRAINER" || user?.role === "ADMIN") {
-      // Trainers and admins go to admin view to add sessions
-      router.push(`/admin/programs/view/${programId}`);
-    } else {
-      // Regular users go to public program view
-      router.push(`/programs/${programId}`);
-    }
-  };
+  if (user?.role === "ADMIN") {
+    router.push(`/admin/programs/view/${programId}`);
+  } else if (user?.role === "TRAINER") {
+    router.push(`/trainer/programs/view/${programId}`);
+  } else {
+    router.push(`/programs/${programId}`);
+  }
+};
 
   if (isLoading) {
     return (
