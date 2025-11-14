@@ -45,5 +45,19 @@ export const nutritionistService = {
   // Remove meal from plan
   removeMealFromPlan: async (dailyMealPlanId: number): Promise<void> => {
     await api.delete(`/api/nutritionist/remove-meal/${dailyMealPlanId}`);
-  }
+  },
+  updateMealInPlan: async (
+  dailyMealPlanId: number,
+  newMealId: number,
+  newMealType: string
+): Promise<DailyMealPlan> => {
+  const response = await api.put(`/api/nutritionist/update-meal/${dailyMealPlanId}`, null, {
+    params: {
+      newMealId,
+      newMealType
+    }
+  });
+  return response.data;
+}
+  
 };

@@ -69,4 +69,5 @@ public interface MealService {
     DailyMealPlan assignMealToUser(Long userId, Long mealId, LocalDate planDate, Long nutritionPlanId, Meal.MealType mealType);
     
     void removeMealFromPlan(Long dailyMealPlanId);
+    DailyMealPlan updateMealInPlan(Long dailyMealPlanId, Long newMealId, Meal.MealType newMealType);
 }

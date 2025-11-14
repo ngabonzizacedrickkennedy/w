@@ -35,6 +35,7 @@ const nutritionistNavigation = [
    { name: "Client Biography", href: "/nutritionist/client-biography", icon: FileText },
   { name: "Meal Library", href: "/nutritionist/meals", icon: Apple },
   { name: "Plan Meals", href: "/nutritionist/plan-meals", icon: CalendarPlus },
+  { name: "Manipulate Meals", href: "/nutritionist/manipulate-meals", icon: ClipboardList },
   { name: "Analytics", href: "/nutritionist/analytics", icon: TrendingUp },
   
 ];

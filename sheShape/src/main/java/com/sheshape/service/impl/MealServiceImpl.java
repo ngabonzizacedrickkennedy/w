@@ -1,5 +1,6 @@
 package com.sheshape.service.impl;
 
+import com.sheshape.exception.ResourceNotFoundException;
 import com.sheshape.model.*;
 import com.sheshape.repository.*;
 import com.sheshape.service.MealService;
@@ -526,5 +527,19 @@ public DailyMealPlan assignMealToUser(Long userId, Long mealId, LocalDate planDa
         log.info("Removing meal plan {}", dailyMealPlanId);
         dailyMealPlanRepository.deleteById(dailyMealPlanId);
     }
+    @Override
+@Transactional
+public DailyMealPlan updateMealInPlan(Long dailyMealPlanId, Long newMealId, Meal.MealType newMealType) {
+    DailyMealPlan dailyMealPlan = dailyMealPlanRepository.findById(dailyMealPlanId)
+            .orElseThrow(() -> new ResourceNotFoundException("Daily meal plan not found with id: " + dailyMealPlanId));
+    
+    Meal newMeal = mealRepository.findById(newMealId)
+            .orElseThrow(() -> new ResourceNotFoundException("Meal not found with id: " + newMealId));
+    
+    dailyMealPlan.setMeal(newMeal);
+    dailyMealPlan.setMealType(newMealType);
+    
+    return dailyMealPlanRepository.save(dailyMealPlan);
+}
     
 }

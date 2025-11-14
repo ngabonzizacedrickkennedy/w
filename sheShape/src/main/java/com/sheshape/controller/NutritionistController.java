@@ -223,4 +223,15 @@ public ResponseEntity<List<DailyMealPlanDTO>> getClientMealPlan(
         response.put("message", "Meal removed successfully");
         return ResponseEntity.ok(response);
     }
+    @PutMapping("/update-meal/{dailyMealPlanId}")
+@Operation(summary = "Update an assigned meal in client's plan")
+public ResponseEntity<DailyMealPlanDTO> updateMealInPlan(
+        @PathVariable Long dailyMealPlanId,
+        @RequestParam Long newMealId,
+        @RequestParam String newMealType
+) {
+    Meal.MealType type = Meal.MealType.valueOf(newMealType);
+    DailyMealPlan updatedPlan = mealService.updateMealInPlan(dailyMealPlanId, newMealId, type);
+    return ResponseEntity.ok(new DailyMealPlanDTO(updatedPlan));
+}
 }
