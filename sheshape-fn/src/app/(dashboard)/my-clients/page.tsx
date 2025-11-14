@@ -374,16 +374,16 @@ export default function MyClientsPage() {
                     {/* Action Buttons */}
                     <div className="flex gap-2 pt-2">
                       <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() =>
-                          router.push(
-                            `/admin/programs/view/${client.program?.id}`
-                          )
-                        }
-                      >
-                        View Program
-                      </Button>
+  variant="outline"
+  size="sm"
+  onClick={() =>
+    router.push(
+      `/trainer/programs/view/${client.program?.id}`
+    )
+  }
+>
+  View Program
+</Button>
                     </div>
                   </div>
                 </div>

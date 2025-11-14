@@ -450,20 +450,20 @@ export default function DashboardPage() {
                         </div>
                       </div>
 
-                      <div className="mt-4 flex gap-2">
-                        <Button asChild size="sm" className="flex-1">
-                          <Link href={`/admin/programs/view/${program.id}`}>
-                            <Eye className="mr-2 h-4 w-4" />
-                            View
-                          </Link>
-                        </Button>
-                        <Button asChild size="sm" variant="outline">
-                          <Link href={`/admin/programs/edit/${program.id}`}>
-                            <Edit className="mr-2 h-4 w-4" />
-                            Edit
-                          </Link>
-                        </Button>
-                      </div>
+                     <div className="mt-4 flex gap-2">
+  <Button asChild size="sm" className="flex-1">
+    <Link href={user?.role === 'ADMIN' ? `/admin/programs/view/${program.id}` : `/trainer/programs/view/${program.id}`}>
+      <Eye className="mr-2 h-4 w-4" />
+      View
+    </Link>
+  </Button>
+  <Button asChild size="sm" variant="outline">
+    <Link href={user?.role === 'ADMIN' ? `/admin/programs/edit/${program.id}` : `/trainer/programs/edit/${program.id}`}>
+      <Edit className="mr-2 h-4 w-4" />
+      Edit
+    </Link>
+  </Button>
+</div>
                     </CardContent>
                   </Card>
                 ))}

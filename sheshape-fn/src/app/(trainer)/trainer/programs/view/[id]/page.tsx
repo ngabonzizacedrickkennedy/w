@@ -204,11 +204,11 @@ export default function TrainerViewProgramPage({
         <TabsContent value="sessions" className="space-y-4">
           <div className="flex justify-between items-center">
             <h2 className="text-xl font-semibold">Program Sessions</h2>
-            <Button onClick={() => router.push(`/admin/programs/${program.id}/sessions/create`)}>
-              <Plus className="mr-2 h-4 w-4" /> Add Session
-            </Button>
+            <Button onClick={() => router.push(`/trainer/programs/${program.id}/sessions/create`)}>
+  <Plus className="mr-2 h-4 w-4" /> Add Session
+</Button>
           </div>
-          <SessionsList programId={Number(id)} />
+         <SessionsList programId={Number(id)} isTrainer={true} />
         </TabsContent>
 
         <TabsContent value="users" className="space-y-4">

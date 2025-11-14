@@ -40,9 +40,10 @@ interface GymSession {
 
 interface SessionsListProps {
   programId: number;
+  isTrainer?: boolean;
 }
 
-export function SessionsList({ programId }: SessionsListProps) {
+export function SessionsList({ programId, isTrainer = false }: SessionsListProps) {
   const [sessions, setSessions] = useState<GymSession[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -153,7 +154,12 @@ export function SessionsList({ programId }: SessionsListProps) {
                   </DropdownMenuTrigger>
                   <DropdownMenuContent align="end">
                     <DropdownMenuLabel>Actions</DropdownMenuLabel>
-                    <DropdownMenuItem onClick={() => router.push(`/admin/programs/${programId}/sessions/edit/${session.id}`)}>
+                    <DropdownMenuItem onClick={() => {
+  const editRoute = isTrainer
+    ? `/trainer/programs/${programId}/sessions/edit/${session.id}`
+    : `/admin/programs/${programId}/sessions/edit/${session.id}`;
+  router.push(editRoute);
+}}>
                       <Edit className="mr-2 h-4 w-4" />
                       <span>Edit</span>
                     </DropdownMenuItem>
