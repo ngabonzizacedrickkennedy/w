@@ -574,14 +574,19 @@ export function SessionForm({ programId, sessionId, mode, isTrainer = false }: S
           </CardContent>
 
           <CardFooter className="flex justify-between">
-            <Button
-              variant="outline"
-              type="button"
-              onClick={() => router.push(`/admin/programs/view/${programId}`)}
-              disabled={isLoading || isUploadingVideo}
-            >
-              Cancel
-            </Button>
+           <Button
+  variant="outline"
+  type="button"
+  onClick={() => {
+    const viewRoute = isTrainer 
+      ? `/trainer/programs/view/${programId}`
+      : `/admin/programs/view/${programId}`;
+    router.push(viewRoute);
+  }}
+  disabled={isLoading || isUploadingVideo}
+>
+  Cancel
+</Button>
             <div className="flex space-x-2">
               {mode === "edit" && (
                 <Button
