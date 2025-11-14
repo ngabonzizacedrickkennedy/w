@@ -27,6 +27,7 @@ import {
 import { toast } from 'react-toastify';
 import { motion } from 'framer-motion';
 import { formatDate } from '@/lib/utils';
+import Image from 'next/image';
 
 export default function DailyMealsPage() {
   const { user } = useAuth();
@@ -133,13 +134,28 @@ export default function DailyMealsPage() {
             transition={{ delay: index * 0.1 }}
           >
             <Card className={`overflow-hidden ${plan.isCompleted ? 'opacity-60' : ''}`}>
-              <div className="h-48 relative bg-gradient-to-br from-primary/10 to-accent/10 flex items-center justify-center">
-                <span className="text-6xl">{getMealTypeIcon(plan.mealType)}</span>
+              {/* Meal Image */}
+              <div className="h-48 relative bg-neutral-100">
+                {plan.meal?.imageUrl ? (
+                  <Image
+                    src={plan.meal.imageUrl}
+                    alt={plan.meal.name}
+                    fill
+                    className="object-cover"
+                  />
+                ) : (
+                  <div className="bg-gradient-to-br from-primary/10 to-accent/10 flex items-center justify-center h-full">
+                    <span className="text-6xl">{getMealTypeIcon(plan.mealType)}</span>
+                  </div>
+                )}
                 {plan.isCompleted && (
                   <div className="absolute top-4 right-4">
                     <CheckCircle2 className="h-8 w-8 text-green-500 fill-green-100" />
                   </div>
                 )}
+                <div className="absolute top-2 left-2">
+                  <span className="text-2xl">{getMealTypeIcon(plan.mealType)}</span>
+                </div>
               </div>
               
               <CardHeader>
@@ -179,113 +195,129 @@ export default function DailyMealsPage() {
                   </div>
                 </div>
 
-                {/* Actions */}
+                {/* Action Buttons */}
                 <div className="flex gap-2">
                   <Dialog>
                     <DialogTrigger asChild>
-                      <Button
-                        variant="outline"
+                      <Button 
+                        variant="outline" 
                         className="flex-1"
                         onClick={() => setSelectedMeal(plan)}
                       >
                         <Eye className="h-4 w-4 mr-2" />
-                        View Meal
+                        View Details
                       </Button>
                     </DialogTrigger>
-                    <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+                    <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
                       <DialogHeader>
-                        <DialogTitle className="text-2xl">{plan.meal?.name || 'Unnamed Meal'}</DialogTitle>
-                        <Badge variant="outline" className="w-fit">
-                          {plan.mealType}
-                        </Badge>
-                        {plan.meal?.description && (
-                          <DialogDescription>
-                            {plan.meal.description}
-                          </DialogDescription>
-                        )}
+                        <DialogTitle>{selectedMeal?.meal?.name}</DialogTitle>
+                        <DialogDescription>
+                          {selectedMeal?.meal?.description}
+                        </DialogDescription>
                       </DialogHeader>
+                      
+                      {selectedMeal && (
+                        <div className="space-y-4">
+                          {/* Meal Image in Dialog */}
+                          {selectedMeal.meal?.imageUrl && (
+                            <div className="relative h-64 rounded-lg overflow-hidden">
+                              <Image
+                                src={selectedMeal.meal.imageUrl}
+                                alt={selectedMeal.meal.name}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          )}
 
-                      <div className="space-y-6 mt-4">
-                        {/* Nutrition */}
-                        <div>
-                          <h3 className="font-semibold mb-3">Nutrition Facts</h3>
+                          {/* Nutrition Facts */}
                           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                            <div className="bg-orange-50 p-3 rounded-lg">
-                              <p className="text-xs text-orange-600">Calories</p>
-                              <p className="text-xl font-bold text-orange-700">{plan.meal?.calories || 0}</p>
+                            <div className="text-center p-3 bg-orange-50 rounded-lg">
+                              <Flame className="h-5 w-5 text-orange-500 mx-auto mb-1" />
+                              <p className="text-2xl font-bold">{selectedMeal.meal?.calories}</p>
+                              <p className="text-xs text-neutral-600">Calories</p>
                             </div>
-                            <div className="bg-blue-50 p-3 rounded-lg">
-                              <p className="text-xs text-blue-600">Protein</p>
-                              <p className="text-xl font-bold text-blue-700">{plan.meal?.protein || 0}g</p>
+                            <div className="text-center p-3 bg-blue-50 rounded-lg">
+                              <p className="text-2xl font-bold">{selectedMeal.meal?.protein}g</p>
+                              <p className="text-xs text-neutral-600">Protein</p>
                             </div>
-                            <div className="bg-green-50 p-3 rounded-lg">
-                              <p className="text-xs text-green-600">Carbs</p>
-                              <p className="text-xl font-bold text-green-700">{plan.meal?.carbs || 0}g</p>
+                            <div className="text-center p-3 bg-green-50 rounded-lg">
+                              <p className="text-2xl font-bold">{selectedMeal.meal?.carbs}g</p>
+                              <p className="text-xs text-neutral-600">Carbs</p>
                             </div>
-                            <div className="bg-yellow-50 p-3 rounded-lg">
-                              <p className="text-xs text-yellow-600">Fats</p>
-                              <p className="text-xl font-bold text-yellow-700">{plan.meal?.fats || 0}g</p>
+                            <div className="text-center p-3 bg-yellow-50 rounded-lg">
+                              <p className="text-2xl font-bold">{selectedMeal.meal?.fats}g</p>
+                              <p className="text-xs text-neutral-600">Fats</p>
                             </div>
                           </div>
+
+                          {/* Prep & Cook Time */}
+                          <div className="flex gap-4">
+                            <div className="flex items-center gap-2">
+                              <Clock className="h-4 w-4 text-neutral-500" />
+                              <span className="text-sm">
+                                Prep: {selectedMeal.meal?.prepTime || 0} min
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <Clock className="h-4 w-4 text-neutral-500" />
+                              <span className="text-sm">
+                                Cook: {selectedMeal.meal?.cookTime || 0} min
+                              </span>
+                            </div>
+                          </div>
+
+                          {/* Ingredients */}
+                          {selectedMeal.meal?.ingredients && selectedMeal.meal.ingredients.length > 0 && (
+                            <div>
+                              <h4 className="font-semibold mb-2">Ingredients</h4>
+                              <ul className="list-disc list-inside space-y-1">
+                                {selectedMeal.meal.ingredients.map((ingredient, idx) => (
+                                  <li key={idx} className="text-sm">{ingredient}</li>
+                                ))}
+                              </ul>
+                            </div>
+                          )}
+
+                          {/* Instructions */}
+                          {selectedMeal.meal?.instructions && selectedMeal.meal.instructions.length > 0 && (
+                            <div>
+                              <h4 className="font-semibold mb-2">Instructions</h4>
+                              <ol className="list-decimal list-inside space-y-2">
+                                {selectedMeal.meal.instructions.map((instruction, idx) => (
+                                  <li key={idx} className="text-sm">{instruction}</li>
+                                ))}
+                              </ol>
+                            </div>
+                          )}
+
+                          {/* Allergens */}
+                          {selectedMeal.meal?.allergens && selectedMeal.meal.allergens.length > 0 && (
+                            <div className="bg-yellow-50 border border-yellow-200 rounded p-3">
+                              <h4 className="font-semibold text-yellow-800 mb-2 flex items-center gap-2">
+                                ⚠️ Allergen Information
+                              </h4>
+                              <div className="flex flex-wrap gap-2">
+                                {selectedMeal.meal.allergens.map((allergen, idx) => (
+                                  <Badge key={idx} variant="outline" className="bg-white">
+                                    {allergen}
+                                  </Badge>
+                                ))}
+                              </div>
+                            </div>
+                          )}
                         </div>
-
-                        {/* Diet Type */}
-                        {plan.meal?.dietType && (
-                          <div>
-                            <h3 className="font-semibold mb-2">Diet Type</h3>
-                            <Badge variant="secondary">{plan.meal.dietType}</Badge>
-                          </div>
-                        )}
-
-                        {/* Ingredients */}
-                        {plan.meal?.ingredients && (
-                          <div>
-                            <h3 className="font-semibold mb-2">Ingredients</h3>
-                            <p className="text-neutral-600 whitespace-pre-wrap">{plan.meal.ingredients}</p>
-                          </div>
-                        )}
-
-                        {/* Instructions */}
-                        {plan.meal?.instructions && Array.isArray(plan.meal.instructions) && (
-                          <div>
-                            <h3 className="font-semibold mb-2">Instructions</h3>
-                            <div className="space-y-2">
-                             {plan.meal.instructions.map((step: string, idx: number) => (
-                                step.trim() && (
-                                  <div key={idx} className="flex gap-3">
-                                    <div className="flex-shrink-0 w-6 h-6 bg-primary text-white rounded-full flex items-center justify-center text-sm font-semibold">
-                                      {idx + 1}
-                                    </div>
-                                    <p className="text-neutral-600 flex-1">{step}</p>
-                                  </div>
-                                )
-                              ))}
-                            </div>
-                          </div>
-                        )}
-
-                        {/* Prep and Cook Time */}
-                        <div className="grid grid-cols-2 gap-4 p-4 bg-neutral-50 rounded-lg">
-                          <div>
-                            <p className="text-xs text-neutral-500">Prep Time</p>
-                            <p className="font-semibold">{plan.meal?.prepTime || 0} min</p>
-                          </div>
-                          <div>
-                            <p className="text-xs text-neutral-500">Cook Time</p>
-                            <p className="font-semibold">{plan.meal?.cookTime || 0} min</p>
-                          </div>
-                        </div>
-                      </div>
+                      )}
                     </DialogContent>
                   </Dialog>
 
                   {!plan.isCompleted && (
                     <Button
-                      onClick={() => handleMarkComplete(plan.id)}
+                      onClick={() => handleMarkComplete(plan.id!)}
                       className="flex-1"
                     >
                       <CheckCircle2 className="h-4 w-4 mr-2" />
-                      Finish
+                      Mark Complete
                     </Button>
                   )}
                 </div>
