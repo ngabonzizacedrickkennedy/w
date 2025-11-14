@@ -18,21 +18,31 @@ import com.sheshape.repository.order.OrderRepository;
 import com.sheshape.service.ProductService;
 import com.sheshape.service.order.CartService;
 import com.sheshape.service.order.OrderService;
+
+import jakarta.mail.internet.MimeMessage;
+
 import com.sheshape.event.OrderPlacedEvent;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.ApplicationEventPublisher;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.mail.SimpleMailMessage;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.mail.javamail.MimeMessageHelper;
+ import jakarta.mail.internet.MimeMessage;
+import java.nio.charset.StandardCharsets;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -310,21 +320,24 @@ public class OrderServiceImpl implements OrderService {
 
             User user = order.getUser();
             String customerEmail = user.getEmail();
-            String customerName = user.getUsername();
+            String customerName = user.getProfile() != null ? 
+                user.getProfile().getFirstName() + " " + user.getProfile().getLastName() : 
+                user.getUsername();
 
             log.info("Sending order confirmation email for order: {} to: {}",
                     order.getOrderNumber(), customerEmail);
 
-            // Create email content
-            String subject = "Order Confirmation - " + order.getOrderNumber() + " - SheShape";
+            String subject = "Order Confirmation #" + order.getOrderNumber() + " - SheShape";
             String emailBody = buildOrderConfirmationEmailBody(order, customerName);
 
-            // Send email
-            SimpleMailMessage message = new SimpleMailMessage();
-            message.setFrom(supportEmail);
-            message.setTo(customerEmail);
-            message.setSubject(subject);
-            message.setText(emailBody);
+            // Send HTML email
+            MimeMessage message = mailSender.createMimeMessage();
+            MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
+            
+            helper.setFrom(supportEmail);
+            helper.setTo(customerEmail);
+            helper.setSubject(subject);
+            helper.setText(emailBody, true); // true = HTML content
 
             mailSender.send(message);
 
@@ -332,8 +345,6 @@ public class OrderServiceImpl implements OrderService {
 
         } catch (Exception e) {
             log.error("Failed to send order confirmation email for order ID: {}", orderId, e);
-            // Don't throw exception as this is a secondary operation
-            // The order creation should not fail because of email issues
         }
     }
 
@@ -409,89 +420,161 @@ public class OrderServiceImpl implements OrderService {
      * Builds the order confirmation email body
      */
     private String buildOrderConfirmationEmailBody(Order order, String customerName) {
+        try {
+            // Read HTML template
+            String template = readHtmlTemplate();
+            
+            // Replace placeholders
+            template = template.replace("{{customerName}}", customerName);
+            template = template.replace("{{orderNumber}}", order.getOrderNumber());
+            template = template.replace("{{orderDate}}", order.getCreatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy 'at' hh:mm a")));
+            template = template.replace("{{orderStatus}}", formatOrderStatus(order.getStatus()));
+            template = template.replace("{{paymentStatus}}", formatPaymentStatus(order.getPaymentStatus()));
+            
+            // Build order items HTML
+            StringBuilder orderItemsHtml = new StringBuilder();
+            for (OrderItem item : order.getItems()) {
+                orderItemsHtml.append(buildOrderItemHtml(item));
+            }
+            template = template.replace("{{orderItems}}", orderItemsHtml.toString());
+            
+            // Financial details
+            template = template.replace("{{subtotal}}", order.getSubtotal().toString());
+            template = template.replace("{{shipping}}", 
+                order.getShippingAmount().compareTo(BigDecimal.ZERO) == 0 ? "FREE" : "$" + order.getShippingAmount().toString());
+            
+            // Tax row (conditional)
+            String taxRow = "";
+            if (order.getTaxAmount().compareTo(BigDecimal.ZERO) > 0) {
+                taxRow = "<tr><td style=\"padding: 8px 0;\"><p style=\"margin: 0; color: #6b7280; font-size: 15px;\">Tax</p></td>" +
+                        "<td style=\"padding: 8px 0; text-align: right;\"><p style=\"margin: 0; color: #1f2937; font-size: 15px; font-weight: 600;\">$" + 
+                        order.getTaxAmount().toString() + "</p></td></tr>";
+            }
+            template = template.replace("{{taxRow}}", taxRow);
+            
+            template = template.replace("{{totalAmount}}", order.getTotalAmount().toString());
+            
+            // Shipping address
+            template = template.replace("{{shippingAddress}}", 
+                order.getShippingAddress() != null ? order.getShippingAddress().replace("\n", "<br>") : "N/A");
+            
+            // Estimated delivery
+            String deliverySection = "";
+            String estimatedDelivery = "within 5-7 business days";
+            if (order.getEstimatedDeliveryDate() != null) {
+                estimatedDelivery = order.getEstimatedDeliveryDate().format(DateTimeFormatter.ofPattern("MMM dd, yyyy"));
+                deliverySection = "<tr><td style=\"padding: 0 30px 30px 30px;\">" +
+                    "<div style=\"background-color: #ecfdf5; border-left: 4px solid #10b981; border-radius: 8px; padding: 20px;\">" +
+                    "<p style=\"margin: 0; color: #065f46; font-size: 15px;\"><strong>📅 Estimated Delivery:</strong> " + 
+                    estimatedDelivery + "</p></div></td></tr>";
+            }
+            template = template.replace("{{deliverySection}}", deliverySection);
+            template = template.replace("{{estimatedDelivery}}", estimatedDelivery);
+            
+            return template;
+            
+        } catch (Exception e) {
+            log.error("Failed to build HTML email template, falling back to plain text", e);
+            return buildPlainTextEmailBody(order, customerName);
+        }
+    }
+    
+    private String buildOrderItemHtml(OrderItem item) {
+        StringBuilder html = new StringBuilder();
+        
+        html.append("<table role=\"presentation\" style=\"width: 100%; border-collapse: collapse; margin-bottom: 20px; background-color: #ffffff; border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden;\">");
+        html.append("<tr>");
+        
+        // Product Image
+        html.append("<td style=\"width: 100px; padding: 15px;\">");
+        if (item.getProductImageUrl() != null && !item.getProductImageUrl().isEmpty()) {
+            html.append("<img src=\"").append(item.getProductImageUrl()).append("\" ")
+                .append("alt=\"").append(item.getProductName()).append("\" ")
+                .append("style=\"width: 80px; height: 80px; object-fit: cover; border-radius: 8px; display: block;\">");
+        } else {
+            html.append("<div style=\"width: 80px; height: 80px; background-color: #f3f4f6; border-radius: 8px; display: flex; align-items: center; justify-content: center;\">");
+            html.append("<span style=\"color: #9ca3af; font-size: 12px;\">No Image</span>");
+            html.append("</div>");
+        }
+        html.append("</td>");
+        
+        // Product Details
+        html.append("<td style=\"padding: 15px;\">");
+        html.append("<p style=\"margin: 0 0 5px 0; color: #1f2937; font-size: 16px; font-weight: 600;\">")
+            .append(item.getProductName()).append("</p>");
+        
+        if (item.getProductCategory() != null && !item.getProductCategory().isEmpty()) {
+            html.append("<p style=\"margin: 0 0 8px 0; color: #6b7280; font-size: 13px;\">")
+                .append(item.getProductCategory()).append("</p>");
+        }
+        
+        html.append("<p style=\"margin: 0; color: #4b5563; font-size: 14px;\">")
+            .append("Quantity: <strong>").append(item.getQuantity()).append("</strong></p>");
+        html.append("</td>");
+        
+        // Price
+        html.append("<td style=\"padding: 15px; text-align: right; vertical-align: middle;\">");
+        html.append("<p style=\"margin: 0 0 5px 0; color: #6b7280; font-size: 13px;\">$")
+            .append(item.getPrice()).append(" each</p>");
+        html.append("<p style=\"margin: 0; color: #ec4899; font-size: 18px; font-weight: bold;\">$")
+            .append(item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()))).append("</p>");
+        html.append("</td>");
+        
+        html.append("</tr>");
+        html.append("</table>");
+        
+        return html.toString();
+    }
+    
+    private String readHtmlTemplate() {
+        try {
+            ClassPathResource resource = new ClassPathResource("templates/order-confirmation-email.html");
+            return new String(resource.getInputStream().readAllBytes(), StandardCharsets.UTF_8);
+        } catch (Exception e) {
+            log.error("Failed to read HTML email template", e);
+            throw new RuntimeException("Email template not found");
+        }
+    }
+    
+    private String buildPlainTextEmailBody(Order order, String customerName) {
+        // Fallback plain text version (your current implementation)
         StringBuilder emailBody = new StringBuilder();
-
-        // Email header
         emailBody.append("Dear ").append(customerName).append(",\n\n");
-        emailBody.append("Thank you for your order with SheShape! We're excited to help you on your fitness journey.\n\n");
-
-        // Order details header
+        emailBody.append("Thank you for your order!\n");
+        emailBody.append("We're excited to help you on your fitness journey.\n\n");
         emailBody.append("=== ORDER CONFIRMATION ===\n");
         emailBody.append("Order Number: ").append(order.getOrderNumber()).append("\n");
         emailBody.append("Order Date: ").append(order.getCreatedAt().format(DateTimeFormatter.ofPattern("MMM dd, yyyy 'at' hh:mm a"))).append("\n");
         emailBody.append("Order Status: ").append(formatOrderStatus(order.getStatus())).append("\n");
         emailBody.append("Payment Status: ").append(formatPaymentStatus(order.getPaymentStatus())).append("\n\n");
-
-        // Shipping address
+        
         if (order.getShippingAddress() != null) {
             emailBody.append("=== SHIPPING ADDRESS ===\n");
             emailBody.append(order.getShippingAddress()).append("\n\n");
         }
-
-        // Order items
+        
         emailBody.append("=== ORDER ITEMS ===\n");
         for (OrderItem item : order.getItems()) {
             emailBody.append("• ").append(item.getProductName()).append("\n");
             emailBody.append("  Quantity: ").append(item.getQuantity()).append("\n");
             emailBody.append("  Price: $").append(item.getPrice()).append(" each\n");
-            emailBody.append("  Subtotal: $").append(item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()))).append("\n");
-
-            if (item.getProductCategory() != null && !item.getProductCategory().isEmpty()) {
-                emailBody.append("  Category: ").append(item.getProductCategory()).append("\n");
-            }
-            emailBody.append("\n");
+            emailBody.append("  Subtotal: $").append(item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()))).append("\n\n");
         }
-
-        // Order totals
+        
         emailBody.append("=== ORDER TOTAL ===\n");
         emailBody.append("Subtotal: $").append(order.getSubtotal()).append("\n");
-
         if (order.getTaxAmount().compareTo(BigDecimal.ZERO) > 0) {
             emailBody.append("Tax: $").append(order.getTaxAmount()).append("\n");
         }
-
         if (order.getShippingAmount().compareTo(BigDecimal.ZERO) > 0) {
             emailBody.append("Shipping: $").append(order.getShippingAmount()).append("\n");
         } else {
             emailBody.append("Shipping: FREE\n");
         }
-
         emailBody.append("TOTAL: $").append(order.getTotalAmount()).append("\n\n");
-
-        // Payment method
-        emailBody.append("Payment Method: ").append(formatPaymentMethod(order.getPaymentMethod())).append("\n\n");
-
-        // Delivery information
-        if (order.getEstimatedDeliveryDate() != null) {
-            emailBody.append("Estimated Delivery: ").append(
-                    order.getEstimatedDeliveryDate().format(DateTimeFormatter.ofPattern("MMM dd, yyyy"))
-            ).append("\n\n");
-        }
-
-        // Next steps
-        emailBody.append("=== WHAT'S NEXT? ===\n");
-        emailBody.append("1. We'll process your order within 1-2 business days\n");
-        emailBody.append("2. You'll receive a shipping confirmation email with tracking information\n");
-        emailBody.append("3. Your order will be delivered to your specified address\n\n");
-
-        // Customer service info
-        emailBody.append("=== NEED HELP? ===\n");
-        emailBody.append("If you have any questions about your order, please contact us:\n");
-        emailBody.append("Email: ").append(supportEmail).append("\n");
-        emailBody.append("Order Number: ").append(order.getOrderNumber()).append("\n\n");
-
-        // Footer
-        emailBody.append("Thank you for choosing SheShape!\n");
-        emailBody.append("We're here to support your fitness journey.\n\n");
-        emailBody.append("Best regards,\n");
-        emailBody.append("The SheShape Team\n\n");
-        emailBody.append("---\n");
-        emailBody.append("This is an automated email. Please do not reply directly to this email.\n");
-        emailBody.append("For support, please email ").append(supportEmail);
-
+        
         return emailBody.toString();
     }
-
     /**
      * Helper method to format order status for display
      */

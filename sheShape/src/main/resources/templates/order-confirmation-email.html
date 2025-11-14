@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Order Confirmation - SheShape</title>
+</head>
+<body style="margin: 0; padding: 0; font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif; background-color: #f5f5f5;">
+    <table role="presentation" style="width: 100%; border-collapse: collapse;">
+        <tr>
+            <td align="center" style="padding: 40px 0;">
+                <table role="presentation" style="width: 600px; border-collapse: collapse; background-color: #ffffff; box-shadow: 0 2px 8px rgba(0,0,0,0.1);">
+                    
+                    <!-- Header with Logo -->
+                    <tr>
+                        <td style="background: linear-gradient(135deg, #ec4899 0%, #db2777 100%); padding: 40px 30px; text-align: center;">
+                            <h1 style="margin: 0; color: #ffffff; font-size: 32px; font-weight: bold; letter-spacing: 1px;">
+                                SHESHAPE
+                            </h1>
+                            <p style="margin: 10px 0 0 0; color: #ffffff; font-size: 14px; opacity: 0.9;">
+                                Your Fitness Journey Partner
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Success Message -->
+                    <tr>
+                        <td style="padding: 40px 30px 30px 30px; text-align: center;">
+                            <div style="width: 80px; height: 80px; background-color: #10b981; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 20px;">
+                                <span style="color: #ffffff; font-size: 40px;">✓</span>
+                            </div>
+                            <h2 style="margin: 0 0 10px 0; color: #1f2937; font-size: 28px; font-weight: bold;">
+                                Order Confirmed!
+                            </h2>
+                            <p style="margin: 0; color: #6b7280; font-size: 16px; line-height: 1.5;">
+                                Hi {{customerName}}, thank you for your order. We're excited to help you on your fitness journey!
+                            </p>
+                        </td>
+                    </tr>
+
+                    <!-- Order Info Box -->
+                    <tr>
+                        <td style="padding: 0 30px 30px 30px;">
+                            <table role="presentation" style="width: 100%; border-collapse: collapse; background-color: #f9fafb; border-radius: 8px; padding: 20px;">
+                                <tr>
+                                    <td style="padding: 10px;">
+                                        <table role="presentation" style="width: 100%;">
+                                            <tr>
+                                                <td style="width: 50%; padding: 5px;">
+                                                    <p style="margin: 0; color: #6b7280; font-size: 13px;">Order Number</p>
+                                                    <p style="margin: 5px 0 0 0; color: #1f2937; font-size: 16px; font-weight: bold;">{{orderNumber}}</p>
+                                                </td>
+                                                <td style="width: 50%; padding: 5px; text-align: right;">
+                                                    <p style="margin: 0; color: #6b7280; font-size: 13px;">Order Date</p>
+                                                    <p style="margin: 5px 0 0 0; color: #1f2937; font-size: 16px; font-weight: bold;">{{orderDate}}</p>
+                                                </td>
+                                            </tr>
+                                            <tr>
+                                                <td style="width: 50%; padding: 15px 5px 5px 5px;">
+                                                    <p style="margin: 0; color: #6b7280; font-size: 13px;">Order Status</p>
+                                                    <p style="margin: 5px 0 0 0; color: #10b981; font-size: 14px; font-weight: 600;">{{orderStatus}}</p>
+                                                </td>
+                                                <td style="width: 50%; padding: 15px 5px 5px 5px; text-align: right;">
+                                                    <p style="margin: 0; color: #6b7280; font-size: 13px;">Payment Status</p>
+                                                    <p style="margin: 5px 0 0 0; color: #10b981; font-size: 14px; font-weight: 600;">{{paymentStatus}}</p>
+                                                </td>
+                                            </tr>
+                                        </table>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Order Items -->
+                    <tr>
+                        <td style="padding: 0 30px 30px 30px;">
+                            <h3 style="margin: 0 0 20px 0; color: #1f2937; font-size: 20px; font-weight: bold;">Order Items</h3>
+                            
+                            {{orderItems}}
+                            
+                        </td>
+                    </tr>
+
+                    <!-- Order Summary -->
+                    <tr>
+                        <td style="padding: 0 30px 30px 30px;">
+                            <table role="presentation" style="width: 100%; border-collapse: collapse; border-top: 2px solid #e5e7eb; padding-top: 20px;">
+                                <tr>
+                                    <td style="padding: 8px 0;">
+                                        <p style="margin: 0; color: #6b7280; font-size: 15px;">Subtotal</p>
+                                    </td>
+                                    <td style="padding: 8px 0; text-align: right;">
+                                        <p style="margin: 0; color: #1f2937; font-size: 15px; font-weight: 600;">${{subtotal}}</p>
+                                    </td>
+                                </tr>
+                                <tr>
+                                    <td style="padding: 8px 0;">
+                                        <p style="margin: 0; color: #6b7280; font-size: 15px;">Shipping</p>
+                                    </td>
+                                    <td style="padding: 8px 0; text-align: right;">
+                                        <p style="margin: 0; color: #1f2937; font-size: 15px; font-weight: 600;">{{shipping}}</p>
+                                    </td>
+                                </tr>
+                                {{taxRow}}
+                                <tr style="border-top: 2px solid #e5e7eb;">
+                                    <td style="padding: 15px 0 0 0;">
+                                        <p style="margin: 0; color: #1f2937; font-size: 18px; font-weight: bold;">Total</p>
+                                    </td>
+                                    <td style="padding: 15px 0 0 0; text-align: right;">
+                                        <p style="margin: 0; color: #ec4899; font-size: 24px; font-weight: bold;">${{totalAmount}}</p>
+                                    </td>
+                                </tr>
+                            </table>
+                        </td>
+                    </tr>
+
+                    <!-- Shipping Address -->
+                    <tr>
+                        <td style="padding: 0 30px 30px 30px;">
+                            <div style="background-color: #f9fafb; border-radius: 8px; padding: 20px;">
+                                <h3 style="margin: 0 0 15px 0; color: #1f2937; font-size: 18px; font-weight: bold;">Shipping Address</h3>
+                                <p style="margin: 0; color: #4b5563; font-size: 15px; line-height: 1.6;">
+                                    {{shippingAddress}}
+                                </p>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Estimated Delivery -->
+                    {{deliverySection}}
+
+                    <!-- What's Next -->
+                    <tr>
+                        <td style="padding: 0 30px 40px 30px;">
+                            <div style="background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%); border-radius: 8px; padding: 25px;">
+                                <h3 style="margin: 0 0 15px 0; color: #92400e; font-size: 18px; font-weight: bold;">📦 What's Next?</h3>
+                                <ol style="margin: 0; padding-left: 20px; color: #78350f; font-size: 14px; line-height: 1.8;">
+                                    <li>We'll process your order within 1-2 business days</li>
+                                    <li>You'll receive a shipping confirmation email with tracking information</li>
+                                    <li>Your order will arrive by {{estimatedDelivery}}</li>
+                                </ol>
+                            </div>
+                        </td>
+                    </tr>
+
+                    <!-- Support Section -->
+                    <tr>
+                        <td style="padding: 0 30px 40px 30px; text-align: center;">
+                            <p style="margin: 0 0 15px 0; color: #6b7280; font-size: 14px;">
+                                Questions about your order?
+                            </p>
+                            <a href="mailto:support@sheshape.com" style="display: inline-block; background-color: #ec4899; color: #ffffff; text-decoration: none; padding: 12px 30px; border-radius: 6px; font-size: 14px; font-weight: 600;">
+                                Contact Support
+                            </a>
+                        </td>
+                    </tr>
+
+                    <!-- Footer -->
+                    <tr>
+                        <td style="background-color: #1f2937; padding: 30px; text-align: center;">
+                            <p style="margin: 0 0 10px 0; color: #d1d5db; font-size: 14px; font-weight: 600;">
+                                SHESHAPE
+                            </p>
+                            <p style="margin: 0 0 15px 0; color: #9ca3af; font-size: 12px; line-height: 1.6;">
+                                Transform your body, transform your life.<br>
+                                Your trusted fitness and nutrition partner.
+                            </p>
+                            <div style="margin: 20px 0;">
+                                <a href="#" style="display: inline-block; margin: 0 10px; color: #ec4899; text-decoration: none; font-size: 12px;">Facebook</a>
+                                <a href="#" style="display: inline-block; margin: 0 10px; color: #ec4899; text-decoration: none; font-size: 12px;">Instagram</a>
+                                <a href="#" style="display: inline-block; margin: 0 10px; color: #ec4899; text-decoration: none; font-size: 12px;">Twitter</a>
+                            </div>
+                            <p style="margin: 15px 0 0 0; color: #6b7280; font-size: 11px;">
+                                © 2024 SheShape. All rights reserved.
+                            </p>
+                        </td>
+                    </tr>
+
+                </table>
+            </td>
+        </tr>
+    </table>
+</body>
+</html>
