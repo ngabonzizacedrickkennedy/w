@@ -114,7 +114,7 @@ public class GymProgramController {
     // User gym program endpoints
     
     @GetMapping("/users/{userId}/programs")
-    @PreAuthorize("hasRole('ADMIN') or @userSecurity.isCurrentUser(#userId)")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('NUTRITIONIST') or hasRole('TRAINER') or @userSecurity.isCurrentUser(#userId)")
     public ResponseEntity<List<UserGymProgramDto>> getUserPrograms(@PathVariable Long userId) {
         List<UserGymProgramDto> programs = gymProgramService.getUserGymPrograms(userId);
         
