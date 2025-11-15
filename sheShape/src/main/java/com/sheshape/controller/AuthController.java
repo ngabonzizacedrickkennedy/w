@@ -62,4 +62,8 @@ public class AuthController {
         }
         return null;
     }
+     @PostMapping("/select-role")
+    public ResponseEntity<AuthResponse> selectRole(@RequestParam String email, @RequestParam String role) {
+        return ResponseEntity.ok(authService.selectRoleAndLogin(email, role));
+    }
 }

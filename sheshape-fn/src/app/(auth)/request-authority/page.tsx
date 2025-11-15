@@ -10,12 +10,11 @@ import { Textarea } from '@/components/ui/textarea';
 import { toast } from 'react-toastify';
 import { authorityRequestService } from '@/services/authorityRequestService';
 import { profileService } from '@/services/profileService';
-import { Upload, FileText, Image as ImageIcon, Video } from 'lucide-react';
+import { FileText, Image as ImageIcon, Video } from 'lucide-react';
 
 export default function RequestAuthorityPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const email = searchParams.get('email');
   const role = searchParams.get('role') as 'TRAINER' | 'NUTRITIONIST';
 
   const [isLoading, setIsLoading] = useState(false);
@@ -30,11 +29,18 @@ export default function RequestAuthorityPage() {
   });
 
   useEffect(() => {
-    if (!email || !role || !['TRAINER', 'NUTRITIONIST'].includes(role)) {
-      toast.error('Invalid request');
+    const token = localStorage.getItem('token');
+    if (!token) {
+      toast.error('Please login first');
+      router.push('/login');
+      return;
+    }
+
+    if (!role || !['TRAINER', 'NUTRITIONIST'].includes(role)) {
+      toast.error('Invalid role');
       router.push('/login');
     }
-  }, [email, role, router]);
+  }, [role, router]);
 
   const handleFileUpload = async (file: File, field: string) => {
     setUploading(field);
@@ -52,7 +58,6 @@ export default function RequestAuthorityPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Validate required fields
     if (!formData.experience) {
       toast.error('Experience is required');
       return;
@@ -71,7 +76,8 @@ export default function RequestAuthorityPage() {
         ...formData,
       });
       
-      toast.success('Request submitted successfully! Please wait for admin approval.');
+      toast.success('Request submitted successfully! Please wait for admin approval. You can now login.');
+      localStorage.removeItem('token'); // Clear temp token
       router.push('/login');
     } catch (error: any) {
       toast.error(error.response?.data?.message || 'Submission failed');
@@ -93,7 +99,6 @@ export default function RequestAuthorityPage() {
         </CardHeader>
         <CardContent>
           <form onSubmit={handleSubmit} className="space-y-6">
-            {/* Experience */}
             <div className="space-y-2">
               <Label htmlFor="experience">Professional Experience *</Label>
               <Textarea
@@ -106,7 +111,6 @@ export default function RequestAuthorityPage() {
               />
             </div>
 
-            {/* Certificate */}
             <div className="space-y-2">
               <Label htmlFor="certificate">
                 Certificate {role === 'NUTRITIONIST' && '*'}
@@ -136,7 +140,6 @@ export default function RequestAuthorityPage() {
               {uploading === 'certificateUrl' && <p className="text-sm text-neutral-500">Uploading...</p>}
             </div>
 
-            {/* Trainer specific fields */}
             {role === 'TRAINER' && (
               <>
                 <div className="space-y-2">
@@ -195,26 +198,23 @@ export default function RequestAuthorityPage() {
               </>
             )}
 
-            {/* Nutritionist specific fields */}
-            {role === 'NUTRITIONIST' && (
-              <div className="space-y-2">
-                <Label htmlFor="workLinks">Portfolio/Work Links</Label>
-                <Textarea
-                  id="workLinks"
-                  placeholder="https://example.com/portfolio&#10;https://example.com/blog"
-                  value={formData.workLinks}
-                  onChange={(e) => setFormData(prev => ({ ...prev, workLinks: e.target.value }))}
-                  rows={3}
-                />
-              </div>
-            )}
+            <div className="space-y-2">
+              <Label htmlFor="workLinks">Work Links (Optional)</Label>
+              <Textarea
+                id="workLinks"
+                placeholder="Add links to your portfolio, LinkedIn, etc."
+                value={formData.workLinks}
+                onChange={(e) => setFormData(prev => ({ ...prev, workLinks: e.target.value }))}
+                rows={3}
+              />
+            </div>
 
             <div className="flex gap-4">
               <Button
                 type="button"
                 variant="outline"
-                onClick={() => router.push('/login')}
                 className="flex-1"
+                onClick={() => router.push('/login')}
               >
                 Cancel
               </Button>

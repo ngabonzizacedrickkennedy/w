@@ -167,4 +167,87 @@ public class AuthServiceImpl implements AuthService {
         
         return new UserDto(updatedUser);
     }
+   @Override
+    @Transactional
+    public AuthResponse selectRoleAndLogin(String email, String role) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (user.getTwoFactorVerified() == null || !user.getTwoFactorVerified()) {
+            throw new BadRequestException("Please verify your email first");
+        }
+
+        User.Role selectedRole;
+        try {
+            selectedRole = User.Role.valueOf(role.toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new BadRequestException("Invalid role: " + role);
+        }
+
+        if (selectedRole == User.Role.CLIENT) {
+            user.setRole(User.Role.CLIENT);
+            user.setProfileCompleted(false);
+            
+            Set<Authority> authorities = new HashSet<>();
+            Authority roleAuthority = authorityRepository.findByName("ROLE_CLIENT")
+                    .orElseGet(() -> {
+                        Authority newAuthority = new Authority("ROLE_CLIENT");
+                        return authorityRepository.save(newAuthority);
+                    });
+            authorities.add(roleAuthority);
+            user.setAuthorities(authorities);
+            
+            userRepository.save(user);
+            
+            UserDetails userDetails = org.springframework.security.core.userdetails.User
+                    .withUsername(user.getEmail())
+                    .password(user.getPassword())
+                    .authorities(user.getAuthorities().stream()
+                            .map(auth -> new org.springframework.security.core.authority.SimpleGrantedAuthority(auth.getName()))
+                            .toList())
+                    .build();
+            
+            String jwt = jwtUtil.generateToken(userDetails);
+            
+            String authoritiesString = userDetails.getAuthorities().stream()
+                    .map(GrantedAuthority::getAuthority)
+                    .collect(Collectors.joining(","));
+            
+            AuthResponse authResponse = new AuthResponse();
+            authResponse.setToken(jwt);
+            authResponse.setUsername(user.getUsername());
+            authResponse.setEmail(user.getEmail());
+            authResponse.setRole(user.getRole().name());
+            authResponse.setAuthorities(authoritiesString);
+            
+            return authResponse;
+        }
+
+        user.setAuthorityRequestSubmitted(false);
+        userRepository.save(user);
+        
+        UserDetails userDetails = org.springframework.security.core.userdetails.User
+                .withUsername(user.getEmail())
+                .password(user.getPassword())
+                .authorities(user.getAuthorities().stream()
+                        .map(auth -> new org.springframework.security.core.authority.SimpleGrantedAuthority(auth.getName()))
+                        .toList())
+                .build();
+        
+        String jwt = jwtUtil.generateToken(userDetails);
+        
+        String authoritiesString = userDetails.getAuthorities().stream()
+                .map(GrantedAuthority::getAuthority)
+                .collect(Collectors.joining(","));
+        
+        AuthResponse authResponse = new AuthResponse();
+        authResponse.setToken(jwt);
+        authResponse.setUsername(user.getUsername());
+        authResponse.setEmail(user.getEmail());
+        authResponse.setRole(user.getRole().name());
+        authResponse.setAuthorities(authoritiesString);
+        
+        return authResponse;
+    }
+
 }

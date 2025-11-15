@@ -54,6 +54,12 @@ export const authService = {
     const response = await api.get<User>('/api/auth/me');
     return response.data;
   },
+ async selectRole(email: string, role: string): Promise<LoginResponse> {
+    const response = await api.post<LoginResponse>('/api/auth/select-role', null, {
+      params: { email, role }
+    });
+    return response.data;
+  },
   
   // Request password reset
   async requestPasswordReset(email: string): Promise<void> {

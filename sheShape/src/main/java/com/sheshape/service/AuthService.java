@@ -14,4 +14,5 @@ public interface AuthService {
     void logout(String token);
     
     UserDto updatePassword(Long userId, String currentPassword, String newPassword);
+     AuthResponse selectRoleAndLogin(String email, String role);
 }

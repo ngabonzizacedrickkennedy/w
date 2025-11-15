@@ -5,12 +5,14 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { toast } from 'react-toastify';
+import { authService } from '@/services/authService';
 import { User, Dumbbell, Salad } from 'lucide-react';
 
 export default function SelectRolePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const email = searchParams.get('email');
+  const [isLoading, setIsLoading] = useState(false);
 
   useEffect(() => {
     if (!email) {
@@ -19,19 +21,35 @@ export default function SelectRolePage() {
     }
   }, [email, router]);
 
-  const handleRoleSelection = (role: 'TRAINEE' | 'TRAINER' | 'NUTRITIONIST') => {
-    if (role === 'TRAINEE') {
-      // Trainee goes directly to login (will redirect to profile setup)
-      router.push('/login');
-    } else {
-      // Trainer and Nutritionist go to authority request form
-      router.push(`/request-authority?email=${email}&role=${role}`);
+  const handleRoleSelection = async (role: 'CLIENT' | 'TRAINER' | 'NUTRITIONIST') => {
+    if (!email) return;
+
+    setIsLoading(true);
+
+    try {
+      if (role === 'CLIENT') {
+        // For TRAINEE: select role, get JWT, redirect to profile setup
+        const response = await authService.selectRole(email, role);
+        localStorage.setItem('token', response.token);
+        toast.success('Welcome! Please complete your profile.');
+        router.push('/profile-setup');
+      } else {
+        // For TRAINER/NUTRITIONIST: select role, get JWT, redirect to authority request
+        const response = await authService.selectRole(email, role);
+        localStorage.setItem('token', response.token);
+        toast.success('Please submit your authority request.');
+        router.push(`/request-authority?role=${role}`);
+      }
+    } catch (error: any) {
+      toast.error(error.response?.data?.message || 'Failed to select role');
+    } finally {
+      setIsLoading(false);
     }
   };
 
   const roles = [
     {
-      id: 'TRAINEE',
+      id: 'CLIENT',
       title: 'Trainee',
       description: 'I want to join fitness programs and track my progress',
       icon: User,
@@ -71,7 +89,7 @@ export default function SelectRolePage() {
               <Card
                 key={role.id}
                 className={`cursor-pointer transition-all hover:shadow-lg ${role.hoverColor}`}
-                onClick={() => handleRoleSelection(role.id as any)}
+                onClick={() => !isLoading && handleRoleSelection(role.id as any)}
               >
                 <CardHeader>
                   <div className={`w-16 h-16 rounded-full ${role.color} flex items-center justify-center mb-4 mx-auto`}>
@@ -81,8 +99,11 @@ export default function SelectRolePage() {
                   <CardDescription className="text-center">{role.description}</CardDescription>
                 </CardHeader>
                 <CardContent>
-                  <Button className="w-full bg-pink-600 hover:bg-pink-700">
-                    Select {role.title}
+                  <Button 
+                    className="w-full bg-pink-600 hover:bg-pink-700"
+                    disabled={isLoading}
+                  >
+                    {isLoading ? 'Processing...' : `Select ${role.title}`}
                   </Button>
                 </CardContent>
               </Card>
