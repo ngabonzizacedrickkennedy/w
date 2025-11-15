@@ -48,6 +48,14 @@ public class User {
     @LastModifiedDate
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+    @Column(name = "two_factor_enabled")
+    private Boolean twoFactorEnabled = true;
+    
+    @Column(name = "two_factor_verified")
+    private Boolean twoFactorVerified = false;
+    
+    @Column(name = "authority_request_submitted")
+    private Boolean authorityRequestSubmitted = false;
 
     @EqualsAndHashCode.Exclude
     @OneToOne(mappedBy = "user", cascade = CascadeType.ALL, fetch = FetchType.LAZY)

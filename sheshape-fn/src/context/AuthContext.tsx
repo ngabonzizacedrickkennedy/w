@@ -10,6 +10,7 @@ import {
 import { useRouter } from "next/navigation";
 import { User, UserProfile } from "@/types/user";
 import { authService } from "@/services/authService";
+import { twoFactorService } from '@/services/twoFactorService';
 import {
   profileService,
   ProfileSetupRequest,
@@ -168,54 +169,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // ENHANCED: Login function with better error handling and sequencing
-  const login = async (email: string, password: string) => {
-    try {
-      setIsLoading(true);
+ const login = async (email: string, password: string) => {
+  try {
+    setIsLoading(true);
 
-      // Step 1: Login and get token
-      const response = await authService.login(email, password);
+    // Step 1: Authenticate credentials
+    const response = await authService.login(email, password);
 
-      // Step 2: Store the token immediately
-      localStorage.setItem("token", response.token);
-
-      // Step 3: Set authorization header for future requests
-      api.defaults.headers.common["Authorization"] = `Bearer ${response.token}`;
-
-      // Step 4: Fetch complete user data
-      const userData = await authService.getCurrentUser();
-
-      // Step 5: Create safe user object with defaults
-      const completeUserData: User = {
-        id: userData.id,
-        username: userData.username,
-        email: userData.email,
-        role: userData.role,
-        isActive: userData.isActive ?? true, 
-        profileCompleted: userData.profileCompleted || false,
-        createdAt: userData.createdAt,
-        updatedAt: userData.updatedAt,
-        profile: userData.profile || undefined, // SAFE: undefined instead of null
-      };
-
-      // Step 6: Set user state
-      setUser(completeUserData);
-
-      toast.success("Successfully logged in");
-
-      // Step 7: Determine redirect path and navigate
-      const redirectPath = getRedirectPath(completeUserData);
-      router.push(redirectPath);
-    } catch (error) {
-      console.error("Login failed:", error);
-      // Clear any potentially set tokens on login failure
-      localStorage.removeItem("token");
-      delete api.defaults.headers.common["Authorization"];
-      toast.error("Login failed. Please check your credentials.");
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    // Step 2: Send 2FA code
+    await twoFactorService.sendCode(email);
+    
+    toast.success("Verification code sent to your email");
+    
+    // Step 3: Redirect to 2FA verification
+    router.push(`/verify-2fa?email=${encodeURIComponent(email)}`);
+  } catch (error) {
+    console.error("Login failed:", error);
+    toast.error("Login failed. Please check your credentials.");
+    throw error;
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   // Register function
   const register = async (
