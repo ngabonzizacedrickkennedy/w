@@ -205,18 +205,25 @@ export default function ShopPage() {
   };
   
   const toggleWishlist = (productId: number) => {
-    setWishlist(prev => {
-      const isInWishlist = prev.includes(productId);
-      if (isInWishlist) {
-        toast.info('Removed from wishlist');
-        return prev.filter(id => id !== productId);
+  setWishlist((prev: number[]) => {
+    const isRemoving = prev.includes(productId);
+    
+    // Schedule toast for after state update
+    setTimeout(() => {
+      if (isRemoving) {
+        toast.error('Removed from wishlist');
       } else {
         toast.success('Added to wishlist');
-        return [...prev, productId];
       }
-    });
-  };
-  
+    }, 0);
+    
+    if (isRemoving) {
+      return prev.filter((id: number) => id !== productId);
+    } else {
+      return [...prev, productId];
+    }
+  });
+};
   // ADDED: Proper add to cart handler
   const handleAddToCart = async (product: Product) => {
     // Check if user is authenticated
