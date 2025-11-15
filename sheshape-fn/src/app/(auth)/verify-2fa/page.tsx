@@ -27,84 +27,88 @@ export default function Verify2FAPage() {
   }, [email, router]);
 
   const handleVerify = async (e: React.FormEvent) => {
-    e.preventDefault();
+  e.preventDefault();
+  
+  if (!email) return;
+
+  if (code.length !== 6) {
+    toast.error('Please enter a 6-digit code');
+    return;
+  }
+
+  setIsLoading(true);
+
+  try {
+    const result = await twoFactorService.verifyCode(email, code);
     
-    if (!email) return;
-
-    if (code.length !== 6) {
-      toast.error('Please enter a 6-digit code');
-      return;
-    }
-
-    setIsLoading(true);
-
-    try {
-      const result = await twoFactorService.verifyCode(email, code);
+    if (result.verified && result.user && result.token) {
+      // Store JWT token in localStorage
+      localStorage.setItem('token', result.token);
       
-      if (result.verified && result.user) {
-        toast.success('Verification successful!');
-        
-        const user = result.user;
-        
-        // SCENARIO 1: Brand new user (CLIENT role, no profile, no authority request)
-        if (user.role === 'CLIENT' && !user.profileCompleted && !user.authorityRequestSubmitted) {
-          router.push(`/select-role?email=${email}`);
-          return;
+      toast.success('Verification successful!');
+      
+      const user = result.user;
+      
+      // PRIORITY 1: Existing users with role + completed profile → Dashboard
+      if (user.role && user.profileCompleted) {
+        switch (user.role) {
+          case 'ADMIN':
+            router.push('/admin');
+            return;
+          case 'TRAINER':
+            router.push('/trainer/dashboard');
+            return;
+          case 'NUTRITIONIST':
+            router.push('/nutritionist/dashboard');
+            return;
+          case 'CLIENT':
+            router.push('/dashboard');
+            return;
+          default:
+            router.push('/dashboard');
+            return;
         }
+      }
 
-        // SCENARIO 2: User selected TRAINER/NUTRITIONIST but hasn't submitted authority request yet
-        if ((user.role === 'TRAINER' || user.role === 'NUTRITIONIST') && !user.authorityRequestSubmitted) {
-          router.push(`/request-authority?role=${user.role}`);
-          return;
-        }
-
-        // SCENARIO 3: User has pending authority request - notify and redirect to login
-        if ((user.role === 'TRAINER' || user.role === 'NUTRITIONIST') && user.authorityRequestSubmitted && !user.profileCompleted) {
+      // PRIORITY 2: Role assigned but profile NOT completed → Profile setup
+      if (user.role && !user.profileCompleted) {
+        // Check if pending authority approval
+        if ((user.role === 'TRAINER' || user.role === 'NUTRITIONIST') && user.authorityRequestSubmitted) {
           toast.info('Your authority request is pending admin approval. You will be notified once approved.');
+          localStorage.removeItem('token');
           router.push('/login');
           return;
         }
-
-        // SCENARIO 4: Role assigned and profile completed - redirect to dashboard
-        if (user.profileCompleted) {
-          switch (user.role) {
-            case 'ADMIN':
-              router.push('/admin');
-              break;
-            case 'TRAINER':
-              router.push('/trainer/dashboard');
-              break;
-            case 'NUTRITIONIST':
-              router.push('/nutritionist/dashboard');
-              break;
-            case 'CLIENT':
-              router.push('/dashboard');
-              break;
-            default:
-              router.push('/dashboard');
-          }
-          return;
-        }
-
-        // SCENARIO 5: Role assigned but profile not completed
-        if (!user.profileCompleted) {
-          router.push('/profile-setup');
-          return;
-        }
-
-        // Fallback
-        router.push('/dashboard');
-      } else {
-        toast.error('Invalid verification code');
+        
+        // Otherwise go to profile setup
+        router.push('/profile-setup');
+        return;
       }
-    } catch (error: any) {
-      console.error('Verification failed:', error);
-      toast.error(error.response?.data?.message || 'Verification failed');
-    } finally {
-      setIsLoading(false);
-    }
-  };
 
+      // PRIORITY 3: Brand new CLIENT (no role assigned yet, no profile) → Role selection
+      if (user.role === 'CLIENT' && !user.profileCompleted && !user.authorityRequestSubmitted) {
+        router.push(`/select-role?email=${email}`);
+        return;
+      }
+
+      // PRIORITY 4: Selected TRAINER/NUTRITIONIST but no authority request yet
+      if ((user.role === 'TRAINER' || user.role === 'NUTRITIONIST') && !user.authorityRequestSubmitted) {
+        router.push(`/request-authority?role=${user.role}`);
+        return;
+      }
+
+      // Fallback
+      router.push('/dashboard');
+    } else {
+      toast.error('Invalid verification code');
+    }
+  } catch (error: any) {
+    console.error('Verification failed:', error);
+    toast.error(error.response?.data?.message || 'Verification failed');
+  } finally {
+    setIsLoading(false);
+  }
+};
   const handleResendCode = async () => {
     if (!email) return;
 

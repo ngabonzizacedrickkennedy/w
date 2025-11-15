@@ -6,13 +6,18 @@ import com.sheshape.dto.response.ApiResponse;
 import com.sheshape.exception.ResourceNotFoundException;
 import com.sheshape.model.User;
 import com.sheshape.repository.UserRepository;
+import com.sheshape.security.JwtUtil;
 import com.sheshape.service.TwoFactorAuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
+
+import java.util.Collections;
 
 @RestController
 @RequestMapping("/api/auth/2fa")
@@ -22,6 +27,7 @@ public class TwoFactorAuthController {
 
     private final TwoFactorAuthService twoFactorAuthService;
     private final UserRepository userRepository;
+    private final JwtUtil jwtUtil;
     
     @PostMapping("/send")
     @Operation(summary = "Send 2FA verification code")
@@ -65,15 +71,24 @@ public class TwoFactorAuthController {
                     .build());
             }
             
-            // Fetch user data to return with verification response
+            // Fetch user data
             User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            
+            // Generate JWT token for the authenticated user
+            UserDetails userDetails = new org.springframework.security.core.userdetails.User(
+                user.getEmail(),
+                user.getPassword(),
+                Collections.singletonList(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()))
+            );
+            
+            String jwt = jwtUtil.generateToken(userDetails);
             
             UserDto userDto = new UserDto(user);
             
             TwoFactorDTO.VerifyCodeResponse response = new TwoFactorDTO.VerifyCodeResponse(
                 true,
-                null,
+                jwt,
                 userDto,
                 "Verification successful"
             );
