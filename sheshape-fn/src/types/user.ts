@@ -6,6 +6,7 @@ export interface User {
   role: 'CLIENT' | 'TRAINER' | 'NUTRITIONIST' | 'ADMIN';
   isActive: boolean;
   profileCompleted: boolean;
+  authorityRequestSubmitted?: boolean;
   createdAt: string;
   updatedAt: string;
   profile?: UserProfile | null;

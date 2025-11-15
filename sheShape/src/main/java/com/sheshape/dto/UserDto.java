@@ -33,6 +33,10 @@ public class UserDto {
     
     private Boolean isActive;
     
+    private Boolean profileCompleted;
+    
+    private Boolean authorityRequestSubmitted;
+    
     private LocalDateTime createdAt;
     
     private LocalDateTime updatedAt;
@@ -46,6 +50,8 @@ public class UserDto {
         this.email = user.getEmail();
         this.role = user.getRole().name();
         this.isActive = user.getIsActive();
+        this.profileCompleted = user.getProfileCompleted();
+        this.authorityRequestSubmitted = user.getAuthorityRequestSubmitted();
         this.createdAt = user.getCreatedAt();
         this.updatedAt = user.getUpdatedAt();
         

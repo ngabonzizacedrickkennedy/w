@@ -46,46 +46,59 @@ export default function Verify2FAPage() {
         
         const user = result.user;
         
-        // Check if user needs to select a role (new signup flow)
-        // New users will have CLIENT role and not have profile completed or authority request
-        if (user.role === 'CLIENT' && !user.profileCompleted) {
-          // Check if this is first login after signup - redirect to role selection
+        // SCENARIO 1: Brand new user (CLIENT role, no profile, no authority request)
+        if (user.role === 'CLIENT' && !user.profileCompleted && !user.authorityRequestSubmitted) {
           router.push(`/select-role?email=${email}`);
-        } else {
-          // User has already selected role, redirect to appropriate dashboard
+          return;
+        }
+
+        // SCENARIO 2: User selected TRAINER/NUTRITIONIST but hasn't submitted authority request yet
+        if ((user.role === 'TRAINER' || user.role === 'NUTRITIONIST') && !user.authorityRequestSubmitted) {
+          router.push(`/request-authority?role=${user.role}`);
+          return;
+        }
+
+        // SCENARIO 3: User has pending authority request - notify and redirect to login
+        if ((user.role === 'TRAINER' || user.role === 'NUTRITIONIST') && user.authorityRequestSubmitted && !user.profileCompleted) {
+          toast.info('Your authority request is pending admin approval. You will be notified once approved.');
+          router.push('/login');
+          return;
+        }
+
+        // SCENARIO 4: Role assigned and profile completed - redirect to dashboard
+        if (user.profileCompleted) {
           switch (user.role) {
             case 'ADMIN':
               router.push('/admin');
               break;
             case 'TRAINER':
-              if (user.profileCompleted) {
-                router.push('/trainer/dashboard');
-              } else {
-                router.push('/profile-setup');
-              }
+              router.push('/trainer/dashboard');
               break;
             case 'NUTRITIONIST':
-              if (user.profileCompleted) {
-                router.push('/nutritionist/dashboard');
-              } else {
-                router.push('/profile-setup');
-              }
+              router.push('/nutritionist/dashboard');
               break;
             case 'CLIENT':
-              if (user.profileCompleted) {
-                router.push('/dashboard');
-              } else {
-                router.push('/profile-setup');
-              }
+              router.push('/dashboard');
               break;
             default:
-              router.push('/login');
+              router.push('/dashboard');
           }
+          return;
         }
+
+        // SCENARIO 5: Role assigned but profile not completed
+        if (!user.profileCompleted) {
+          router.push('/profile-setup');
+          return;
+        }
+
+        // Fallback
+        router.push('/dashboard');
       } else {
-        toast.error(result.message || 'Invalid code');
+        toast.error('Invalid verification code');
       }
     } catch (error: any) {
+      console.error('Verification failed:', error);
       toast.error(error.response?.data?.message || 'Verification failed');
     } finally {
       setIsLoading(false);
@@ -99,10 +112,10 @@ export default function Verify2FAPage() {
 
     try {
       await twoFactorService.sendCode(email);
-      toast.success('Verification code resent to your email');
-      setCode('');
+      toast.success('New code sent to your email');
     } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to resend code');
+      console.error('Resend failed:', error);
+      toast.error('Failed to resend code');
     } finally {
       setIsResending(false);
     }
@@ -111,15 +124,13 @@ export default function Verify2FAPage() {
   return (
     <div className="min-h-screen flex items-center justify-center bg-neutral-50 px-4">
       <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1">
-          <div className="flex items-center justify-center mb-4">
-            <div className="w-12 h-12 rounded-full bg-pink-100 flex items-center justify-center">
-              <Shield className="h-6 w-6 text-pink-600" />
-            </div>
+        <CardHeader className="text-center space-y-2">
+          <div className="mx-auto w-12 h-12 bg-pink-100 rounded-full flex items-center justify-center">
+            <Shield className="h-6 w-6 text-pink-600" />
           </div>
-          <CardTitle className="text-2xl text-center">Two-Factor Authentication</CardTitle>
-          <CardDescription className="text-center">
-            Enter the 6-digit code sent to {email}
+          <CardTitle className="text-2xl">Verify Your Email</CardTitle>
+          <CardDescription>
+            We've sent a 6-digit code to <strong>{email}</strong>
           </CardDescription>
         </CardHeader>
         <CardContent>
@@ -129,12 +140,12 @@ export default function Verify2FAPage() {
               <Input
                 id="code"
                 type="text"
-                placeholder="000000"
+                placeholder="Enter 6-digit code"
                 value={code}
                 onChange={(e) => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))}
                 maxLength={6}
                 className="text-center text-2xl tracking-widest"
-                required
+                disabled={isLoading}
               />
             </div>
 
