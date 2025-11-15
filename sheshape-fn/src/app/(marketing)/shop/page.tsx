@@ -5,6 +5,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { toast } from 'react-toastify';
 import { formatPrice } from '@/lib/utils';
 
+// ADDED: Import auth and cart contexts
+import { useAuth } from '@/context/AuthContext';
+import { useEnhancedCart } from '@/context/EnhancedCartContext';
+
 // Services
 import { productService } from '@/services/productService';
 
@@ -52,6 +56,10 @@ export default function ShopPage() {
   const router = useRouter();
   const searchParams = useSearchParams();
   
+  // ADDED: Auth and cart hooks
+  const { isAuthenticated } = useAuth();
+  const { addItem, toggleCart } = useEnhancedCart();
+  
   // State
   const [products, setProducts] = useState<Product[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -60,6 +68,12 @@ export default function ShopPage() {
   const [categories, setCategories] = useState<string[]>([]);
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [wishlist, setWishlist] = useState<number[]>([]);
+  
+  // ADDED: Track which product is being added to cart
+  const [addingToCart, setAddingToCart] = useState<number | null>(null);
+  
+  // ADDED: Search input state with debounce
+  const [searchInput, setSearchInput] = useState(searchParams.get('search') || '');
   
   // Helper function to validate sort parameter
   const getValidSortValue = (sortParam: string | null): 'price_asc' | 'price_desc' | 'newest' | 'popular' => {
@@ -126,6 +140,17 @@ export default function ShopPage() {
     router.replace(newUrl);
   }, [filters, router]);
   
+  // ENHANCED: Debounced search effect
+  useEffect(() => {
+    const timeoutId = setTimeout(() => {
+      if (searchInput !== filters.search) {
+        setFilters(prev => ({ ...prev, search: searchInput, page: 1 }));
+      }
+    }, 500); // 500ms debounce
+
+    return () => clearTimeout(timeoutId);
+  }, [searchInput, filters.search]);
+  
   // Effects
   useEffect(() => {
     fetchProducts();
@@ -138,7 +163,7 @@ export default function ShopPage() {
   
   // Handlers
   const handleSearchChange = (value: string) => {
-    setFilters(prev => ({ ...prev, search: value, page: 1 }));
+    setSearchInput(value);
   };
   
   const handleCategoryChange = (value: string) => {
@@ -176,14 +201,51 @@ export default function ShopPage() {
   
   const handlePageChange = (page: number) => {
     setFilters(prev => ({ ...prev, page }));
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
   
   const toggleWishlist = (productId: number) => {
-    setWishlist(prev => 
-      prev.includes(productId) 
-        ? prev.filter(id => id !== productId)
-        : [...prev, productId]
-    );
+    setWishlist(prev => {
+      const isInWishlist = prev.includes(productId);
+      if (isInWishlist) {
+        toast.info('Removed from wishlist');
+        return prev.filter(id => id !== productId);
+      } else {
+        toast.success('Added to wishlist');
+        return [...prev, productId];
+      }
+    });
+  };
+  
+  // ADDED: Proper add to cart handler
+  const handleAddToCart = async (product: Product) => {
+    // Check if user is authenticated
+    if (!isAuthenticated) {
+      toast.error('Please log in to add items to cart');
+      router.push(`/login?returnTo=${encodeURIComponent(window.location.pathname)}`);
+      return;
+    }
+
+    // Check if product is available
+    if (product.inventoryCount === 0) {
+      toast.error('This product is out of stock');
+      return;
+    }
+
+    setAddingToCart(product.id);
+
+    try {
+      // Add to cart using the cart context
+      await addItem(product.id, 1);
+
+      // Open cart drawer to show the added item
+      toggleCart();
+    } catch (error) {
+      toast.error('Failed to add item to cart. Please try again.');
+      console.error(error);
+    } finally {
+      setAddingToCart(null);
+    }
   };
   
   const getMainImageUrl = (product: Product) => {
@@ -281,14 +343,20 @@ export default function ShopPage() {
           
           <Button 
             className="w-full" 
-            disabled={product.inventoryCount === 0}
-            onClick={() => {
-              // Add to cart logic here
-              toast.success('Added to cart!');
-            }}
+            disabled={product.inventoryCount === 0 || addingToCart === product.id}
+            onClick={() => handleAddToCart(product)}
           >
-            <ShoppingCart className="h-4 w-4 mr-2" />
-            {product.inventoryCount === 0 ? 'Out of Stock' : 'Add to Cart'}
+            {addingToCart === product.id ? (
+              <>
+                <div className="h-4 w-4 rounded-full border-2 border-t-transparent border-current animate-spin mr-2"></div>
+                Adding...
+              </>
+            ) : (
+              <>
+                <ShoppingCart className="h-4 w-4 mr-2" />
+                {product.inventoryCount === 0 ? 'Out of Stock' : 'Add to Cart'}
+              </>
+            )}
           </Button>
         </div>
       </CardContent>
@@ -362,14 +430,20 @@ export default function ShopPage() {
                 
                 <Button 
                   size="sm"
-                  disabled={product.inventoryCount === 0}
-                  onClick={() => {
-                    // Add to cart logic here
-                    toast.success('Added to cart!');
-                  }}
+                  disabled={product.inventoryCount === 0 || addingToCart === product.id}
+                  onClick={() => handleAddToCart(product)}
                 >
-                  <ShoppingCart className="h-4 w-4 mr-2" />
-                  {product.inventoryCount === 0 ? 'Out of Stock' : 'Add to Cart'}
+                  {addingToCart === product.id ? (
+                    <>
+                      <div className="h-4 w-4 rounded-full border-2 border-t-transparent border-current animate-spin mr-2"></div>
+                      Adding...
+                    </>
+                  ) : (
+                    <>
+                      <ShoppingCart className="h-4 w-4 mr-2" />
+                      {product.inventoryCount === 0 ? 'Out of Stock' : 'Add to Cart'}
+                    </>
+                  )}
                 </Button>
               </div>
             </div>
@@ -390,13 +464,13 @@ export default function ShopPage() {
       {/* Filters and Search */}
       <div className="mb-8 space-y-4">
         <div className="flex flex-col lg:flex-row gap-4">
-          {/* Search */}
+          {/* Search - ENHANCED with debounce */}
           <div className="flex-1">
             <div className="relative">
               <Search className="absolute left-3 top-3 h-4 w-4 text-gray-400" />
               <Input
                 placeholder="Search products..."
-                value={filters.search || ''}
+                value={searchInput}
                 onChange={(e) => handleSearchChange(e.target.value)}
                 className="pl-10"
               />
@@ -510,7 +584,19 @@ export default function ShopPage() {
         <div className="text-center py-12">
           <Package className="h-16 w-16 mx-auto text-gray-400 mb-4" />
           <h3 className="text-lg font-semibold text-gray-900 mb-2">No products found</h3>
-          <p className="text-gray-500">Try adjusting your search or filter criteria</p>
+          <p className="text-gray-500 mb-4">Try adjusting your search or filter criteria</p>
+          <Button onClick={() => {
+            setSearchInput('');
+            setFilters({
+              page: 1,
+              limit: 12,
+              search: '',
+              category: '',
+              sort: 'newest'
+            });
+          }}>
+            Clear all filters
+          </Button>
         </div>
       ) : (
         <div className={viewMode === 'grid' 
@@ -535,17 +621,30 @@ export default function ShopPage() {
                 />
               </PaginationItem>
               
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map(page => (
-                <PaginationItem key={page}>
-                  <PaginationLink
-                    onClick={() => handlePageChange(page)}
-                    isActive={page === filters.page}
-                    className="cursor-pointer"
-                  >
-                    {page}
-                  </PaginationLink>
-                </PaginationItem>
-              ))}
+              {Array.from({ length: Math.min(totalPages, 7) }, (_, i) => {
+                let page;
+                if (totalPages <= 7) {
+                  page = i + 1;
+                } else if (filters.page! <= 4) {
+                  page = i + 1;
+                } else if (filters.page! >= totalPages - 3) {
+                  page = totalPages - 6 + i;
+                } else {
+                  page = filters.page! - 3 + i;
+                }
+                
+                return (
+                  <PaginationItem key={page}>
+                    <PaginationLink
+                      onClick={() => handlePageChange(page)}
+                      isActive={page === filters.page}
+                      className="cursor-pointer"
+                    >
+                      {page}
+                    </PaginationLink>
+                  </PaginationItem>
+                );
+              })}
               
               <PaginationItem>
                 <PaginationNext 

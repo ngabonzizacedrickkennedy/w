@@ -66,57 +66,79 @@ export interface ProductFormData {
 
 export const productService = {
   // Get products with filters (compatible with Spring Boot backend)
-  async getProducts(filters: ProductFilters = {}): Promise<{ products: Product[], totalPages: number, totalCount: number }> {
-    const params: any = {};
-    
-    // Map frontend filters to backend parameters
-    if (filters.page) params.page = filters.page - 1; // Convert to 0-based indexing
-    if (filters.limit) params.size = filters.limit;
-    if (filters.search) params.search = filters.search;
-    if (filters.category) params.category = filters.category;
-    if (filters.inStock !== undefined) params.inStock = filters.inStock;
-    
-    // Handle sorting
-    if (filters.sort) {
-      switch (filters.sort) {
-        case 'price_asc':
-          params.sortBy = 'price';
-          params.direction = 'asc';
-          break;
-        case 'price_desc':
-          params.sortBy = 'price';
-          params.direction = 'desc';
-          break;
-        case 'newest':
-          params.sortBy = 'createdAt';
-          params.direction = 'desc';
-          break;
-        case 'popular':
-          params.sortBy = 'name'; // Fallback to name sorting
-          params.direction = 'asc';
-          break;
-        default:
-          params.sortBy = 'createdAt';
-          params.direction = 'desc';
-      }
-    } else {
-      // Default sorting
-      params.sortBy = 'createdAt';
-      params.direction = 'desc';
-    }
+ // Get products with filters (compatible with Spring Boot backend)
+async getProducts(filters: ProductFilters = {}): Promise<{ products: Product[], totalPages: number, totalCount: number }> {
+  const params: any = {};
+  
+  // FIXED: Use keyword parameter for search instead of search
+  if (filters.search && filters.search.trim()) {
+    // Use the search endpoint when there's a search query
+    params.keyword = filters.search;
+    params.page = filters.page ? filters.page - 1 : 0;
+    params.size = filters.limit || 12;
+    params.sortBy = 'name';
+    params.direction = 'asc';
     
     try {
-      const response = await api.get('/api/products', { params });
+      const response = await api.get('/api/products/search', { params });
       return {
         products: response.data.content || response.data,
         totalPages: response.data.totalPages || 1,
         totalCount: response.data.totalElements || response.data.length || 0
       };
     } catch (error) {
-      console.error('Failed to fetch products:', error);
+      console.error('Failed to search products:', error);
       throw error;
     }
-  },
+  }
+  
+  // Map frontend filters to backend parameters for regular queries
+  if (filters.page) params.page = filters.page - 1; // Convert to 0-based indexing
+  if (filters.limit) params.size = filters.limit;
+  if (filters.category) params.category = filters.category;
+  if (filters.inStock !== undefined) params.inStock = filters.inStock;
+  
+  // Handle sorting
+  if (filters.sort) {
+    switch (filters.sort) {
+      case 'price_asc':
+        params.sortBy = 'price';
+        params.direction = 'asc';
+        break;
+      case 'price_desc':
+        params.sortBy = 'price';
+        params.direction = 'desc';
+        break;
+      case 'newest':
+        params.sortBy = 'createdAt';
+        params.direction = 'desc';
+        break;
+      case 'popular':
+        params.sortBy = 'name'; // Fallback to name sorting
+        params.direction = 'asc';
+        break;
+      default:
+        params.sortBy = 'createdAt';
+        params.direction = 'desc';
+    }
+  } else {
+    // Default sorting
+    params.sortBy = 'createdAt';
+    params.direction = 'desc';
+  }
+  
+  try {
+    const response = await api.get('/api/products', { params });
+    return {
+      products: response.data.content || response.data,
+      totalPages: response.data.totalPages || 1,
+      totalCount: response.data.totalElements || response.data.length || 0
+    };
+  } catch (error) {
+    console.error('Failed to fetch products:', error);
+    throw error;
+  }
+},
 
   // Simplified method for backward compatibility
   async getProductsSimple(page = 0, size = 10, sortBy = 'name', direction = 'asc', category?: string): Promise<ProductsResponse> {
