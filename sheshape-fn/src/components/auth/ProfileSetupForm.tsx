@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { toast } from "react-toastify";
 import * as z from "zod";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -138,7 +139,7 @@ export function ProfileSetupForm() {
   const [setupProgress, setSetupProgress] = useState(0);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const { user, setupProfile } = useAuth();
+  const { user, setupProfile, uploadProfileImage } = useAuth();
   const router = useRouter();
 
   const {
@@ -230,20 +231,43 @@ export function ProfileSetupForm() {
     updateProgress();
   }, [watchedValues, updateProgress]);
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (e) => {
-        if (e.target?.result) {
-          setProfileImage(e.target.result as string);
-          updateProgress();
-        }
-      };
-      reader.readAsDataURL(file);
-    }
-  };
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
 
+  // Validate file type
+  if (!file.type.startsWith('image/')) {
+    setError('Please select a valid image file');
+    return;
+  }
+
+  // Validate file size (5MB limit)
+  if (file.size > 5 * 1024 * 1024) {
+    setError('Image file size must not exceed 5MB');
+    return;
+  }
+
+  try {
+    setIsLoading(true);
+    
+    // Upload the file to S3 and get the URL
+    const imageUrl = await uploadProfileImage(file);
+    
+    console.log('Uploaded image URL:', imageUrl); // Debug log
+    
+    // Set the uploaded image URL for preview
+    setProfileImage(imageUrl);
+    updateProgress();
+    
+    setSuccessMessage('Profile picture uploaded successfully!');
+    setTimeout(() => setSuccessMessage(null), 3000);
+  } catch (error) {
+    console.error('Profile picture upload error:', error);
+    setError('Failed to upload profile picture. Please try again.');
+  } finally {
+    setIsLoading(false);
+  }
+};
   const triggerFileInput = () => {
     fileInputRef.current?.click();
   };
@@ -424,14 +448,18 @@ export function ProfileSetupForm() {
             <TabsContent value="personal" className="space-y-6">
               <div className="flex flex-col items-center justify-center mb-6">
                 <div className="relative h-24 w-24 mb-4">
-                  {profileImage ? (
-                    <Image
-                      src={profileImage}
-                      alt="Profile preview"
-                      fill
-                      className="rounded-full object-cover border-4 border-primary/20"
-                    />
-                  ) : (
+  {profileImage ? (
+    <div className="h-24 w-24 rounded-full overflow-hidden bg-neutral-100 border-4 border-primary/20">
+      <Image
+        src={profileImage}
+        alt="Profile preview"
+        width={96}
+        height={96}
+        className="rounded-full object-cover w-full h-full"
+        unoptimized
+      />
+    </div>
+  ) : (
                     <div className="h-24 w-24 rounded-full bg-neutral-100 flex items-center justify-center border-4 border-primary/20">
                       <User className="h-12 w-12 text-neutral-400" />
                     </div>
