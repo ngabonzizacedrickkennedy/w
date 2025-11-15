@@ -231,7 +231,7 @@ export function ProfileSetupForm() {
     updateProgress();
   }, [watchedValues, updateProgress]);
 
-  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+ const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
   const file = e.target.files?.[0];
   if (!file) return;
 
@@ -247,15 +247,23 @@ export function ProfileSetupForm() {
     return;
   }
 
+  // Display preview immediately using FileReader
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    setProfileImage(e.target?.result as string);
+  };
+  reader.readAsDataURL(file);
+
+  // Upload the image
   try {
     setIsLoading(true);
     
     // Upload the file to S3 and get the URL
     const imageUrl = await uploadProfileImage(file);
     
-    console.log('Uploaded image URL:', imageUrl); // Debug log
+    console.log('Uploaded image URL:', imageUrl);
     
-    // Set the uploaded image URL for preview
+    // Replace preview with S3 URL
     setProfileImage(imageUrl);
     updateProgress();
     
@@ -264,6 +272,7 @@ export function ProfileSetupForm() {
   } catch (error) {
     console.error('Profile picture upload error:', error);
     setError('Failed to upload profile picture. Please try again.');
+    setProfileImage(null);
   } finally {
     setIsLoading(false);
   }
@@ -444,46 +453,9 @@ export function ProfileSetupForm() {
               </TabsTrigger>
             </TabsList>
 
-            {/* Personal Information Tab */}
-            <TabsContent value="personal" className="space-y-6">
-              <div className="flex flex-col items-center justify-center mb-6">
-                <div className="relative h-24 w-24 mb-4">
-  {profileImage ? (
-    <div className="h-24 w-24 rounded-full overflow-hidden bg-neutral-100 border-4 border-primary/20">
-      <Image
-        src={profileImage}
-        alt="Profile preview"
-        width={96}
-        height={96}
-        className="rounded-full object-cover w-full h-full"
-        unoptimized
-      />
-    </div>
-  ) : (
-                    <div className="h-24 w-24 rounded-full bg-neutral-100 flex items-center justify-center border-4 border-primary/20">
-                      <User className="h-12 w-12 text-neutral-400" />
-                    </div>
-                  )}
-                </div>
-                <input
-                  type="file"
-                  accept="image/*"
-                  ref={fileInputRef}
-                  onChange={handleImageUpload}
-                  className="hidden"
-                />
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={triggerFileInput}
-                >
-                  <Upload className="h-4 w-4 mr-2" />
-                  Upload Photo
-                </Button>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+           {/* Personal Information Tab */}
+<TabsContent value="personal" className="space-y-6">
+  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
                   <Label htmlFor="firstName">
                     First Name <span className="text-red-500">*</span>
