@@ -22,31 +22,31 @@ export default function SelectRolePage() {
   }, [email, router]);
 
   const handleRoleSelection = async (role: 'CLIENT' | 'TRAINER' | 'NUTRITIONIST') => {
-    if (!email) return;
+  if (!email) return;
 
-    setIsLoading(true);
+  setIsLoading(true);
 
-    try {
-      if (role === 'CLIENT') {
-        // For TRAINEE: select role, get JWT, redirect to profile setup
-        const response = await authService.selectRole(email, role);
-        localStorage.setItem('token', response.token);
-        toast.success('Welcome! Please complete your profile.');
-        router.push('/profile-setup');
-      } else {
-        // For TRAINER/NUTRITIONIST: select role, get JWT, redirect to authority request
-        const response = await authService.selectRole(email, role);
-        localStorage.setItem('token', response.token);
-        toast.success('Please submit your authority request.');
-        router.push(`/request-authority?role=${role}`);
-      }
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Failed to select role');
-    } finally {
-      setIsLoading(false);
+  try {
+    if (role === 'CLIENT') {
+      // CLIENT: Assign role, redirect to profile setup
+      const response = await authService.selectRole(email, role);
+      localStorage.setItem('token', response.token);
+      toast.success('Welcome! Please complete your profile.');
+      router.push('/profile-setup');
+    } else {
+      // TRAINER/NUTRITIONIST: Redirect to authority request page
+      const response = await authService.selectRole(email, role);
+      localStorage.setItem('token', response.token);
+      toast.success('Please submit your authority request.');
+      router.push(`/request-authority?role=${role}`);
     }
-  };
-
+  } catch (error: any) {
+    console.error('Role selection failed:', error);
+    toast.error(error.response?.data?.message || 'Failed to select role');
+  } finally {
+    setIsLoading(false);
+  }
+};
   const roles = [
     {
       id: 'CLIENT',

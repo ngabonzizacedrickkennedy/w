@@ -56,53 +56,32 @@ public class AuthServiceImpl implements AuthService {
     @Override
     @Transactional
     public UserDto register(RegistrationRequest registrationRequest) {
-        // Check if username is already taken
         if (userRepository.existsByUsername(registrationRequest.getUsername())) {
             throw new BadRequestException("Username is already taken");
         }
 
-        // Check if email is already in use
         if (userRepository.existsByEmail(registrationRequest.getEmail())) {
             throw new BadRequestException("Email is already in use");
         }
 
-        // Create new user
+        // CRITICAL FIX: DO NOT assign role on registration
         User user = new User();
         user.setUsername(registrationRequest.getUsername());
         user.setEmail(registrationRequest.getEmail());
         user.setPassword(passwordEncoder.encode(registrationRequest.getPassword()));
         user.setIsActive(true);
+        user.setRole(null); // NO ROLE on registration
+        user.setTwoFactorEnabled(true);
+        user.setTwoFactorVerified(false);
+        user.setAuthorityRequestSubmitted(false);
+        user.setProfileCompleted(false);
 
-        // Set role based on request or default to CLIENT
-        User.Role role;
-        if (registrationRequest.getRole() != null) {
-            try {
-                role = User.Role.valueOf(registrationRequest.getRole().toUpperCase());
-            } catch (IllegalArgumentException e) {
-                role = User.Role.CLIENT; // Default to CLIENT if invalid role
-            }
-        } else {
-            role = User.Role.CLIENT; // Default role
-        }
-        user.setRole(role);
+        // No authorities yet
+        user.setAuthorities(new HashSet<>());
 
-        // Set user authorities
-        Set<Authority> authorities = new HashSet<>();
-        String roleName = "ROLE_" + role.name();
-        
-        Authority roleAuthority = authorityRepository.findByName(roleName)
-                .orElseGet(() -> {
-                    Authority newAuthority = new Authority(roleName);
-                    return authorityRepository.save(newAuthority);
-                });
-        
-        authorities.add(roleAuthority);
-        user.setAuthorities(authorities);
-
-        // Save user
         User savedUser = userRepository.save(user);
 
-        // Create default profile
+        // Create empty profile
         Profile profile = new Profile();
         profile.setUser(savedUser);
         profileRepository.save(profile);
@@ -122,52 +101,42 @@ public class AuthServiceImpl implements AuthService {
         SecurityContextHolder.getContext().setAuthentication(authentication);
         
         UserDetails userDetails = (UserDetails) authentication.getPrincipal();
-        
-        String jwt = jwtUtil.generateToken(userDetails);
-        
         User user = userRepository.findByEmail(userDetails.getUsername())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with email: " + userDetails.getUsername()));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
-        String authorities = userDetails.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.joining(","));
-        
+        // CRITICAL FIX: Only send basic response, NO JWT yet
+        // Frontend will handle 2FA flow or direct redirect
         AuthResponse authResponse = new AuthResponse();
-        authResponse.setToken(jwt);
         authResponse.setUsername(user.getUsername());
         authResponse.setEmail(user.getEmail());
-        authResponse.setRole(user.getRole().name());
-        authResponse.setAuthorities(authorities);
+        authResponse.setRole(user.getRole() != null ? user.getRole().name() : null);
         
+        // Don't send JWT token here - will be sent after 2FA or role selection
         return authResponse;
     }
 
     @Override
     public void logout(String token) {
-        // In a real implementation, you might want to blacklist the token
-        // or remove it from a token store
-        // This is a simple implementation
+        // Token blacklisting logic if needed
     }
 
     @Override
     @Transactional
     public UserDto updatePassword(Long userId, String currentPassword, String newPassword) {
         User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
-        // Check if current password matches
         if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
             throw new BadRequestException("Current password is incorrect");
         }
         
-        // Update to new password
         user.setPassword(passwordEncoder.encode(newPassword));
-        
         User updatedUser = userRepository.save(user);
         
         return new UserDto(updatedUser);
     }
-   @Override
+
+    @Override
     @Transactional
     public AuthResponse selectRoleAndLogin(String email, String role) {
         User user = userRepository.findByEmail(email)
@@ -184,6 +153,7 @@ public class AuthServiceImpl implements AuthService {
             throw new BadRequestException("Invalid role: " + role);
         }
 
+        // CLIENT role: assign immediately and redirect to profile setup
         if (selectedRole == User.Role.CLIENT) {
             user.setRole(User.Role.CLIENT);
             user.setProfileCompleted(false);
@@ -202,52 +172,43 @@ public class AuthServiceImpl implements AuthService {
             UserDetails userDetails = org.springframework.security.core.userdetails.User
                     .withUsername(user.getEmail())
                     .password(user.getPassword())
-                    .authorities(user.getAuthorities().stream()
-                            .map(auth -> new org.springframework.security.core.authority.SimpleGrantedAuthority(auth.getName()))
-                            .toList())
+                    .authorities("ROLE_CLIENT")
                     .build();
             
             String jwt = jwtUtil.generateToken(userDetails);
             
-            String authoritiesString = userDetails.getAuthorities().stream()
-                    .map(GrantedAuthority::getAuthority)
-                    .collect(Collectors.joining(","));
+            AuthResponse response = new AuthResponse();
+            response.setToken(jwt);
+            response.setUsername(user.getUsername());
+            response.setEmail(user.getEmail());
+            response.setRole("CLIENT");
+            response.setAuthorities("ROLE_CLIENT");
             
-            AuthResponse authResponse = new AuthResponse();
-            authResponse.setToken(jwt);
-            authResponse.setUsername(user.getUsername());
-            authResponse.setEmail(user.getEmail());
-            authResponse.setRole(user.getRole().name());
-            authResponse.setAuthorities(authoritiesString);
+            return response;
+        } 
+        // TRAINER/NUTRITIONIST: DON'T assign role yet, just mark for authority request
+        else {
+            user.setRole(null); // Still no role until admin approval
+            user.setAuthorityRequestSubmitted(false); // Will be set to true when they submit request
+            userRepository.save(user);
             
-            return authResponse;
+            // Generate temporary JWT for authority request submission
+            UserDetails userDetails = org.springframework.security.core.userdetails.User
+                    .withUsername(user.getEmail())
+                    .password(user.getPassword())
+                    .authorities("ROLE_USER") // Temporary authority
+                    .build();
+            
+            String jwt = jwtUtil.generateToken(userDetails);
+            
+            AuthResponse response = new AuthResponse();
+            response.setToken(jwt);
+            response.setUsername(user.getUsername());
+            response.setEmail(user.getEmail());
+            response.setRole(null); // No role yet
+            response.setAuthorities("ROLE_USER");
+            
+            return response;
         }
-
-        user.setAuthorityRequestSubmitted(false);
-        userRepository.save(user);
-        
-        UserDetails userDetails = org.springframework.security.core.userdetails.User
-                .withUsername(user.getEmail())
-                .password(user.getPassword())
-                .authorities(user.getAuthorities().stream()
-                        .map(auth -> new org.springframework.security.core.authority.SimpleGrantedAuthority(auth.getName()))
-                        .toList())
-                .build();
-        
-        String jwt = jwtUtil.generateToken(userDetails);
-        
-        String authoritiesString = userDetails.getAuthorities().stream()
-                .map(GrantedAuthority::getAuthority)
-                .collect(Collectors.joining(","));
-        
-        AuthResponse authResponse = new AuthResponse();
-        authResponse.setToken(jwt);
-        authResponse.setUsername(user.getUsername());
-        authResponse.setEmail(user.getEmail());
-        authResponse.setRole(user.getRole().name());
-        authResponse.setAuthorities(authoritiesString);
-        
-        return authResponse;
     }
-
 }

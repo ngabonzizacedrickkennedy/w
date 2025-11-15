@@ -175,14 +175,49 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // Step 1: Authenticate credentials
     const response = await authService.login(email, password);
+    
+    // Step 2: Fetch user data to check their status
+    const token = localStorage.getItem("token");
+    if (token) {
+      api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+    }
+    
+    const userResponse = await api.get('/api/auth/me');
+    const userData: User = userResponse.data;
 
-    // Step 2: Send 2FA code
+    // ADMIN: Skip 2FA, redirect immediately to admin dashboard
+    if (userData.role === 'ADMIN') {
+      // Store token and set user
+      api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+      setUser(userData);
+      toast.success('Welcome back, Admin!');
+      router.push('/admin');
+      return;
+    }
+
+    // User with assigned role AND completed profile: Skip 2FA, go to dashboard
+    if (userData.role && userData.profileCompleted) {
+      // Already have token, just set user and redirect
+      setUser(userData);
+      
+      const redirectPath = getRedirectPath(userData);
+      router.push(redirectPath);
+      return;
+    }
+
+    // User with role but NOT completed profile: Skip 2FA, go to profile setup
+    if (userData.role && !userData.profileCompleted) {
+      setUser(userData);
+      router.push('/profile-setup');
+      return;
+    }
+
+    // NO ROLE or pending authority: Need 2FA
+    // These users haven't completed the initial setup flow
     await twoFactorService.sendCode(email);
-    
     toast.success("Verification code sent to your email");
-    
-    // Step 3: Redirect to 2FA verification
     router.push(`/verify-2fa?email=${encodeURIComponent(email)}`);
+    
   } catch (error) {
     console.error("Login failed:", error);
     toast.error("Login failed. Please check your credentials.");

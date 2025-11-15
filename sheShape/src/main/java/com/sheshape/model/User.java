@@ -32,7 +32,7 @@ public class User {
     private String password;
     
     @Enumerated(EnumType.STRING)
-    @Column(nullable = false)
+    @Column(nullable = true)
     private Role role;
     
     @Column(name = "is_active", nullable = false)

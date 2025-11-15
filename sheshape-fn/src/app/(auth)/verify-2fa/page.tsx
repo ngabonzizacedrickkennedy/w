@@ -42,63 +42,47 @@ export default function Verify2FAPage() {
     const result = await twoFactorService.verifyCode(email, code);
     
     if (result.verified && result.user && result.token) {
-      // Store JWT token in localStorage
       localStorage.setItem('token', result.token);
-      
       toast.success('Verification successful!');
       
       const user = result.user;
       
-      // PRIORITY 1: Existing users with role + completed profile → Dashboard
-      if (user.role && user.profileCompleted) {
-        switch (user.role) {
-          case 'ADMIN':
-            router.push('/admin');
-            return;
-          case 'TRAINER':
-            router.push('/trainer/dashboard');
-            return;
-          case 'NUTRITIONIST':
-            router.push('/nutritionist/dashboard');
-            return;
-          case 'CLIENT':
-            router.push('/dashboard');
-            return;
-          default:
-            router.push('/dashboard');
-            return;
-        }
-      }
-
-      // PRIORITY 2: Role assigned but profile NOT completed → Profile setup
-      if (user.role && !user.profileCompleted) {
-        // Check if pending authority approval
-        if ((user.role === 'TRAINER' || user.role === 'NUTRITIONIST') && user.authorityRequestSubmitted) {
-          toast.info('Your authority request is pending admin approval. You will be notified once approved.');
-          localStorage.removeItem('token');
-          router.push('/login');
-          return;
-        }
-        
-        // Otherwise go to profile setup
-        router.push('/profile-setup');
-        return;
-      }
-
-      // PRIORITY 3: Brand new CLIENT (no role assigned yet, no profile) → Role selection
-      if (user.role === 'CLIENT' && !user.profileCompleted && !user.authorityRequestSubmitted) {
+      // User has NO role: go to role selection
+      if (!user.role) {
         router.push(`/select-role?email=${email}`);
         return;
       }
 
-      // PRIORITY 4: Selected TRAINER/NUTRITIONIST but no authority request yet
-      if ((user.role === 'TRAINER' || user.role === 'NUTRITIONIST') && !user.authorityRequestSubmitted) {
-        router.push(`/request-authority?role=${user.role}`);
+      // Has role but authority request pending: go to wait page
+      if ((user.role === 'TRAINER' || user.role === 'NUTRITIONIST') && user.authorityRequestSubmitted) {
+        toast.info('Your authority request is pending admin approval.');
+        router.push('/wait-response');
         return;
       }
 
-      // Fallback
-      router.push('/dashboard');
+      // Has role but profile not completed: go to profile setup
+      if (user.role && !user.profileCompleted) {
+        router.push('/profile-setup');
+        return;
+      }
+
+      // Has role and profile completed: go to dashboard
+      switch (user.role) {
+        case 'ADMIN':
+          router.push('/admin');
+          return;
+        case 'TRAINER':
+          router.push('/trainer/dashboard');
+          return;
+        case 'NUTRITIONIST':
+          router.push('/nutritionist/dashboard');
+          return;
+        case 'CLIENT':
+          router.push('/dashboard');
+          return;
+        default:
+          router.push('/dashboard');
+      }
     } else {
       toast.error('Invalid verification code');
     }

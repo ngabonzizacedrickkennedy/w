@@ -36,15 +36,11 @@ public class DatabaseInitializer implements CommandLineRunner {
     @Override
     @Transactional
     public void run(String... args) {
-        // Initialize authorities if they don't exist
         initializeAuthorities();
-        
-        // Initialize default users if they don't exist
         initializeDefaultUsers();
     }
 
     private void initializeAuthorities() {
-        // Create basic role authorities if they don't exist
         createAuthorityIfNotFound("ROLE_ADMIN");
         createAuthorityIfNotFound("ROLE_TRAINER");
         createAuthorityIfNotFound("ROLE_NUTRITIONIST");
@@ -52,18 +48,15 @@ public class DatabaseInitializer implements CommandLineRunner {
     }
 
     private void initializeDefaultUsers() {
-        // Create admin user if it doesn't exist
-        if (!userRepository.existsByEmail("admin@sheshape.com")) {
+        if (!userRepository.existsByUsername("admin")) {
             createAdminUser();
         }
         
-        // Create sample trainer if it doesn't exist
-        if (!userRepository.existsByEmail("trainer@sheshape.com")) {
+        if (!userRepository.existsByUsername("trainer")) {
             createTrainerUser();
         }
         
-        // Create sample nutritionist if it doesn't exist
-        if (!userRepository.existsByEmail("nutritionist@sheshape.com")) {
+        if (!userRepository.existsByUsername("nutritionist")) {
             createNutritionistUser();
         }
     }
@@ -90,7 +83,6 @@ public class DatabaseInitializer implements CommandLineRunner {
         
         User savedUser = userRepository.save(adminUser);
         
-        // Create profile for admin
         Profile profile = new Profile();
         profile.setUser(savedUser);
         profile.setFirstName("Admin");
@@ -112,12 +104,10 @@ public class DatabaseInitializer implements CommandLineRunner {
         
         User savedUser = userRepository.save(trainerUser);
         
-        // Create profile for trainer
         Profile profile = new Profile();
         profile.setUser(savedUser);
         profile.setFirstName("Sarah");
         profile.setLastName("Johnson");
-//        profile.setBio("Certified fitness trainer with 5+ years of experience in strength training and HIIT workouts.");
         profileRepository.save(profile);
     }
 
@@ -135,12 +125,10 @@ public class DatabaseInitializer implements CommandLineRunner {
         
         User savedUser = userRepository.save(nutritionistUser);
         
-        // Create profile for nutritionist
         Profile profile = new Profile();
         profile.setUser(savedUser);
         profile.setFirstName("Michael");
         profile.setLastName("Chen");
-//        profile.setBio("Registered dietitian specializing in weight management and sports nutrition plans.");
         profileRepository.save(profile);
     }
 }
