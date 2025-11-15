@@ -6,37 +6,36 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-@Data
-
 public class TwoFactorDTO {
-    
+
     @Data
-    @NoArgsConstructor
     @AllArgsConstructor
+    @NoArgsConstructor
     public static class SendCodeRequest {
         @NotBlank(message = "Email is required")
-        @Email(message = "Valid email is required")
+        @Email(message = "Email must be valid")
         private String email;
     }
-    
+
     @Data
-    @NoArgsConstructor
     @AllArgsConstructor
+    @NoArgsConstructor
     public static class VerifyCodeRequest {
         @NotBlank(message = "Email is required")
-        @Email(message = "Valid email is required")
+        @Email(message = "Email must be valid")
         private String email;
-        
+
         @NotBlank(message = "Code is required")
         private String code;
     }
-    
+
     @Data
-    @NoArgsConstructor
     @AllArgsConstructor
+    @NoArgsConstructor
     public static class VerifyCodeResponse {
-        private boolean verified;
+        private Boolean verified;
         private String token;
+        private UserDto user;
         private String message;
     }
 }

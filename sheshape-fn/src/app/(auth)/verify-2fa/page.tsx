@@ -41,9 +41,47 @@ export default function Verify2FAPage() {
     try {
       const result = await twoFactorService.verifyCode(email, code);
       
-      if (result.verified) {
+      if (result.verified && result.user) {
         toast.success('Verification successful!');
-        router.push(`/select-role?email=${email}`);
+        
+        const user = result.user;
+        
+        // Check if user needs to select a role (new signup flow)
+        // New users will have CLIENT role and not have profile completed or authority request
+        if (user.role === 'CLIENT' && !user.profileCompleted) {
+          // Check if this is first login after signup - redirect to role selection
+          router.push(`/select-role?email=${email}`);
+        } else {
+          // User has already selected role, redirect to appropriate dashboard
+          switch (user.role) {
+            case 'ADMIN':
+              router.push('/admin');
+              break;
+            case 'TRAINER':
+              if (user.profileCompleted) {
+                router.push('/trainer/dashboard');
+              } else {
+                router.push('/profile-setup');
+              }
+              break;
+            case 'NUTRITIONIST':
+              if (user.profileCompleted) {
+                router.push('/nutritionist/dashboard');
+              } else {
+                router.push('/profile-setup');
+              }
+              break;
+            case 'CLIENT':
+              if (user.profileCompleted) {
+                router.push('/dashboard');
+              } else {
+                router.push('/profile-setup');
+              }
+              break;
+            default:
+              router.push('/login');
+          }
+        }
       } else {
         toast.error(result.message || 'Invalid code');
       }

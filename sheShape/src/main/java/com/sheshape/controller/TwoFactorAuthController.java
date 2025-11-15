@@ -1,7 +1,11 @@
 package com.sheshape.controller;
 
 import com.sheshape.dto.TwoFactorDTO;
+import com.sheshape.dto.UserDto;
 import com.sheshape.dto.response.ApiResponse;
+import com.sheshape.exception.ResourceNotFoundException;
+import com.sheshape.model.User;
+import com.sheshape.repository.UserRepository;
 import com.sheshape.service.TwoFactorAuthService;
 import io.swagger.v3.oas.annotations.Operation;
 import jakarta.validation.Valid;
@@ -17,6 +21,7 @@ import org.springframework.web.bind.annotation.*;
 public class TwoFactorAuthController {
 
     private final TwoFactorAuthService twoFactorAuthService;
+    private final UserRepository userRepository;
     
     @PostMapping("/send")
     @Operation(summary = "Send 2FA verification code")
@@ -45,14 +50,36 @@ public class TwoFactorAuthController {
         try {
             boolean verified = twoFactorAuthService.verifyCode(request.getEmail(), request.getCode());
             
+            if (!verified) {
+                TwoFactorDTO.VerifyCodeResponse response = new TwoFactorDTO.VerifyCodeResponse(
+                    false,
+                    null,
+                    null,
+                    "Invalid or expired code"
+                );
+                
+                return ResponseEntity.ok(ApiResponse.<TwoFactorDTO.VerifyCodeResponse>builder()
+                    .success(false)
+                    .message(response.getMessage())
+                    .data(response)
+                    .build());
+            }
+            
+            // Fetch user data to return with verification response
+            User user = userRepository.findByEmail(request.getEmail())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+            
+            UserDto userDto = new UserDto(user);
+            
             TwoFactorDTO.VerifyCodeResponse response = new TwoFactorDTO.VerifyCodeResponse(
-                verified,
+                true,
                 null,
-                verified ? "Verification successful" : "Invalid or expired code"
+                userDto,
+                "Verification successful"
             );
             
             return ResponseEntity.ok(ApiResponse.<TwoFactorDTO.VerifyCodeResponse>builder()
-                .success(verified)
+                .success(true)
                 .message(response.getMessage())
                 .data(response)
                 .build());
