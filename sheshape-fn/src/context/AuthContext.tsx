@@ -239,25 +239,25 @@ const login = async (email: string, password: string) => {
   }
 };
   // Register function
-  const register = async (
-    username: string,
-    email: string,
-    password: string,
-    role = "CLIENT"
-  ) => {
-    try {
-      setIsLoading(true);
-      await authService.register({ username, email, password, role });
-      toast.success("Registration successful! Please log in.");
-      router.push("/login");
-    } catch (error) {
-      console.error("Registration failed:", error);
-      toast.error("Registration failed. Please try again.");
-      throw error;
-    } finally {
-      setIsLoading(false);
-    }
-  };
+  // Register function
+const register = async (
+  username: string,
+  email: string,
+  password: string
+) => {
+  try {
+    setIsLoading(true);
+    await authService.register({ username, email, password });
+    toast.success("Registration successful! Please log in.");
+    router.push("/login");
+  } catch (error) {
+    console.error("Registration failed:", error);
+    toast.error("Registration failed. Please try again.");
+    throw error;
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   // Logout function
   const logout = () => {
