@@ -54,7 +54,7 @@ export default function SelectRolePage() {
         
         // Add small delay to ensure token is set before redirect
         setTimeout(() => {
-          router.push('/authority-request');
+          router.push('/request-authority');
         }, 100);
       }
     } catch (error) {
