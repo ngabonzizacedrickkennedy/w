@@ -54,41 +54,40 @@ public class AuthServiceImpl implements AuthService {
     }
 
     @Override
-    @Transactional
-    public UserDto register(RegistrationRequest registrationRequest) {
-        if (userRepository.existsByUsername(registrationRequest.getUsername())) {
-            throw new BadRequestException("Username is already taken");
-        }
-
-        if (userRepository.existsByEmail(registrationRequest.getEmail())) {
-            throw new BadRequestException("Email is already in use");
-        }
-
-        // CRITICAL FIX: DO NOT assign role on registration
-        User user = new User();
-        user.setUsername(registrationRequest.getUsername());
-        user.setEmail(registrationRequest.getEmail());
-        user.setPassword(passwordEncoder.encode(registrationRequest.getPassword()));
-        user.setIsActive(true);
-        user.setRole(null); // NO ROLE on registration
-        user.setTwoFactorEnabled(true);
-        user.setTwoFactorVerified(false);
-        user.setAuthorityRequestSubmitted(false);
-        user.setProfileCompleted(false);
-
-        // No authorities yet
-        user.setAuthorities(new HashSet<>());
-
-        User savedUser = userRepository.save(user);
-
-        // Create empty profile
-        Profile profile = new Profile();
-        profile.setUser(savedUser);
-        profileRepository.save(profile);
-
-        return new UserDto(savedUser);
+@Transactional
+public UserDto register(RegistrationRequest registrationRequest) {
+    if (userRepository.existsByUsername(registrationRequest.getUsername())) {
+        throw new BadRequestException("Username is already taken");
     }
 
+    if (userRepository.existsByEmail(registrationRequest.getEmail())) {
+        throw new BadRequestException("Email is already in use");
+    }
+
+    // CRITICAL FIX: DO NOT assign role on registration
+    User user = new User();
+    user.setUsername(registrationRequest.getUsername());
+    user.setEmail(registrationRequest.getEmail());
+    user.setPassword(passwordEncoder.encode(registrationRequest.getPassword()));
+    user.setIsActive(true);
+    user.setRole(null); // NO ROLE on registration - FIXED LINE
+    user.setTwoFactorEnabled(true);
+    user.setTwoFactorVerified(false);
+    user.setAuthorityRequestSubmitted(false);
+    user.setProfileCompleted(false);
+
+    // No authorities yet
+    user.setAuthorities(new HashSet<>());
+
+    User savedUser = userRepository.save(user);
+
+    // Create empty profile
+    Profile profile = new Profile();
+    profile.setUser(savedUser);
+    profileRepository.save(profile);
+
+    return new UserDto(savedUser);
+}
     @Override
     public AuthResponse login(AuthRequest loginRequest) {
         Authentication authentication = authenticationManager.authenticate(
