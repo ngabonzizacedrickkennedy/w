@@ -169,26 +169,35 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   // ENHANCED: Login function with better error handling and sequencing
- const login = async (email: string, password: string) => {
+const login = async (email: string, password: string) => {
   try {
     setIsLoading(true);
-
-    // Step 1: Authenticate credentials
+    
+    // Step 1: Call the login endpoint
     const response = await authService.login(email, password);
-    
-    // Step 2: Fetch user data to check their status
-    const token = localStorage.getItem("token");
-    if (token) {
-      api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
-    }
-    
+    const { token, role: userRole } = response;
+
+    // Step 2: IMMEDIATELY set token in localStorage AND axios headers
+    localStorage.setItem("token", token);
+    api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+
+    // Step 3: NOW fetch user data (token is set, so request will be authenticated)
     const userResponse = await api.get('/api/auth/me');
     const userData: User = userResponse.data;
 
+    // Helper function to determine redirect path
+    const getRedirectPath = (user: User): string => {
+      if (user.role === "ADMIN") return "/admin";
+      if (user.role === "TRAINER") return "/trainer/dashboard";
+      if (user.role === "NUTRITIONIST") return "/nutritionist/dashboard";
+      if (user.role === "CLIENT") {
+        return user.profileCompleted ? "/dashboard" : "/profile-setup";
+      }
+      return "/dashboard";
+    };
+
     // ADMIN: Skip 2FA, redirect immediately to admin dashboard
-    if (userData.role === 'ADMIN') {
-      // Store token and set user
-      api.defaults.headers.common["Authorization"] = `Bearer ${token}`;
+    if (userData.role === "ADMIN") {
       setUser(userData);
       toast.success('Welcome back, Admin!');
       router.push('/admin');
@@ -197,10 +206,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
     // User with assigned role AND completed profile: Skip 2FA, go to dashboard
     if (userData.role && userData.profileCompleted) {
-      // Already have token, just set user and redirect
       setUser(userData);
-      
       const redirectPath = getRedirectPath(userData);
+      toast.success('Login successful!');
       router.push(redirectPath);
       return;
     }
@@ -208,25 +216,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // User with role but NOT completed profile: Skip 2FA, go to profile setup
     if (userData.role && !userData.profileCompleted) {
       setUser(userData);
+      toast.success('Please complete your profile setup');
       router.push('/profile-setup');
       return;
     }
 
     // NO ROLE or pending authority: Need 2FA
-    // These users haven't completed the initial setup flow
     await twoFactorService.sendCode(email);
     toast.success("Verification code sent to your email");
     router.push(`/verify-2fa?email=${encodeURIComponent(email)}`);
     
   } catch (error) {
     console.error("Login failed:", error);
+    // Clear any partial auth state
+    localStorage.removeItem("token");
+    delete api.defaults.headers.common["Authorization"];
+    setUser(null);
     toast.error("Login failed. Please check your credentials.");
     throw error;
   } finally {
     setIsLoading(false);
   }
 };
-
   // Register function
   const register = async (
     username: string,
