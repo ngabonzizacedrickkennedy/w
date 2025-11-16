@@ -42,18 +42,18 @@ export default function RequestAuthorityPage() {
     }
   }, [role, router]);
 
-  const handleFileUpload = async (file: File, field: string) => {
-    setUploading(field);
-    try {
-      const uploadedUrl = await profileService.uploadProfilePicture(file);
-      setFormData(prev => ({ ...prev, [field]: uploadedUrl }));
-      toast.success('File uploaded successfully');
-    } catch (error: any) {
-      toast.error(error.response?.data?.message || 'Upload failed');
-    } finally {
-      setUploading(null);
-    }
-  };
+ const handleFileUpload = async (file: File, field: string) => {
+  setUploading(field);
+  try {
+    const uploadedUrl = await profileService.uploadAuthorityFile(file);
+    setFormData(prev => ({ ...prev, [field]: uploadedUrl }));
+    toast.success('File uploaded successfully');
+  } catch (error: any) {
+    toast.error(error.response?.data?.message || 'Upload failed');
+  } finally {
+    setUploading(null);
+  }
+};
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

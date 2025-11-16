@@ -180,4 +180,41 @@ public class FileUploadController {
 
         return ResponseEntity.ok(response);
     }
+    @PostMapping("/authority-request-file")
+
+public ResponseEntity<Map<String, String>> uploadAuthorityRequestFile(@RequestParam("file") MultipartFile file) {
+    // Validate file
+    if (file.isEmpty()) {
+        throw new BadRequestException("File cannot be empty");
+    }
+
+    // Validate file type (images, videos, PDFs)
+    String contentType = file.getContentType();
+    if (contentType == null || 
+        !(contentType.startsWith("image/") || 
+          contentType.startsWith("video/") || 
+          contentType.equals("application/pdf"))) {
+        throw new BadRequestException("Only image, video, and PDF files are allowed");
+    }
+
+    // Validate file size (100MB max for videos, 10MB for images/PDFs)
+    long maxSize = contentType.startsWith("video/") ? 100 * 1024 * 1024 : 10 * 1024 * 1024;
+    if (file.getSize() > maxSize) {
+        throw new BadRequestException("File size exceeds maximum allowed size");
+    }
+
+    // Upload file to S3
+    String fileKey = fileStorageService.uploadFile(file, "authority-requests/");
+
+    // Get the file URL
+    String fileUrl = fileStorageService.getFileUrl(fileKey);
+
+    // Return response
+    Map<String, String> response = new HashMap<>();
+    response.put("fileUrl", fileUrl);
+    response.put("fileKey", fileKey);
+    response.put("message", "File uploaded successfully");
+
+    return ResponseEntity.ok(response);
+}
 }

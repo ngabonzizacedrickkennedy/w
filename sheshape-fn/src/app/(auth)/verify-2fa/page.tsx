@@ -10,6 +10,7 @@ import { toast } from 'react-toastify';
 import { twoFactorService } from '@/services/twoFactorService';
 import { Shield, ArrowLeft } from 'lucide-react';
 import Link from 'next/link';
+import { api } from '@/lib/api';
 
 export default function Verify2FAPage() {
   const [code, setCode] = useState('');
@@ -48,10 +49,26 @@ export default function Verify2FAPage() {
       const user = result.user;
       
       // User has NO role: go to role selection
-      if (!user.role) {
-        router.push(`/select-role?email=${email}`);
-        return;
-      }
+     // User has NO role: check if they have submitted authority request
+if (!user.role) {
+  // Check if user has submitted authority request (check backend for this)
+  try {
+    const requestResponse = await api.get('/api/authority-requests/my-request');
+    const authorityRequest = requestResponse.data.data;
+    
+    // If request exists, redirect to wait page
+    if (authorityRequest) {
+      toast.info('Your authority request is pending admin approval.');
+      router.push('/wait-response');
+      return;
+    }
+  } catch (error) {
+    // No request found, go to role selection
+  }
+  
+  router.push(`/select-role?email=${email}`);
+  return;
+}
 
       // Has role but authority request pending: go to wait page
       if ((user.role === 'TRAINER' || user.role === 'NUTRITIONIST') && user.authorityRequestSubmitted) {

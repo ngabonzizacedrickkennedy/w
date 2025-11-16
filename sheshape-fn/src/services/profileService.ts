@@ -166,7 +166,23 @@ export const profileService = {
     
     return response.data.data;
   },
-
+async uploadAuthorityFile(file: File): Promise<string> {
+  const formData = new FormData();
+  formData.append('file', file);
+  
+  const response = await api.post<{fileUrl: string, fileKey: string, message: string}>(
+    '/api/uploads/authority-request-file',
+    formData,
+    {
+      headers: {
+        'Content-Type': 'multipart/form-data',
+      },
+      timeout: 300000, // 5 minutes for video uploads
+    }
+  );
+  
+  return response.data.fileUrl;
+},
   // Get user profile
   async getUserProfile(): Promise<ProfileResponse> {
     const response = await api.get<ApiResponse<ProfileResponse>>('/api/profile');
