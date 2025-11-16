@@ -43,7 +43,7 @@ export default function SelectRolePage() {
           router.push('/profile-setup');
         }, 100);
       } else {
-        // TRAINER/NUTRITIONIST: Redirect to authority request page
+        // TRAINER/NUTRITIONIST: Redirect to authority request page WITH ROLE PARAMETER
         const response = await authService.selectRole(email, role);
         
         // CRITICAL: Set token in BOTH localStorage AND axios headers immediately
@@ -54,7 +54,7 @@ export default function SelectRolePage() {
         
         // Add small delay to ensure token is set before redirect
         setTimeout(() => {
-          router.push('/request-authority');
+          router.push(`/request-authority?role=${role}`);
         }, 100);
       }
     } catch (error) {
