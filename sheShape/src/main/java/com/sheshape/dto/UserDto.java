@@ -48,7 +48,7 @@ public class UserDto {
         this.id = user.getId();
         this.username = user.getUsername();
         this.email = user.getEmail();
-        this.role = user.getRole().name();
+        this.role = user.getRole() != null ? user.getRole().name() : null;
         this.isActive = user.getIsActive();
         this.profileCompleted = user.getProfileCompleted();
         this.authorityRequestSubmitted = user.getAuthorityRequestSubmitted();

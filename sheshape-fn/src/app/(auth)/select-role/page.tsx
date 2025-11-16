@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { Button } from '@/components/ui/button';
 import { toast } from 'react-toastify';
 import { authService } from '@/services/authService';
+import { api } from '@/lib/api';
 import { User, Dumbbell, Salad } from 'lucide-react';
 
 export default function SelectRolePage() {
@@ -22,95 +23,140 @@ export default function SelectRolePage() {
   }, [email, router]);
 
   const handleRoleSelection = async (role: 'CLIENT' | 'TRAINER' | 'NUTRITIONIST') => {
-  if (!email) return;
+    if (!email) return;
 
-  setIsLoading(true);
+    setIsLoading(true);
 
-  try {
-    if (role === 'CLIENT') {
-      // CLIENT: Assign role, redirect to profile setup
-      const response = await authService.selectRole(email, role);
-      localStorage.setItem('token', response.token);
-      toast.success('Welcome! Please complete your profile.');
-      router.push('/profile-setup');
-    } else {
-      // TRAINER/NUTRITIONIST: Redirect to authority request page
-      const response = await authService.selectRole(email, role);
-      localStorage.setItem('token', response.token);
-      toast.success('Please submit your authority request.');
-      router.push(`/request-authority?role=${role}`);
+    try {
+      if (role === 'CLIENT') {
+        // CLIENT: Assign role, redirect to profile setup
+        const response = await authService.selectRole(email, role);
+        
+        // CRITICAL: Set token in BOTH localStorage AND axios headers immediately
+        localStorage.setItem('token', response.token);
+        api.defaults.headers.common['Authorization'] = `Bearer ${response.token}`;
+        
+        toast.success('Welcome! Please complete your profile.');
+        
+        // Add small delay to ensure token is set before redirect
+        setTimeout(() => {
+          router.push('/profile-setup');
+        }, 100);
+      } else {
+        // TRAINER/NUTRITIONIST: Redirect to authority request page
+        const response = await authService.selectRole(email, role);
+        
+        // CRITICAL: Set token in BOTH localStorage AND axios headers immediately
+        localStorage.setItem('token', response.token);
+        api.defaults.headers.common['Authorization'] = `Bearer ${response.token}`;
+        
+        toast.success('Please submit your authority request.');
+        
+        // Add small delay to ensure token is set before redirect
+        setTimeout(() => {
+          router.push('/authority-request');
+        }, 100);
+      }
+    } catch (error) {
+      console.error('Role selection failed:', error);
+      toast.error('Failed to select role. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
-  } catch (error: any) {
-    console.error('Role selection failed:', error);
-    toast.error(error.response?.data?.message || 'Failed to select role');
-  } finally {
-    setIsLoading(false);
-  }
-};
-  const roles = [
-    {
-      id: 'CLIENT',
-      title: 'Trainee',
-      description: 'I want to join fitness programs and track my progress',
-      icon: User,
-      color: 'bg-blue-100 text-blue-600',
-      hoverColor: 'hover:bg-blue-50',
-    },
-    {
-      id: 'TRAINER',
-      title: 'Trainer',
-      description: 'I want to create workout programs and train clients',
-      icon: Dumbbell,
-      color: 'bg-pink-100 text-pink-600',
-      hoverColor: 'hover:bg-pink-50',
-    },
-    {
-      id: 'NUTRITIONIST',
-      title: 'Nutritionist',
-      description: 'I want to create meal plans and guide clients',
-      icon: Salad,
-      color: 'bg-green-100 text-green-600',
-      hoverColor: 'hover:bg-green-50',
-    },
-  ];
+  };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-neutral-50 px-4 py-12">
-      <div className="w-full max-w-4xl">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-neutral-900 mb-2">Choose Your Role</h1>
-          <p className="text-neutral-600">Select how you want to use SheShape</p>
-        </div>
+    <div className="min-h-screen bg-gradient-to-br from-primary-50 to-white flex items-center justify-center p-4">
+      <Card className="w-full max-w-4xl">
+        <CardHeader className="text-center">
+          <CardTitle className="text-3xl font-bold">Choose Your Role</CardTitle>
+          <CardDescription className="text-lg">
+            Select how you&apos;d like to use SheShape
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {/* Client Role */}
+            <div
+              className="border-2 border-neutral-200 rounded-lg p-6 hover:border-primary-500 hover:shadow-lg transition-all cursor-pointer"
+              onClick={() => handleRoleSelection('CLIENT')}
+            >
+              <div className="flex flex-col items-center text-center space-y-4">
+                <div className="w-16 h-16 bg-primary-100 rounded-full flex items-center justify-center">
+                  <User className="w-8 h-8 text-primary-600" />
+                </div>
+                <h3 className="text-xl font-semibold">I&apos;m a Client</h3>
+                <p className="text-neutral-600 text-sm">
+                  Start your fitness journey with personalized training and nutrition plans
+                </p>
+                <Button
+                  className="w-full"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRoleSelection('CLIENT');
+                  }}
+                  disabled={isLoading}
+                >
+                  Select Client
+                </Button>
+              </div>
+            </div>
 
-        <div className="grid md:grid-cols-3 gap-6">
-          {roles.map((role) => {
-            const Icon = role.icon;
-            return (
-              <Card
-                key={role.id}
-                className={`cursor-pointer transition-all hover:shadow-lg ${role.hoverColor}`}
-                onClick={() => !isLoading && handleRoleSelection(role.id as any)}
-              >
-                <CardHeader>
-                  <div className={`w-16 h-16 rounded-full ${role.color} flex items-center justify-center mb-4 mx-auto`}>
-                    <Icon className="h-8 w-8" />
-                  </div>
-                  <CardTitle className="text-center">{role.title}</CardTitle>
-                  <CardDescription className="text-center">{role.description}</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Button 
-                    className="w-full bg-pink-600 hover:bg-pink-700"
-                    disabled={isLoading}
-                  >
-                    {isLoading ? 'Processing...' : `Select ${role.title}`}
-                  </Button>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      </div>
+            {/* Trainer Role */}
+            <div
+              className="border-2 border-neutral-200 rounded-lg p-6 hover:border-primary-500 hover:shadow-lg transition-all cursor-pointer"
+              onClick={() => handleRoleSelection('TRAINER')}
+            >
+              <div className="flex flex-col items-center text-center space-y-4">
+                <div className="w-16 h-16 bg-secondary-100 rounded-full flex items-center justify-center">
+                  <Dumbbell className="w-8 h-8 text-secondary-600" />
+                </div>
+                <h3 className="text-xl font-semibold">I&apos;m a Trainer</h3>
+                <p className="text-neutral-600 text-sm">
+                  Help clients achieve their fitness goals with expert training programs
+                </p>
+                <Button
+                  className="w-full"
+                  variant="secondary"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRoleSelection('TRAINER');
+                  }}
+                  disabled={isLoading}
+                >
+                  Select Trainer
+                </Button>
+              </div>
+            </div>
+
+            {/* Nutritionist Role */}
+            <div
+              className="border-2 border-neutral-200 rounded-lg p-6 hover:border-primary-500 hover:shadow-lg transition-all cursor-pointer"
+              onClick={() => handleRoleSelection('NUTRITIONIST')}
+            >
+              <div className="flex flex-col items-center text-center space-y-4">
+                <div className="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center">
+                  <Salad className="w-8 h-8 text-green-600" />
+                </div>
+                <h3 className="text-xl font-semibold">I&apos;m a Nutritionist</h3>
+                <p className="text-neutral-600 text-sm">
+                  Guide clients to better health with customized nutrition plans
+                </p>
+                <Button
+                  className="w-full bg-green-600 hover:bg-green-700"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    handleRoleSelection('NUTRITIONIST');
+                  }}
+                  disabled={isLoading}
+                >
+                  Select Nutritionist
+                </Button>
+              </div>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
