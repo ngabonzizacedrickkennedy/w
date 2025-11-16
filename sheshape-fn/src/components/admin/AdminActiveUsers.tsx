@@ -10,7 +10,7 @@ interface User {
   id: number;
   username: string;
   email: string;
-  role: string;
+  role: string | null;
   profile?: {
     firstName?: string;
     lastName?: string;
@@ -37,7 +37,9 @@ export function AdminActiveUsers() {
     }
   };
 
-  const getRoleColor = (role: string) => {
+  const getRoleColor = (role: string | null) => {
+    if (!role) return 'text-neutral-600';
+    
     switch (role.toUpperCase()) {
       case 'CLIENT':
         return 'text-blue-600';
@@ -57,6 +59,10 @@ export function AdminActiveUsers() {
       return `${user.profile.firstName} ${user.profile.lastName}`;
     }
     return user.username;
+  };
+
+  const getRoleDisplay = (role: string | null) => {
+    return role || 'PENDING';
   };
 
   if (isLoading) {
@@ -90,7 +96,9 @@ export function AdminActiveUsers() {
             </div>
           </div>
           <div className="text-right">
-            <p className={`text-xs font-medium ${getRoleColor(user.role)}`}>{user.role}</p>
+            <p className={`text-xs font-medium ${getRoleColor(user.role)}`}>
+              {getRoleDisplay(user.role)}
+            </p>
           </div>
         </div>
       ))}
