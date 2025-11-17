@@ -14,7 +14,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { Search, Trash2, Edit, ChefHat, Calendar as CalendarIcon, Filter } from "lucide-react";
-import { format } from "date-fns";
+import { format, subMonths } from "date-fns";
 
 export default function ManipulateMealsPage() {
   const { user } = useAuth();
@@ -25,8 +25,8 @@ export default function ManipulateMealsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [selectedClient, setSelectedClient] = useState<UserNutritionPlan | null>(null);
   const [dateRange, setDateRange] = useState<{ start: Date; end: Date }>({
-    start: new Date(),
-    end: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000)
+    start: subMonths(new Date(), 3), // Show meals from 3 months ago
+    end: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000) // To 30 days in future
   });
   const [clientMealPlans, setClientMealPlans] = useState<DailyMealPlan[]>([]);
   const [meals, setMeals] = useState<Meal[]>([]);
@@ -187,22 +187,39 @@ export default function ManipulateMealsPage() {
     }
     return firstName || client.user.username || 'Unknown';
   };
+  const formatDateLabel = (dateStr: string) => {
+  const date = new Date(dateStr);
+  const today = new Date();
+  const yesterday = new Date(today);
+  yesterday.setDate(yesterday.getDate() - 1);
+  
+  today.setHours(0, 0, 0, 0);
+  yesterday.setHours(0, 0, 0, 0);
+  date.setHours(0, 0, 0, 0);
+  
+  if (date.getTime() === today.getTime()) {
+    return 'Today';
+  } else if (date.getTime() === yesterday.getTime()) {
+    return 'Yesterday';
+  } else {
+    return format(date, 'EEEE, MMMM d, yyyy');
+  }
+};
 
-  const groupByDate = (plans: DailyMealPlan[]) => {
-    const grouped = plans.reduce((acc, plan) => {
-      const date = plan.planDate;
-      if (!acc[date]) {
-        acc[date] = [];
-      }
-      acc[date].push(plan);
-      return acc;
-    }, {} as Record<string, DailyMealPlan[]>);
+ const groupByDate = (plans: DailyMealPlan[]) => {
+  const grouped = plans.reduce((acc, plan) => {
+    const date = plan.planDate;
+    if (!acc[date]) {
+      acc[date] = [];
+    }
+    acc[date].push(plan);
+    return acc;
+  }, {} as Record<string, DailyMealPlan[]>);
 
-    return Object.entries(grouped).sort((a, b) =>
-      new Date(a[0]).getTime() - new Date(b[0]).getTime()
-    );
-  };
-
+  return Object.entries(grouped).sort((a, b) =>
+    new Date(b[0]).getTime() - new Date(a[0]).getTime()
+  );
+};
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -293,58 +310,62 @@ export default function ManipulateMealsPage() {
             ) : clientMealPlans.length === 0 ? (
               <div className="text-center py-12 text-neutral-500">
                 <ChefHat className="h-12 w-12 mx-auto mb-3 text-neutral-300" />
-                <p>No meals assigned in this date range</p>
+                <p>No meals assigned yet</p>
               </div>
             ) : (
               <div className="space-y-6 max-h-[600px] overflow-y-auto">
                 {groupByDate(clientMealPlans).map(([date, plans]) => (
-                  <div key={date}>
-                    <h3 className="font-semibold text-lg mb-3">
-                      {format(new Date(date), 'EEEE, MMMM d, yyyy')}
-                    </h3>
-                    <div className="space-y-3">
+                  <div key={date} className="space-y-3">
+                    <div className="flex items-center gap-2 sticky top-0 bg-white py-2">
+                      <CalendarIcon className="h-4 w-4 text-neutral-500" />
+                      <h3 className="font-semibold text-neutral-700">
+  {formatDateLabel(date)}
+</h3>
+                    </div>
+                    <div className="grid gap-3">
                       {plans.map((plan) => (
                         <div
                           key={plan.id}
-                          className="p-4 border rounded-lg bg-white hover:shadow-md transition-shadow"
+                          className="flex items-center justify-between p-4 border rounded-lg hover:shadow-sm transition-shadow"
                         >
-                          <div className="flex items-start justify-between">
-                            <div className="flex-1">
-                              <div className="flex items-center gap-2 mb-2">
-                                <span className="px-2 py-1 bg-primary/10 text-primary text-xs font-medium rounded">
-                                  {plan.mealType}
-                                </span>
-                                {plan.isCompleted && (
-                                  <span className="px-2 py-1 bg-green-100 text-green-700 text-xs font-medium rounded">
-                                    Completed
-                                  </span>
-                                )}
-                              </div>
-                              <h4 className="font-medium text-lg">{plan.meal.name}</h4>
-                              <p className="text-sm text-neutral-600 mt-1">{plan.meal.description}</p>
-                              <div className="flex items-center gap-4 mt-2 text-sm text-neutral-500">
-                                <span>{plan.meal.calories} cal</span>
-                                <span>P: {plan.meal.protein}g</span>
-                                <span>C: {plan.meal.carbs}g</span>
-                                <span>F: {plan.meal.fats}g</span>
-                              </div>
+                          <div className="flex items-center gap-4">
+                            <div className="h-16 w-16 bg-neutral-100 rounded-lg flex items-center justify-center">
+                              {plan.meal.imageUrl ? (
+                                <img
+                                  src={plan.meal.imageUrl}
+                                  alt={plan.meal.name}
+                                  className="h-full w-full object-cover rounded-lg"
+                                />
+                              ) : (
+                                <ChefHat className="h-8 w-8 text-neutral-400" />
+                              )}
                             </div>
-                            <div className="flex gap-2">
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                onClick={() => handleOpenUpdateDialog(plan)}
-                              >
-                                <Edit className="h-4 w-4" />
-                              </Button>
-                              <Button
-                                variant="destructive"
-                                size="sm"
-                                onClick={() => handleDeleteMeal(plan.id)}
-                              >
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
+                            <div>
+                              <h4 className="font-medium">{plan.meal.name}</h4>
+                              <p className="text-sm text-neutral-600">
+                                {plan.mealType} • {plan.meal.calories} cal
+                              </p>
+                             {plan.isCompleted && (
+                                <span className="text-xs text-green-600 font-medium">✓ Completed</span>
+                              )}
                             </div>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleOpenUpdateDialog(plan)}
+                            >
+                              <Edit className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              onClick={() => handleDeleteMeal(plan.id)}
+                              className="text-red-600 hover:text-red-700 hover:bg-red-50"
+                            >
+                              <Trash2 className="h-4 w-4" />
+                            </Button>
                           </div>
                         </div>
                       ))}
@@ -357,17 +378,16 @@ export default function ManipulateMealsPage() {
         </Card>
       </div>
 
-      {/* Update Dialog */}
+      {/* Update Meal Dialog */}
       <Dialog open={showUpdateDialog} onOpenChange={setShowUpdateDialog}>
-        <DialogContent className="max-w-2xl">
+        <DialogContent>
           <DialogHeader>
-            <DialogTitle>Update Meal Assignment</DialogTitle>
+            <DialogTitle>Update Meal</DialogTitle>
             <DialogDescription>
-              Change the meal or meal type for this assignment
+              Select a new meal and meal type to replace this assignment
             </DialogDescription>
           </DialogHeader>
-
-          <div className="space-y-6">
+          <div className="space-y-4">
             <div>
               <label className="text-sm font-medium mb-2 block">Meal Type</label>
               <Select value={newMealType} onValueChange={setNewMealType}>
@@ -382,10 +402,9 @@ export default function ManipulateMealsPage() {
                 </SelectContent>
               </Select>
             </div>
-
             <div>
               <label className="text-sm font-medium mb-2 block">Select New Meal</label>
-              <div className="grid grid-cols-1 gap-3 max-h-96 overflow-y-auto">
+              <div className="grid gap-2 max-h-64 overflow-y-auto">
                 {meals.map((meal) => (
                   <button
                     key={meal.id}
@@ -397,15 +416,11 @@ export default function ManipulateMealsPage() {
                     }`}
                   >
                     <p className="font-medium">{meal.name}</p>
-                    <p className="text-sm text-neutral-600">{meal.description}</p>
-                    <p className="text-xs text-neutral-500 mt-1">
-                      {meal.calories} cal • P: {meal.protein}g • C: {meal.carbs}g • F: {meal.fats}g
-                    </p>
+                    <p className="text-sm text-neutral-600">{meal.calories} cal</p>
                   </button>
                 ))}
               </div>
             </div>
-
             <div className="flex justify-end gap-2">
               <Button variant="outline" onClick={() => setShowUpdateDialog(false)}>
                 Cancel
