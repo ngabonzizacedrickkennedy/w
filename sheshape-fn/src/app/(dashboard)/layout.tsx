@@ -7,6 +7,7 @@ import { ScrollToTop } from "@/components/common/ScrollToTop";
 import { RouteGuard } from "@/components/common/RouteGuard";
 import { EnhancedCartProvider } from "@/context/EnhancedCartContext";
 
+
 export default function DashboardLayout({
   children,
 }: {
