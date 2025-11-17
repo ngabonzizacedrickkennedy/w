@@ -297,7 +297,7 @@ export default function ContinueWatchingPage() {
         </Button>
       </div>
 
-      {/* Programs List */}
+      {/* Programs List WITH VIDEO PREVIEWS */}
       {filteredPrograms.length === 0 ? (
         <Card>
           <CardContent className="text-center py-12">
@@ -329,97 +329,87 @@ export default function ContinueWatchingPage() {
         </Card>
       ) : (
         <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-          {filteredPrograms.map((program) => (
-            <Card
-              key={program.id}
-              className="overflow-hidden hover:shadow-lg transition-shadow"
-            >
-              <CardHeader className="p-4 pb-3">
-                <div className="flex items-start justify-between mb-2">
-                  <CardTitle className="text-lg line-clamp-1">
-                    {program.program.title}
-                  </CardTitle>
-                  <Badge
-                    className={cn(
-                      "ml-2",
-                      getDifficultyColor(program.program.difficultyLevel)
-                    )}
-                  >
-                    {program.program.difficultyLevel}
-                  </Badge>
-                </div>
-                <CardDescription className="line-clamp-2">
-                  {program.program.description}
-                </CardDescription>
-              </CardHeader>
+          {filteredPrograms.map((program) => {
+            // Get the session to display video from
+            const videoSession = program.lastWatchedSession || program.sessions[0];
+            
+            return (
+              <Card
+                key={program.id}
+                className="overflow-hidden hover:shadow-lg transition-shadow group"
+              >
+                {/* VIDEO PREVIEW */}
+                <div className="relative aspect-video bg-black">
+                  {videoSession?.videoUrl ? (
+                    <>
+                      <video
+                        src={videoSession.videoUrl}
+                        autoPlay
+                        loop
+                        muted
+                        playsInline
+                        className="w-full h-full object-cover"
+                      />
+                      {/* Overlay gradient */}
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                      
+                      {/* Program info overlay */}
+                      <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex-1">
+                            <h3 className="text-lg font-bold line-clamp-1">
+                              {program.program.title}
+                            </h3>
+                            <p className="text-xs text-neutral-200 line-clamp-1">
+                              {program.program.difficultyLevel} • {program.totalSessions} Sessions
+                            </p>
+                          </div>
+                          <Badge
+                            className={cn(
+                              "ml-2",
+                              getDifficultyColor(program.program.difficultyLevel)
+                            )}
+                          >
+                            {program.program.difficultyLevel}
+                          </Badge>
+                        </div>
 
-              <CardContent className="p-4 pt-0 space-y-3">
-                {/* Session Info */}
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-neutral-600 flex items-center gap-1">
-                    <Video className="h-4 w-4" />
-                    {program.totalSessions} sessions
-                  </span>
-                  <span className="text-neutral-600 flex items-center gap-1">
-                    <CheckCircle className="h-4 w-4" />
-                    {program.completedSessionsCount} completed
-                  </span>
-                </div>
+                        {/* Progress bar */}
+                        <div className="mb-3">
+                          <Progress value={program.progressPercentage} className="h-1.5" />
+                          <p className="text-xs text-neutral-300 mt-1">
+                            {program.completedSessionsCount}/{program.totalSessions} completed • {program.progressPercentage}%
+                          </p>
+                        </div>
 
-                {/* Last Watched Session */}
-                {program.lastWatchedSession ? (
-                  <div className="bg-neutral-50 rounded-lg p-3">
-                    <p className="text-xs text-neutral-600 mb-1">
-                      Last watched:
-                    </p>
-                    <p className="text-sm font-medium line-clamp-1">
-                      Session {program.lastWatchedSession.sessionOrder}:{" "}
-                      {program.lastWatchedSession.title}
-                    </p>
-                  </div>
-                ) : (
-                  <div className="bg-blue-50 rounded-lg p-3">
-                    <p className="text-sm text-blue-600 font-medium">
-                      Ready to start!
-                    </p>
-                  </div>
-                )}
+                        {/* Last watched info */}
+                        {program.lastWatchedSession && (
+                          <p className="text-xs text-neutral-300 mb-2">
+                            Last: Session {program.lastWatchedSession.sessionOrder} - {program.lastWatchedSession.title}
+                          </p>
+                        )}
 
-                {/* Progress */}
-                <div className="space-y-1">
-                  <div className="flex items-center justify-between text-xs text-neutral-600">
-                    <span>Progress</span>
-                    <span>{program.progressPercentage}%</span>
-                  </div>
-                  <Progress value={program.progressPercentage} className="h-2" />
-                </div>
-
-                {/* Action Buttons */}
-                <div className="flex gap-2 pt-2">
-                  {program.progressPercentage === 100 ? (
-                    <Button asChild className="flex-1" variant="outline">
-                      <Link href={`/programs/${program.programId}/watch`}>
-                        <CheckCircle className="h-4 w-4 mr-2" />
-                        Completed
-                      </Link>
-                    </Button>
+                        {/* START BUTTON */}
+                        <Button 
+                          asChild 
+                          className="w-full bg-primary hover:bg-primary/90"
+                        >
+                          <Link href={`/programs/${program.programId}/watch`}>
+                            <PlayCircle className="h-4 w-4 mr-2" />
+                            {program.completedSessionsCount > 0 ? "Continue" : "Start"}
+                          </Link>
+                        </Button>
+                      </div>
+                    </>
                   ) : (
-                    <Button asChild className="flex-1">
-                      <Link href={`/programs/${program.programId}/watch`}>
-                        <PlayCircle className="h-4 w-4 mr-2" />
-                        {program.completedSessionsCount > 0 ? "Continue" : "Start"}
-                      </Link>
-                    </Button>
+                    <div className="w-full h-full flex items-center justify-center bg-neutral-900">
+                      <Video className="h-12 w-12 text-neutral-600" />
+                    </div>
                   )}
-                  <Button asChild variant="outline" size="icon">
-                    <Link href={`/programs/${program.programId}`}>
-                      <CheckCircle className="h-4 w-4" />
-                    </Link>
-                  </Button>
                 </div>
-              </CardContent>
-            </Card>
-          ))}
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>
