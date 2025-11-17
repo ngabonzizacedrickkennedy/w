@@ -25,6 +25,7 @@ import {
   Package,
   FileText,
   PlayCircle,
+  Video,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence, motion } from "framer-motion";
@@ -46,6 +47,7 @@ const userNavigation = [
 const trainerNavigation = [
   { name: "Dashboard", href: "/dashboard", icon: LayoutDashboard },
   { name: "My Programs", href: "/my-programs", icon: Dumbbell },
+  { name: "Sessions", href: "/trainer/sessions", icon: Video },
   { name: "Profile", href: "/profile", icon: User },
   { name: "Settings", href: "/settings", icon: Settings },
   { name: "My Clients", href: "/my-clients", icon: Users },
