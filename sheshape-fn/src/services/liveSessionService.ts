@@ -13,6 +13,13 @@ export interface LiveSession {
   viewerCount: number;
 }
 
+export interface LiveSessionViewer {
+  id: number;
+  email: string;
+  fullName: string;
+  profilePicture?: string;
+}
+
 class LiveSessionService {
   async startLiveSession(sessionTitle: string): Promise<LiveSession> {
     const response = await api.post('/api/live/start', null, {
@@ -48,6 +55,11 @@ class LiveSessionService {
 
   async leaveSession(sessionId: number): Promise<void> {
     await api.post(`/api/live/${sessionId}/leave`);
+  }
+
+  async getSessionViewers(sessionId: number): Promise<LiveSessionViewer[]> {
+    const response = await api.get(`/api/live/${sessionId}/viewers`);
+    return response.data;
   }
 }
 

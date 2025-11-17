@@ -1,9 +1,12 @@
 package com.sheshape.service;
 
 import com.sheshape.dto.LiveSessionDto;
+import com.sheshape.dto.LiveSessionViewerDto;
 import com.sheshape.model.LiveSession;
+import com.sheshape.model.LiveSessionViewer;
 import com.sheshape.model.User;
 import com.sheshape.repository.LiveSessionRepository;
+import com.sheshape.repository.LiveSessionViewerRepository;
 import com.sheshape.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -20,6 +23,7 @@ import java.util.stream.Collectors;
 public class LiveSessionService {
     
     private final LiveSessionRepository liveSessionRepository;
+    private final LiveSessionViewerRepository viewerRepository;
     private final UserRepository userRepository;
     
     @Transactional
@@ -57,6 +61,12 @@ public class LiveSessionService {
         
         session.setStatus(LiveSession.SessionStatus.ENDED);
         session.setEndTime(LocalDateTime.now());
+        
+        // Mark all viewers as left
+        List<LiveSessionViewer> activeViewers = viewerRepository.findActiveViewersBySessionId(sessionId);
+        activeViewers.forEach(viewer -> viewer.setLeftAt(LocalDateTime.now()));
+        viewerRepository.saveAll(activeViewers);
+        
         liveSessionRepository.save(session);
     }
     
@@ -91,21 +101,62 @@ public class LiveSessionService {
     }
     
     @Transactional
-    public void incrementViewerCount(Long sessionId) {
+    public void joinSession(Long sessionId) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email)
+            .orElseThrow(() -> new RuntimeException("User not found"));
+        
         LiveSession session = liveSessionRepository.findById(sessionId)
             .orElseThrow(() -> new RuntimeException("Live session not found"));
-        session.setViewerCount(session.getViewerCount() + 1);
-        liveSessionRepository.save(session);
+        
+        // Check if already viewing
+        if (viewerRepository.findActiveViewerBySessionAndUser(sessionId, user.getId()).isEmpty()) {
+            LiveSessionViewer viewer = new LiveSessionViewer();
+            viewer.setSession(session);
+            viewer.setUser(user);
+            viewer.setJoinedAt(LocalDateTime.now());
+            viewerRepository.save(viewer);
+            
+            session.setViewerCount(session.getViewerCount() + 1);
+            liveSessionRepository.save(session);
+        }
     }
     
     @Transactional
-    public void decrementViewerCount(Long sessionId) {
+    public void leaveSession(Long sessionId) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User user = userRepository.findByEmail(email)
+            .orElseThrow(() -> new RuntimeException("User not found"));
+        
         LiveSession session = liveSessionRepository.findById(sessionId)
             .orElseThrow(() -> new RuntimeException("Live session not found"));
-        if (session.getViewerCount() > 0) {
-            session.setViewerCount(session.getViewerCount() - 1);
-            liveSessionRepository.save(session);
+        
+        viewerRepository.findActiveViewerBySessionAndUser(sessionId, user.getId())
+            .ifPresent(viewer -> {
+                viewer.setLeftAt(LocalDateTime.now());
+                viewerRepository.save(viewer);
+                
+                if (session.getViewerCount() > 0) {
+                    session.setViewerCount(session.getViewerCount() - 1);
+                    liveSessionRepository.save(session);
+                }
+            });
+    }
+    
+    @Transactional(readOnly = true)
+    public List<LiveSessionViewerDto> getSessionViewers(Long sessionId) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        LiveSession session = liveSessionRepository.findById(sessionId)
+            .orElseThrow(() -> new RuntimeException("Live session not found"));
+        
+        if (!session.getTrainer().getEmail().equals(email)) {
+            throw new RuntimeException("Unauthorized");
         }
+        
+        return viewerRepository.findActiveViewersBySessionId(sessionId)
+            .stream()
+            .map(this::convertViewerToDto)
+            .collect(Collectors.toList());
     }
     
     private LiveSessionDto convertToDto(LiveSession session) {
@@ -123,6 +174,18 @@ public class LiveSessionService {
         dto.setStartTime(session.getStartTime());
         dto.setEndTime(session.getEndTime());
         dto.setViewerCount(session.getViewerCount());
+        return dto;
+    }
+    
+    private LiveSessionViewerDto convertViewerToDto(LiveSessionViewer viewer) {
+        LiveSessionViewerDto dto = new LiveSessionViewerDto();
+        dto.setId(viewer.getId());
+        dto.setEmail(viewer.getUser().getEmail());
+        dto.setFullName(viewer.getUser().getProfile() != null ?
+            viewer.getUser().getProfile().getFirstName() + " " + viewer.getUser().getProfile().getLastName() :
+            viewer.getUser().getUsername());
+        dto.setProfilePicture(viewer.getUser().getProfile() != null ?
+            viewer.getUser().getProfile().getProfilePictureUrl() : null);
         return dto;
     }
 }

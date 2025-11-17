@@ -1,6 +1,7 @@
 package com.sheshape.controller;
 
 import com.sheshape.dto.LiveSessionDto;
+import com.sheshape.dto.LiveSessionViewerDto;
 import com.sheshape.service.LiveSessionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -46,13 +47,19 @@ public class LiveSessionController {
     
     @PostMapping("/{sessionId}/join")
     public ResponseEntity<Void> joinSession(@PathVariable Long sessionId) {
-        liveSessionService.incrementViewerCount(sessionId);
+        liveSessionService.joinSession(sessionId);
         return ResponseEntity.ok().build();
     }
     
     @PostMapping("/{sessionId}/leave")
     public ResponseEntity<Void> leaveSession(@PathVariable Long sessionId) {
-        liveSessionService.decrementViewerCount(sessionId);
+        liveSessionService.leaveSession(sessionId);
         return ResponseEntity.ok().build();
+    }
+    
+    @GetMapping("/{sessionId}/viewers")
+    @PreAuthorize("hasRole('TRAINER')")
+    public ResponseEntity<List<LiveSessionViewerDto>> getSessionViewers(@PathVariable Long sessionId) {
+        return ResponseEntity.ok(liveSessionService.getSessionViewers(sessionId));
     }
 }
