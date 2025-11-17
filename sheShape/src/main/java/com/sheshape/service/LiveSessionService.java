@@ -69,17 +69,28 @@ public class LiveSessionService {
             .collect(Collectors.toList());
     }
     
-    @Transactional(readOnly = true)
-    public LiveSessionDto getCurrentTrainerSession() {
+   @Transactional(readOnly = true)
+public LiveSessionDto getCurrentTrainerSession() {
+    try {
         String username = SecurityContextHolder.getContext().getAuthentication().getName();
+        
+        if (username == null || username.equals("anonymousUser")) {
+            return null; // No authenticated user
+        }
+        
         User trainer = userRepository.findByUsername(username)
-            .orElseThrow(() -> new RuntimeException("Trainer not found"));
+            .orElseThrow(() -> new RuntimeException("Trainer not found: " + username));
         
         return liveSessionRepository.findByTrainerAndStatus(trainer, LiveSession.SessionStatus.LIVE)
             .map(this::convertToDto)
             .orElse(null);
+    } catch (Exception e) {
+        // Log the actual error for debugging
+        System.err.println("Error in getCurrentTrainerSession: " + e.getMessage());
+        e.printStackTrace();
+        return null; // Return null instead of throwing exception
     }
-    
+}
     @Transactional
     public void incrementViewerCount(Long sessionId) {
         LiveSession session = liveSessionRepository.findById(sessionId)
