@@ -24,11 +24,10 @@ public class LiveSessionService {
     
     @Transactional
     public LiveSessionDto startLiveSession(String sessionTitle) {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        User trainer = userRepository.findByUsername(username)
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        User trainer = userRepository.findByEmail(email)
             .orElseThrow(() -> new RuntimeException("Trainer not found"));
         
-        // Check if trainer already has an active session
         liveSessionRepository.findByTrainerAndStatus(trainer, LiveSession.SessionStatus.LIVE)
             .ifPresent(session -> {
                 throw new RuntimeException("You already have an active live session");
@@ -51,8 +50,8 @@ public class LiveSessionService {
         LiveSession session = liveSessionRepository.findById(sessionId)
             .orElseThrow(() -> new RuntimeException("Live session not found"));
         
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        if (!session.getTrainer().getUsername().equals(username)) {
+        String email = SecurityContextHolder.getContext().getAuthentication().getName();
+        if (!session.getTrainer().getEmail().equals(email)) {
             throw new RuntimeException("Unauthorized to end this session");
         }
         
@@ -69,28 +68,28 @@ public class LiveSessionService {
             .collect(Collectors.toList());
     }
     
-   @Transactional(readOnly = true)
-public LiveSessionDto getCurrentTrainerSession() {
-    try {
-        String username = SecurityContextHolder.getContext().getAuthentication().getName();
-        
-        if (username == null || username.equals("anonymousUser")) {
-            return null; // No authenticated user
+    @Transactional(readOnly = true)
+    public LiveSessionDto getCurrentTrainerSession() {
+        try {
+            String email = SecurityContextHolder.getContext().getAuthentication().getName();
+            
+            if (email == null || email.equals("anonymousUser")) {
+                return null;
+            }
+            
+            User trainer = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("Trainer not found: " + email));
+            
+            return liveSessionRepository.findByTrainerAndStatus(trainer, LiveSession.SessionStatus.LIVE)
+                .map(this::convertToDto)
+                .orElse(null);
+        } catch (Exception e) {
+            System.err.println("Error in getCurrentTrainerSession: " + e.getMessage());
+            e.printStackTrace();
+            return null;
         }
-        
-        User trainer = userRepository.findByUsername(username)
-            .orElseThrow(() -> new RuntimeException("Trainer not found: " + username));
-        
-        return liveSessionRepository.findByTrainerAndStatus(trainer, LiveSession.SessionStatus.LIVE)
-            .map(this::convertToDto)
-            .orElse(null);
-    } catch (Exception e) {
-        // Log the actual error for debugging
-        System.err.println("Error in getCurrentTrainerSession: " + e.getMessage());
-        e.printStackTrace();
-        return null; // Return null instead of throwing exception
     }
-}
+    
     @Transactional
     public void incrementViewerCount(Long sessionId) {
         LiveSession session = liveSessionRepository.findById(sessionId)
