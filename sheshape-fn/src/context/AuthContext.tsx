@@ -139,34 +139,36 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // ENHANCED: Safe redirect path with null checks + NUTRITIONIST support
   const getRedirectPath = (userData: User) => {
-    console.log("Getting redirect path for user:", userData);
+  console.log("Getting redirect path for user:", userData);
 
-    // Admin users always go to admin dashboard
-    if (userData.role === "ADMIN") {
-      return "/admin";
-    }
+  // Admin users always go to admin dashboard
+  if (userData.role === "ADMIN") {
+    return "/admin";
+  }
 
-    // NUTRITIONIST users go to nutritionist dashboard
-    if (userData.role === "NUTRITIONIST") {
-      // Check if profile is completed before redirecting to dashboard
-      if (!userData.profileCompleted) {
-        console.log("Nutritionist profile not completed, redirecting to profile setup");
-        return "/profile-setup";
-      }
-      console.log("Nutritionist profile completed, redirecting to nutritionist dashboard");
-      return "/nutritionist/dashboard";
-    }
+  // TRAINER users go to trainer dashboard (NO profile setup required)
+  if (userData.role === "TRAINER") {
+    return "/trainer/dashboard";
+  }
 
-    // SAFE: Use profileCompleted flag instead of checking profile properties
-    // This prevents the "Cannot read properties of null" error
+  // NUTRITIONIST users go to nutritionist dashboard (NO profile setup required)
+  if (userData.role === "NUTRITIONIST") {
+    return "/nutritionist/dashboard";
+  }
+
+  // CLIENT: Check profile completion before redirecting
+  if (userData.role === "CLIENT") {
     if (!userData.profileCompleted) {
-      console.log("Profile not completed, redirecting to profile setup");
+      console.log("Client profile not completed, redirecting to profile setup");
       return "/profile-setup";
-    } else {
-      console.log("Profile completed, redirecting to dashboard");
-      return "/dashboard";
     }
-  };
+    console.log("Client profile completed, redirecting to dashboard");
+    return "/dashboard";
+  }
+
+  // Fallback
+  return "/dashboard";
+};
 
   // ENHANCED: Login function with better error handling and sequencing
 const login = async (email: string, password: string) => {
