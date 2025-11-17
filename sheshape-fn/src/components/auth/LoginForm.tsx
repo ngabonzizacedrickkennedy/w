@@ -52,9 +52,9 @@ export function LoginForm() {
     try {
       await login(data.email, data.password);
       // Successful login will redirect in the auth context
-    } catch (err) {
-      console.error('Login error:', err);
-      setError('Invalid email or password. Please try again.');
+    } catch (err: any) {
+      // Display user-friendly error without console logging
+      setError(err.message || 'Invalid email or password. Please try again.');
     } finally {
       setIsLoading(false);
     }

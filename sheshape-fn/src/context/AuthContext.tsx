@@ -226,14 +226,14 @@ const login = async (email: string, password: string) => {
     toast.success("Verification code sent to your email");
     router.push(`/verify-2fa?email=${encodeURIComponent(email)}`);
     
-  } catch (error) {
-    console.error("Login failed:", error);
+ } catch (error: any) {
     // Clear any partial auth state
     localStorage.removeItem("token");
     delete api.defaults.headers.common["Authorization"];
     setUser(null);
-    toast.error("Login failed. Please check your credentials.");
-    throw error;
+    
+    // Don't log to console - just throw for component handling
+    throw new Error("Invalid email or password. Please try again.");
   } finally {
     setIsLoading(false);
   }

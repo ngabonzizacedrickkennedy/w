@@ -121,10 +121,9 @@ api.interceptors.response.use(
       // Handle specific status codes with appropriate logging levels
       switch (status) {
         case 401:
-          // CRITICAL FIX: For login errors, don't call logApiError which creates empty objects
-          // Instead, log a simple, clear message
+          // Silently handle login failures - no console logging
           if (url?.includes('/api/auth/login')) {
-            console.warn('🔒 Login failed: Invalid credentials');
+            // Don't log anything - this is expected behavior
           } else {
             console.warn('🔒 Authentication required or token expired');
           }
