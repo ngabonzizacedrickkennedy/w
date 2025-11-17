@@ -8,9 +8,6 @@ import { api } from "@/lib/api";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +24,7 @@ import {
 import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
+import { HoverVideoPreview } from "@/components/programs/HoverVideoPreview";
 
 interface GymSession {
   id: number;
@@ -264,7 +262,7 @@ export default function TrainerSessionsPage() {
                 </div>
               </div>
 
-              {/* Sessions Grid with VIDEO PREVIEWS */}
+              {/* Sessions Grid with HOVER VIDEO PREVIEWS */}
               {programData.sessions.length === 0 ? (
                 <Card>
                   <CardContent className="text-center py-8">
@@ -281,63 +279,57 @@ export default function TrainerSessionsPage() {
                       key={session.id}
                       className="overflow-hidden hover:shadow-lg transition-shadow group"
                     >
-                      {/* VIDEO PREVIEW */}
-                      <div className="relative aspect-video bg-black">
-                        {session.videoUrl ? (
-                          <>
-                            <video
-                              src={session.videoUrl}
-                              autoPlay
-                              loop
-                              muted
-                              playsInline
-                              className="w-full h-full object-cover"
-                            />
-                            {/* Overlay gradient */}
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                      {/* HOVER VIDEO PREVIEW - YouTube Style */}
+                      <HoverVideoPreview
+                        videoUrl={session.videoUrl}
+                        className="aspect-video bg-black"
+                      >
+                        {/* Overlay gradient */}
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
 
-                            {/* Session info overlay */}
-                            <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-                              <div className="flex items-start justify-between mb-2">
-                                <div className="flex-1">
-                                  <Badge className="mb-2 bg-primary">
-                                    Session {session.sessionOrder}
-                                  </Badge>
-                                  <h3 className="text-lg font-bold line-clamp-1">
-                                    {session.title}
-                                  </h3>
-                                  <p className="text-xs text-neutral-200 line-clamp-2">
-                                    {session.description}
-                                  </p>
-                                </div>
-                              </div>
-
-                              <div className="flex items-center gap-2 mb-3 text-xs text-neutral-300">
-                                <Clock className="h-3 w-3" />
-                                <span>{session.durationMinutes} minutes</span>
-                              </div>
-
-                              {/* EDIT BUTTON */}
-                              <Button
-                                asChild
-                                size="sm"
-                                className="w-full bg-primary hover:bg-primary/90"
-                              >
-                                <Link
-                                  href={`/trainer/programs/${session.programId}/sessions/edit/${session.id}`}
-                                >
-                                  <Edit className="h-3 w-3 mr-2" />
-                                  Edit Session
-                                </Link>
-                              </Button>
-                            </div>
-                          </>
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-neutral-900">
-                            <Video className="h-12 w-12 text-neutral-600" />
+                        {/* Play icon overlay (shows when NOT hovering) */}
+                        <div className="absolute inset-0 flex items-center justify-center opacity-100 group-hover:opacity-0 transition-opacity duration-300">
+                          <div className="bg-black/60 rounded-full p-4">
+                            <PlayCircle className="h-12 w-12 text-white" />
                           </div>
-                        )}
-                      </div>
+                        </div>
+
+                        {/* Session info overlay */}
+                        <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
+                          <div className="flex items-start justify-between mb-2">
+                            <div className="flex-1">
+                              <Badge className="mb-2 bg-primary">
+                                Session {session.sessionOrder}
+                              </Badge>
+                              <h3 className="text-lg font-bold line-clamp-1">
+                                {session.title}
+                              </h3>
+                              <p className="text-xs text-neutral-200 line-clamp-2">
+                                {session.description}
+                              </p>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2 mb-3 text-xs text-neutral-300">
+                            <Clock className="h-3 w-3" />
+                            <span>{session.durationMinutes} minutes</span>
+                          </div>
+
+                          {/* EDIT BUTTON */}
+                          <Button
+                            asChild
+                            size="sm"
+                            className="w-full bg-primary hover:bg-primary/90"
+                          >
+                            <Link
+                              href={`/trainer/programs/${session.programId}/sessions/edit/${session.id}`}
+                            >
+                              <Edit className="h-3 w-3 mr-2" />
+                              Edit Session
+                            </Link>
+                          </Button>
+                        </div>
+                      </HoverVideoPreview>
                     </Card>
                   ))}
                 </div>

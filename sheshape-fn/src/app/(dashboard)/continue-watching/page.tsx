@@ -8,9 +8,6 @@ import { api } from "@/lib/api";
 import {
   Card,
   CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -19,7 +16,6 @@ import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import {
   PlayCircle,
   ArrowLeft,
-  Clock,
   CheckCircle,
   Video,
   TrendingUp,
@@ -27,6 +23,7 @@ import {
 } from "lucide-react";
 import { toast } from "react-toastify";
 import { cn } from "@/lib/utils";
+import { HoverVideoPreview } from "@/components/programs/HoverVideoPreview";
 
 interface GymSession {
   id: number;
@@ -297,7 +294,7 @@ export default function ContinueWatchingPage() {
         </Button>
       </div>
 
-      {/* Programs List WITH VIDEO PREVIEWS */}
+      {/* Programs List WITH HOVER VIDEO PREVIEWS */}
       {filteredPrograms.length === 0 ? (
         <Card>
           <CardContent className="text-center py-12">
@@ -332,81 +329,122 @@ export default function ContinueWatchingPage() {
           {filteredPrograms.map((program) => {
             // Get the session to display video from
             const videoSession = program.lastWatchedSession || program.sessions[0];
+            const hasVideo = videoSession && videoSession.videoUrl && videoSession.videoUrl.trim() !== "";
             
             return (
               <Card
                 key={program.id}
                 className="overflow-hidden hover:shadow-lg transition-shadow group"
               >
-                {/* VIDEO PREVIEW */}
-                <div className="relative aspect-video bg-black">
-                  {videoSession?.videoUrl ? (
-                    <>
-                      <video
-                        src={videoSession.videoUrl}
-                        autoPlay
-                        loop
-                        muted
-                        playsInline
-                        className="w-full h-full object-cover"
-                      />
-                      {/* Overlay gradient */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-                      
-                      {/* Program info overlay */}
-                      <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
-                        <div className="flex items-start justify-between mb-2">
-                          <div className="flex-1">
-                            <h3 className="text-lg font-bold line-clamp-1">
-                              {program.program.title}
-                            </h3>
-                            <p className="text-xs text-neutral-200 line-clamp-1">
-                              {program.program.difficultyLevel} • {program.totalSessions} Sessions
-                            </p>
-                          </div>
-                          <Badge
-                            className={cn(
-                              "ml-2",
-                              getDifficultyColor(program.program.difficultyLevel)
-                            )}
-                          >
-                            {program.program.difficultyLevel}
-                          </Badge>
-                        </div>
-
-                        {/* Progress bar */}
-                        <div className="mb-3">
-                          <Progress value={program.progressPercentage} className="h-1.5" />
-                          <p className="text-xs text-neutral-300 mt-1">
-                            {program.completedSessionsCount}/{program.totalSessions} completed • {program.progressPercentage}%
-                          </p>
-                        </div>
-
-                        {/* Last watched info */}
-                        {program.lastWatchedSession && (
-                          <p className="text-xs text-neutral-300 mb-2">
-                            Last: Session {program.lastWatchedSession.sessionOrder} - {program.lastWatchedSession.title}
-                          </p>
-                        )}
-
-                        {/* START BUTTON */}
-                        <Button 
-                          asChild 
-                          className="w-full bg-primary hover:bg-primary/90"
-                        >
-                          <Link href={`/programs/${program.programId}/watch`}>
-                            <PlayCircle className="h-4 w-4 mr-2" />
-                            {program.completedSessionsCount > 0 ? "Continue" : "Start"}
-                          </Link>
-                        </Button>
+                {/* HOVER VIDEO PREVIEW - YouTube Style */}
+                {hasVideo ? (
+                  <HoverVideoPreview
+                    videoUrl={videoSession.videoUrl}
+                    className="aspect-video bg-black"
+                  >
+                    {/* Overlay gradient */}
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                    
+                    {/* Play icon overlay (shows when NOT hovering) */}
+                    <div className="absolute inset-0 flex items-center justify-center opacity-100 group-hover:opacity-0 transition-opacity duration-300">
+                      <div className="bg-black/60 rounded-full p-4">
+                        <PlayCircle className="h-12 w-12 text-white" />
                       </div>
-                    </>
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-neutral-900">
-                      <Video className="h-12 w-12 text-neutral-600" />
                     </div>
-                  )}
-                </div>
+
+                    {/* Program info overlay */}
+                    <div className="absolute bottom-0 left-0 right-0 p-4 text-white">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex-1">
+                          <h3 className="text-lg font-bold line-clamp-1">
+                            {program.program.title}
+                          </h3>
+                          <p className="text-xs text-neutral-200 line-clamp-1">
+                            {program.program.difficultyLevel} • {program.totalSessions} Sessions
+                          </p>
+                        </div>
+                        <Badge
+                          className={cn(
+                            "ml-2",
+                            getDifficultyColor(program.program.difficultyLevel)
+                          )}
+                        >
+                          {program.program.difficultyLevel}
+                        </Badge>
+                      </div>
+
+                      {/* Progress bar */}
+                      <div className="mb-3">
+                        <Progress value={program.progressPercentage} className="h-1.5" />
+                        <p className="text-xs text-neutral-300 mt-1">
+                          {program.completedSessionsCount}/{program.totalSessions} completed • {program.progressPercentage}%
+                        </p>
+                      </div>
+
+                      {/* Last watched info */}
+                      {program.lastWatchedSession && (
+                        <p className="text-xs text-neutral-300 mb-2">
+                          Last: Session {program.lastWatchedSession.sessionOrder} - {program.lastWatchedSession.title}
+                        </p>
+                      )}
+
+                      {/* START BUTTON */}
+                      <Button 
+                        asChild 
+                        className="w-full bg-primary hover:bg-primary/90"
+                      >
+                        <Link href={`/programs/${program.programId}/watch`}>
+                          <PlayCircle className="h-4 w-4 mr-2" />
+                          {program.completedSessionsCount > 0 ? "Continue" : "Start"}
+                        </Link>
+                      </Button>
+                    </div>
+                  </HoverVideoPreview>
+                ) : (
+                  <div className="relative aspect-video bg-neutral-900 flex items-center justify-center">
+                    <Video className="h-12 w-12 text-neutral-600" />
+                    {/* Program info overlay */}
+                    <div className="absolute bottom-0 left-0 right-0 p-4 text-white bg-gradient-to-t from-black/80 to-transparent">
+                      <div className="flex items-start justify-between mb-2">
+                        <div className="flex-1">
+                          <h3 className="text-lg font-bold line-clamp-1">
+                            {program.program.title}
+                          </h3>
+                          <p className="text-xs text-neutral-200 line-clamp-1">
+                            {program.program.difficultyLevel} • {program.totalSessions} Sessions
+                          </p>
+                        </div>
+                        <Badge
+                          className={cn(
+                            "ml-2",
+                            getDifficultyColor(program.program.difficultyLevel)
+                          )}
+                        >
+                          {program.program.difficultyLevel}
+                        </Badge>
+                      </div>
+
+                      {/* Progress bar */}
+                      <div className="mb-3">
+                        <Progress value={program.progressPercentage} className="h-1.5" />
+                        <p className="text-xs text-neutral-300 mt-1">
+                          {program.completedSessionsCount}/{program.totalSessions} completed • {program.progressPercentage}%
+                        </p>
+                      </div>
+
+                      {/* START BUTTON */}
+                      <Button 
+                        asChild 
+                        className="w-full bg-primary hover:bg-primary/90"
+                      >
+                        <Link href={`/programs/${program.programId}/watch`}>
+                          <PlayCircle className="h-4 w-4 mr-2" />
+                          {program.completedSessionsCount > 0 ? "Continue" : "Start"}
+                        </Link>
+                      </Button>
+                    </div>
+                  </div>
+                )}
               </Card>
             );
           })}
