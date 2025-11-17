@@ -190,7 +190,7 @@ const login = async (email: string, password: string) => {
     // Helper function to determine redirect path
     const getRedirectPath = (user: User): string => {
       if (user.role === "ADMIN") return "/admin";
-      if (user.role === "TRAINER") return "/trainer/dashboard";
+      if (user.role === "TRAINER") return "dashboard";
       if (user.role === "NUTRITIONIST") return "/nutritionist/dashboard";
       if (user.role === "CLIENT") {
         return user.profileCompleted ? "/dashboard" : "/profile-setup";
