@@ -36,7 +36,7 @@ export default function SelectRolePage() {
         localStorage.setItem('token', response.token);
         api.defaults.headers.common['Authorization'] = `Bearer ${response.token}`;
         
-        toast.success('Welcome! Please complete your profile.');
+        toast.success('Please Login again to complete your profile');
         
         // Add small delay to ensure token is set before redirect
         setTimeout(() => {

@@ -148,7 +148,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // TRAINER users go to trainer dashboard (NO profile setup required)
   if (userData.role === "TRAINER") {
-    return "/trainer/dashboard";
+    return "/dashboard";
   }
 
   // NUTRITIONIST users go to nutritionist dashboard (NO profile setup required)

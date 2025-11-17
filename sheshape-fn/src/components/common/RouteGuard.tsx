@@ -29,7 +29,7 @@ const getRoleBasedRedirect = (user: User | null): string => {
   }
   
   if (user.role === "TRAINER") {
-    return "/trainer/dashboard";
+    return "/dashboard";
   }
   
   // Default for CLIENT and others
