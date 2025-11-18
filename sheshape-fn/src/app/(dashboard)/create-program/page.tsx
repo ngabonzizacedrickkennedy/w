@@ -1,7 +1,7 @@
 // src/app/(dashboard)/create-program/page.tsx
 "use client";
 
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -30,8 +30,9 @@ import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
-import { ArrowLeft, Save, Dumbbell } from "lucide-react";
+import { ArrowLeft, Save, Dumbbell, Upload, X, Image as ImageIcon } from "lucide-react";
 import { toast } from "react-toastify";
+import Image from "next/image";
 
 // Form schema
 const programSchema = z.object({
@@ -46,6 +47,7 @@ const programSchema = z.object({
   targetGoals: z.array(z.string()).optional(),
   equipmentNeeded: z.array(z.string()).optional(),
   bodyFocus: z.array(z.string()).optional(),
+  imageUrl: z.string().optional(),
 });
 
 type ProgramFormValues = z.infer<typeof programSchema>;
@@ -120,6 +122,11 @@ export default function CreateProgramPage() {
   const [selectedGoals, setSelectedGoals] = useState<string[]>([]);
   const [customTag, setCustomTag] = useState("");
 
+  // Image upload state
+  const [programImage, setProgramImage] = useState<string>("");
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
   const {
     register,
     handleSubmit,
@@ -140,6 +147,7 @@ export default function CreateProgramPage() {
       targetGoals: [],
       equipmentNeeded: [],
       bodyFocus: [],
+      imageUrl: "",
     },
   });
 
@@ -171,12 +179,81 @@ export default function CreateProgramPage() {
     setSelectedTags(selectedTags.filter((t) => t !== tag));
   };
 
+  // Image upload handlers
+  const handleSelectFile = () => {
+    fileInputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please select an image file");
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error("Image size should not exceed 5MB");
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      setProgramImage(e.target?.result as string);
+    };
+    reader.readAsDataURL(file);
+
+    await uploadImage(file);
+  };
+
+  const uploadImage = async (file: File) => {
+    const formData = new FormData();
+    formData.append("image", file);
+
+    try {
+      setIsUploadingImage(true);
+      const response = await api.post("/api/uploads/program-image", formData, {
+        headers: { "Content-Type": "multipart/form-data" },
+      });
+
+      const uploadedImageUrl = response.data.imageUrl;
+      setProgramImage(uploadedImageUrl);
+      setValue("imageUrl", uploadedImageUrl);
+      toast.success("Program image uploaded successfully");
+    } catch (error: any) {
+      console.error("Upload error:", error.response?.data || error.message);
+      toast.error(error.response?.data?.message || "Upload failed");
+      setProgramImage("");
+    } finally {
+      setIsUploadingImage(false);
+    }
+  };
+
+  const handleRemoveImage = () => {
+    setProgramImage("");
+    setValue("imageUrl", "");
+    if (fileInputRef.current) {
+      fileInputRef.current.value = "";
+    }
+  };
+
   const onSubmit = async (data: ProgramFormValues) => {
     setIsSubmitting(true);
     setError(null);
 
     try {
-      const response = await api.post("/api/gym/programs", data);
+      // Merge form data with state arrays
+      const programData = {
+        ...data,
+        tags: selectedTags,
+        targetGoals: selectedGoals,
+        equipmentNeeded: selectedEquipment,
+        bodyFocus: selectedBodyFocus,
+        imageUrl: programImage || null,
+      };
+
+      const response = await api.post("/api/gym/programs", programData);
       toast.success("Program created successfully!");
       router.push("/my-programs");
     } catch (err: any) {
@@ -232,6 +309,64 @@ export default function CreateProgramPage() {
                 <AlertDescription>{error}</AlertDescription>
               </Alert>
             )}
+
+            {/* Featured Image Upload */}
+            <div className="space-y-4">
+              <h3 className="text-lg font-semibold">Featured Image</h3>
+              <p className="text-sm text-muted-foreground">
+                Upload an image to appear as the featured image for your program. Recommended size: 1200 x 630 pixels.
+              </p>
+
+              {programImage ? (
+                <div className="relative w-full aspect-video rounded-lg overflow-hidden border border-border">
+                  <Image src={programImage} alt="Program featured image" fill className="object-cover" />
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    size="sm"
+                    className="absolute top-2 right-2"
+                    onClick={handleRemoveImage}
+                    disabled={isUploadingImage}
+                  >
+                    <X className="h-4 w-4 mr-1" />
+                    Remove
+                  </Button>
+                </div>
+              ) : (
+                <div className="w-full aspect-video bg-neutral-100 flex flex-col items-center justify-center rounded-lg border-2 border-dashed border-border">
+                  <ImageIcon className="h-12 w-12 text-neutral-400 mb-2" />
+                  <p className="text-sm text-neutral-600">No image uploaded</p>
+                </div>
+              )}
+
+              <div className="flex gap-2">
+                <Button type="button" onClick={handleSelectFile} disabled={isUploadingImage} className="w-full">
+                  {isUploadingImage ? (
+                    <>
+                      <LoadingSpinner size="sm" className="mr-2" />
+                      Uploading...
+                    </>
+                  ) : (
+                    <>
+                      <Upload className="mr-2 h-4 w-4" />
+                      {programImage ? "Change Image" : "Upload Image"}
+                    </>
+                  )}
+                </Button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  accept="image/*"
+                  className="hidden"
+                  onChange={handleFileChange}
+                  disabled={isUploadingImage}
+                />
+              </div>
+
+              <p className="text-xs text-muted-foreground">
+                Supported formats: JPG, PNG, WebP. Maximum size: 5MB.
+              </p>
+            </div>
 
             {/* Basic Information */}
             <div className="space-y-4">
