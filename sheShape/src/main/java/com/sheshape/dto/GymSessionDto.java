@@ -36,6 +36,7 @@ public class GymSessionDto {
     private LocalDateTime createdAt;
     
     private LocalDateTime updatedAt;
+    private String programTitle;
     
     // Constructor from GymSession entity
     public GymSessionDto(GymSession session) {

@@ -9,6 +9,7 @@ import com.sheshape.model.GymProgram;
 import com.sheshape.model.GymSession;
 import com.sheshape.model.User;
 import com.sheshape.model.UserGymProgram;
+import com.sheshape.model.profile.FitnessProfile;
 import com.sheshape.repository.GymProgramRepository;
 import com.sheshape.repository.GymSessionRepository;
 import com.sheshape.repository.UserGymProgramRepository;
@@ -23,9 +24,14 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import com.sheshape.model.profile.FitnessProfile;
+import com.sheshape.repository.profile.FitnessProfileRepository;
+import java.util.ArrayList;
+import java.util.Collections;
 
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -33,23 +39,26 @@ import java.util.stream.Collectors;
 @Service
 public class GymProgramServiceImpl implements GymProgramService {
     private final GymProgramRepository gymProgramRepository;
-    private final GymSessionRepository gymSessionRepository;
-    private final UserRepository userRepository;
-    private final UserGymProgramRepository userGymProgramRepository;
-    private final ApplicationEventPublisher eventPublisher;
+private final GymSessionRepository gymSessionRepository;
+private final UserRepository userRepository;
+private final UserGymProgramRepository userGymProgramRepository;
+private final ApplicationEventPublisher eventPublisher;
+private final FitnessProfileRepository fitnessProfileRepository;
 
-    public GymProgramServiceImpl(
-            GymProgramRepository gymProgramRepository,
-            GymSessionRepository gymSessionRepository,
-            UserRepository userRepository,
-            UserGymProgramRepository userGymProgramRepository,
-            ApplicationEventPublisher eventPublisher) {
-        this.gymProgramRepository = gymProgramRepository;
-        this.gymSessionRepository = gymSessionRepository;
-        this.userRepository = userRepository;
-        this.userGymProgramRepository = userGymProgramRepository;
-        this.eventPublisher = eventPublisher;
-    }
+public GymProgramServiceImpl(
+        GymProgramRepository gymProgramRepository,
+        GymSessionRepository gymSessionRepository,
+        UserRepository userRepository,
+        UserGymProgramRepository userGymProgramRepository,
+        ApplicationEventPublisher eventPublisher,
+        FitnessProfileRepository fitnessProfileRepository) {
+    this.gymProgramRepository = gymProgramRepository;
+    this.gymSessionRepository = gymSessionRepository;
+    this.userRepository = userRepository;
+    this.userGymProgramRepository = userGymProgramRepository;
+    this.eventPublisher = eventPublisher;
+    this.fitnessProfileRepository = fitnessProfileRepository;
+}
 
     @Override
     public List<GymProgramDto> getAllGymPrograms() {
@@ -428,4 +437,69 @@ public GymProgramDto updateGymProgram(Long id, GymProgramDto gymProgramDto) {
 
         return new UserGymProgramDto(updatedUserProgram);
     }
+   @Override
+public List<GymSessionDto> getSuggestedSessionsForUser() {
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    User currentUser = userRepository.findByEmail(authentication.getName())
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+    // Get user's fitness profile
+    Optional<FitnessProfile> fitnessProfileOpt = fitnessProfileRepository.findByUserId(currentUser.getId());
+    
+    List<GymProgram> suggestedPrograms = new ArrayList<>();
+    
+    if (fitnessProfileOpt.isPresent()) {
+        FitnessProfile fitnessProfile = fitnessProfileOpt.get();
+        String primaryGoal = fitnessProfile.getPrimaryGoal() != null ? 
+                fitnessProfile.getPrimaryGoal().name() : null;
+        
+        // Priority 1: Match targetGoals with primaryGoal
+        if (primaryGoal != null) {
+            List<GymProgram> allPrograms = gymProgramRepository.findByIsActiveTrue();
+            suggestedPrograms = allPrograms.stream()
+                    .filter(p -> p.getTargetGoals() != null && 
+                            p.getTargetGoals().contains(primaryGoal))
+                    .collect(Collectors.toList());
+        }
+        
+        // Priority 2: If no match, use difficulty level
+        if (suggestedPrograms.isEmpty() && fitnessProfile.getFitnessLevel() != null) {
+            GymProgram.DifficultyLevel difficulty;
+            switch (fitnessProfile.getFitnessLevel()) {
+                case BEGINNER:
+                    difficulty = GymProgram.DifficultyLevel.BEGINNER;
+                    break;
+                case INTERMEDIATE:
+                    difficulty = GymProgram.DifficultyLevel.INTERMEDIATE;
+                    break;
+                case ADVANCED:
+                case EXPERT:
+                    difficulty = GymProgram.DifficultyLevel.ADVANCED;
+                    break;
+                default:
+                    difficulty = GymProgram.DifficultyLevel.BEGINNER;
+            }
+            suggestedPrograms = gymProgramRepository.findByDifficultyLevel(difficulty);
+        }
+    }
+    
+    // Fallback: get all active programs
+    if (suggestedPrograms.isEmpty()) {
+        suggestedPrograms = gymProgramRepository.findByIsActiveTrue();
+    }
+    
+    // Collect sessions from suggested programs
+    List<GymSessionDto> allSessions = new ArrayList<>();
+    for (GymProgram program : suggestedPrograms) {
+        for (GymSession session : program.getSessions()) {
+            GymSessionDto dto = new GymSessionDto(session);
+            dto.setProgramTitle(program.getTitle());
+            allSessions.add(dto);
+        }
+    }
+    
+    // Shuffle and limit to 6 sessions
+    Collections.shuffle(allSessions);
+    return allSessions.stream().limit(6).collect(Collectors.toList());
+}
 }

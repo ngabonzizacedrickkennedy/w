@@ -251,4 +251,8 @@ public class GymProgramController {
         int progressPercentage = completedSessionService.calculateProgressPercentage(userId, programId);
         return ResponseEntity.ok(Map.of("progressPercentage", progressPercentage));
     }
+    @GetMapping("/suggested-sessions")
+public ResponseEntity<List<GymSessionDto>> getSuggestedSessions() {
+    return ResponseEntity.ok(gymProgramService.getSuggestedSessionsForUser());
+}
 }

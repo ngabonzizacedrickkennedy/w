@@ -44,4 +44,5 @@ public interface GymProgramService {
     UserGymProgramDto updateUserGymProgramStatus(Long userId, Long programId, String status);
     
     UserGymProgramDto updateLastWatchedSession(Long userId, Long programId, Long sessionId);
+    List<GymSessionDto> getSuggestedSessionsForUser();
 }
