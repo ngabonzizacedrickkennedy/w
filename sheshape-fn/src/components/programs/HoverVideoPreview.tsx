@@ -1,4 +1,3 @@
-// src/components/programs/HoverVideoPreview.tsx
 "use client";
 
 import { useRef, useState } from "react";
@@ -18,26 +17,46 @@ export function HoverVideoPreview({
 }: HoverVideoPreviewProps) {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isHovered, setIsHovered] = useState(false);
+  const [hasError, setHasError] = useState(false);
+
+  // Validate video URL
+  const isValidVideoUrl = (url: string): boolean => {
+    if (!url || url.trim() === "") return false;
+    
+    // Check if it's a valid URL format
+    try {
+      new URL(url);
+      return true;
+    } catch {
+      return false;
+    }
+  };
 
   const handleMouseEnter = () => {
     setIsHovered(true);
-    if (videoRef.current) {
+    if (videoRef.current && !hasError) {
       videoRef.current.play().catch((error) => {
         console.error("Video play failed:", error);
+        setHasError(true);
       });
     }
   };
 
   const handleMouseLeave = () => {
     setIsHovered(false);
-    if (videoRef.current) {
+    if (videoRef.current && !hasError) {
       videoRef.current.pause();
-      videoRef.current.currentTime = 0; // Reset to start
+      videoRef.current.currentTime = 0;
     }
   };
 
-  // If no video URL, show fallback
-  if (!videoUrl || videoUrl.trim() === "") {
+  const handleError = () => {
+    console.error("Video failed to load:", videoUrl);
+    setHasError(true);
+  };
+
+  // If no video URL or invalid URL or has error, show fallback
+  if (!isValidVideoUrl(videoUrl) || hasError) {
     return (
       <div className={cn("relative overflow-hidden bg-neutral-900 flex items-center justify-center", className)}>
         <Video className="h-12 w-12 text-neutral-600" />
@@ -59,7 +78,9 @@ export function HoverVideoPreview({
         muted
         playsInline
         className="w-full h-full object-cover transition-transform duration-300 hover:scale-105"
-        preload="metadata" // Loads first frame
+        preload="metadata"
+        onError={handleError}
+        onLoadedMetadata={() => setHasError(false)}
       />
       {children}
     </div>
