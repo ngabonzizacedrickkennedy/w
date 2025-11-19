@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -9,7 +9,6 @@ import { useEnhancedCart } from "@/context/EnhancedCartContext";
 import { EnhancedCartDrawer } from "@/components/cart/EnhancedCartDrawer";
 import { NotificationDropdown } from "@/components/common/NotificationDropdown";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
-import { contactService } from "@/services/contactService";
 import {
   Search,
   ShoppingCart,
@@ -20,7 +19,6 @@ import {
   HelpCircle,
   Grid,
   LayoutDashboard,
-  MessageSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -32,43 +30,27 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
 
 export function DashboardHeader() {
   const [searchQuery, setSearchQuery] = useState("");
-  const [unreadCount, setUnreadCount] = useState(0);
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const { totalItems } = useEnhancedCart();
 
+  // Check if the user is an admin
   const isAdmin = user?.role === "ADMIN";
 
-  // Load unread message count for admins
-  useEffect(() => {
-    if (isAdmin) {
-      loadUnreadCount();
-      // Refresh count every 30 seconds
-      const interval = setInterval(loadUnreadCount, 30000);
-      return () => clearInterval(interval);
-    }
-  }, [isAdmin]);
-
-  const loadUnreadCount = async () => {
-    try {
-      const count = await contactService.getUnreadCount();
-      setUnreadCount(count);
-    } catch (error) {
-      // Silent fail - don't spam console
-    }
-  };
-
+  // Utility to get page title from pathname
   const getPageTitle = () => {
+    // Handle special cases
     if (pathname === "/dashboard") return "Dashboard";
     if (pathname === "/admin") return "Admin Dashboard";
 
+    // For paths like /admin/users, /my-programs, etc.
     const parts = pathname.split("/");
     const lastPart = parts[parts.length - 1];
 
+    // Convert kebab-case to Title Case and remove hyphens
     return lastPart
       .split("-")
       .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -109,30 +91,10 @@ export function DashboardHeader() {
             />
           </div>
 
-          {/* Admin Messages - Only for admin */}
-          {isAdmin && (
-            <Link href="/admin/messages">
-              <button
-                className="relative p-2 text-neutral-600 dark:text-neutral-400 hover:text-primary dark:hover:text-primary-400 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                aria-label="Messages"
-              >
-                <MessageSquare className="h-5 w-5" />
-                {unreadCount > 0 && (
-                  <Badge
-                    variant="destructive"
-                    className="absolute -top-1 -right-1 h-5 w-5 flex items-center justify-center p-0 text-xs font-bold"
-                  >
-                    {unreadCount > 9 ? "9+" : unreadCount}
-                  </Badge>
-                )}
-              </button>
-            </Link>
-          )}
-
           {/* Theme Toggle */}
           <ThemeToggle />
 
-          {/* Cart button with drawer */}
+          {/* Cart button with drawer - using custom trigger */}
           <EnhancedCartDrawer>
             <button
               className="relative p-2 text-neutral-600 dark:text-neutral-400 hover:text-primary dark:hover:text-primary-400 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800"
@@ -147,7 +109,7 @@ export function DashboardHeader() {
             </button>
           </EnhancedCartDrawer>
 
-          {/* User notifications */}
+          {/* User notifications - Real notifications from backend */}
           <NotificationDropdown />
 
           {/* Quick actions */}

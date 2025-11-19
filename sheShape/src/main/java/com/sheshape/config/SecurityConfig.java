@@ -73,6 +73,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/home-settings/**").permitAll()
                         .requestMatchers("/api/feedbacks/success-stories").permitAll()
                         .requestMatchers("/api/feedbacks/stats").permitAll()
+                        .requestMatchers("/api/faqs/**").permitAll()
+                        .requestMatchers("/api/contact").permitAll()
                         // Public endpoints - No authentication required
                         .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
 
