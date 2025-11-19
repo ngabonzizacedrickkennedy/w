@@ -76,7 +76,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/faqs/**").permitAll()
                         .requestMatchers("/api/contact").permitAll()
                         // Public endpoints - No authentication required
-                        .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()
+                        .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()  
 
                         // Blog endpoints
                         .requestMatchers("/api/blog/posts").permitAll()
