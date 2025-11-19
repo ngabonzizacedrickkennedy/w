@@ -1,23 +1,33 @@
-import { api,} from '@/lib/api';
-import { ContactMessage } from '@/types/contact';
+import { api } from '@/lib/api';
+
+export interface ContactMessage {
+  id: number;
+  name: string;
+  email: string;
+  subject: string;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+  readAt?: string;
+}
 
 export const contactMessageService = {
-  getAllMessages: async (): Promise<ContactMessage[]> => {
+  async getAllMessages(): Promise<ContactMessage[]> {
     const response = await api.get('/api/contact-messages');
     return response.data;
   },
 
-  getUnreadMessages: async (): Promise<ContactMessage[]> => {
+  async getUnreadMessages(): Promise<ContactMessage[]> {
     const response = await api.get('/api/contact-messages/unread');
     return response.data;
   },
 
-  getUnreadCount: async (): Promise<number> => {
+  async getUnreadCount(): Promise<number> {
     const response = await api.get('/api/contact-messages/unread-count');
     return response.data.count;
   },
 
-  markAsRead: async (id: number): Promise<ContactMessage> => {
+  async markAsRead(id: number): Promise<ContactMessage> {
     const response = await api.patch(`/api/contact-messages/${id}/read`);
     return response.data;
   },
