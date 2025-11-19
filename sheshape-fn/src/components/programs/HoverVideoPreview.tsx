@@ -18,12 +18,10 @@ export function HoverVideoPreview({
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isHovered, setIsHovered] = useState(false);
   const [hasError, setHasError] = useState(false);
+  const [isPlaying, setIsPlaying] = useState(false);
 
-  // Validate video URL
   const isValidVideoUrl = (url: string): boolean => {
     if (!url || url.trim() === "") return false;
-    
-    // Check if it's a valid URL format
     try {
       new URL(url);
       return true;
@@ -32,30 +30,33 @@ export function HoverVideoPreview({
     }
   };
 
-  const handleMouseEnter = () => {
+  const handleMouseEnter = async () => {
     setIsHovered(true);
-    if (videoRef.current && !hasError) {
-      videoRef.current.play().catch((error) => {
-        console.error("Video play failed:", error);
-        setHasError(true);
-      });
+    if (videoRef.current && !hasError && !isPlaying) {
+      try {
+        await videoRef.current.play();
+        setIsPlaying(true);
+      } catch (error) {
+        // Silently handle - no console error
+        setIsPlaying(false);
+      }
     }
   };
 
   const handleMouseLeave = () => {
     setIsHovered(false);
-    if (videoRef.current && !hasError) {
+    if (videoRef.current && isPlaying) {
       videoRef.current.pause();
       videoRef.current.currentTime = 0;
+      setIsPlaying(false);
     }
   };
 
   const handleError = () => {
-    console.error("Video failed to load:", videoUrl);
     setHasError(true);
+    setIsPlaying(false);
   };
 
-  // If no video URL or invalid URL or has error, show fallback
   if (!isValidVideoUrl(videoUrl) || hasError) {
     return (
       <div className={cn("relative overflow-hidden bg-neutral-900 flex items-center justify-center", className)}>

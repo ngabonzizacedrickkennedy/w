@@ -33,7 +33,7 @@ export const notificationService = {
   },
 
   async markAllAsRead(): Promise<void> {
-    const response = await fetch(`${API_BASE_URL}/notifications/read-all`, {
+    const response = await fetch(`${API_BASE_URL}/notifications/mark-all-read`, {
       method: 'PUT',
       headers: {
         'Authorization': `Bearer ${localStorage.getItem('token')}`,
@@ -71,6 +71,7 @@ export const notificationService = {
       throw new Error('Failed to fetch unread count');
     }
     
-    return response.json();
+    const data = await response.json();
+    return data.unreadCount;
   },
 };

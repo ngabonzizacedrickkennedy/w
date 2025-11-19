@@ -49,5 +49,6 @@ public class GymSessionDto {
         this.programId = session.getProgram().getId();
         this.createdAt = session.getCreatedAt();
         this.updatedAt = session.getUpdatedAt();
+        this.programTitle = session.getTitle();
     }
 }

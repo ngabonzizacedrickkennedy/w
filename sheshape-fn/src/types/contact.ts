@@ -1,11 +1,10 @@
-export interface ContactFormData {
+export interface ContactMessage {
+  id: number;
   name: string;
   email: string;
   subject: string;
   message: string;
-}
-
-export interface ContactResponse {
-  success: boolean;
-  message: string;
+  isRead: boolean;
+  createdAt: string;
+  readAt?: string;
 }
