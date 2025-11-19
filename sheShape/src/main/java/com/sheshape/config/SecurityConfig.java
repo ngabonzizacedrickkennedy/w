@@ -69,7 +69,7 @@ public class SecurityConfig {
                         })
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
+                        
                         .requestMatchers("/api/auth/**").permitAll()
                         .requestMatchers("/api/home-settings/**").permitAll()
                         .requestMatchers("/api/feedbacks/success-stories").permitAll()
