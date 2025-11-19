@@ -25,6 +25,7 @@ import {
   User,
   FilePlus,
   Heart,
+  MessageSquare,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence, motion } from "framer-motion";
@@ -36,6 +37,7 @@ const adminNavigation = [
   { name: "Nutrition Plans", href: "/admin/nutrition", icon: Utensils },
   { name: "Products", href: "/admin/products", icon: Package },
    { name: "Authority Request", href: "/admin/authority-requests", icon: Shield },
+   { name: "Messages", href: "/admin/messages", icon: MessageSquare },
   { name: "Orders", href: "/admin/orders", icon: ShoppingBag },
   { name: "Blog", href: "/admin/blog", icon: FileText },
   { name: "Home Settings", href: "/admin/home-settings", icon: Home },

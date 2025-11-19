@@ -7,7 +7,7 @@ interface ContactFormData {
   message: string;
 }
 
-interface ContactMessage {
+export interface ContactMessage {
   id: number;
   name: string;
   email: string;

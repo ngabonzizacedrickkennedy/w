@@ -71,6 +71,7 @@ const adminNavigation = [
   { name: "Programs", href: "/admin/programs", icon: Dumbbell },
   { name: "Nutrition Plans", href: "/admin/nutrition", icon: Utensils },
   { name: "Products", href: "/admin/products", icon: Package },
+   
   { name: "Orders", href: "/admin/orders", icon: ShoppingBag },
   { name: "Blog", href: "/admin/blog", icon: FileText },
   { name: "Home Settings", href: "/admin/home-settings", icon: Home },
