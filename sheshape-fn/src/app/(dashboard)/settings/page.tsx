@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -43,22 +43,52 @@ export default function SettingsPage() {
   const [isLoading, setIsLoading] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
 
-  // Profile form state
+  // Profile form state - FIXED: Initialize as empty and update via useEffect
   const [profileData, setProfileData] = useState({
-    firstName: user?.profile?.firstName || "",
-    lastName: user?.profile?.lastName || "",
-    phoneNumber: user?.profile?.phoneNumber || "",
-    dateOfBirth: user?.profile?.dateOfBirth || "",
-    gender: user?.profile?.gender || "",
-    heightCm: user?.profile?.heightCm || "",
-    currentWeightKg: user?.profile?.currentWeightKg || "",
-    targetWeightKg: user?.profile?.targetWeightKg || "",
-    fitnessLevel: user?.profile?.fitnessLevel || "",
-    primaryGoal: user?.profile?.primaryGoal || "",
-    workoutFrequency: user?.profile?.workoutFrequency || "",
-    timezone: user?.profile?.timezone || "",
-    language: user?.profile?.language || "en",
+    firstName: "",
+    lastName: "",
+    phoneNumber: "",
+    dateOfBirth: "",
+    gender: "",
+    heightCm: "",
+    currentWeightKg: "",
+    targetWeightKg: "",
+    fitnessLevel: "",
+    primaryGoal: "",
+    workoutFrequency: "",
+    timezone: "",
+    language: "en",
   });
+
+  // CRITICAL FIX: Update state when user data changes
+  useEffect(() => {
+    if (user?.profile) {
+      setProfileData({
+        firstName: user.profile.firstName || "",
+        lastName: user.profile.lastName || "",
+        phoneNumber: user.profile.phoneNumber || "",
+        dateOfBirth: user.profile.dateOfBirth || "",
+        gender: user.profile.gender || "",
+        heightCm: user.profile.heightCm?.toString() || "",
+        currentWeightKg: user.profile.currentWeightKg?.toString() || "",
+        targetWeightKg: user.profile.targetWeightKg?.toString() || "",
+        fitnessLevel: user.profile.fitnessLevel || "",
+        primaryGoal: user.profile.primaryGoal || "",
+        workoutFrequency: user.profile.workoutFrequency?.toString() || "",
+        timezone: user.profile.timezone || "",
+        language: user.profile.language || "en",
+      });
+      
+      setNotifications({
+        emailNotifications: user.profile.emailNotifications ?? true,
+        pushNotifications: user.profile.pushNotifications ?? true,
+      });
+
+      setPrivacySettings({
+        privacyLevel: user.profile.privacyLevel || "PRIVATE",
+      });
+    }
+  }, [user]);
 
   // Password form state
   const [passwordData, setPasswordData] = useState({
@@ -69,67 +99,74 @@ export default function SettingsPage() {
 
   // Notification settings
   const [notifications, setNotifications] = useState({
-    emailNotifications: user?.profile?.emailNotifications ?? true,
-    pushNotifications: user?.profile?.pushNotifications ?? true,
+    emailNotifications: true,
+    pushNotifications: true,
   });
 
   // Privacy settings
-  type PrivacyLevel = "PUBLIC" | "FRIENDS" | "PRIVATE";
-  const [privacyLevel, setPrivacyLevel] = useState<PrivacyLevel>(
-    (user?.profile?.privacyLevel as PrivacyLevel) || "PRIVATE"
-  );
+  const [privacySettings, setPrivacySettings] = useState({
+    privacyLevel: "PRIVATE",
+  });
 
-  const handleProfileUpdate = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsLoading(true);
-
-    try {
-      const updateData: any = {};
-
-      // Only include fields that have values
-      Object.entries(profileData).forEach(([key, value]) => {
-        if (value !== "" && value !== null && value !== undefined) {
-          updateData[key] = value;
-        }
-      });
-
-      await updateProfile(updateData);
-      toast.success("Profile updated successfully!");
-    } catch (error) {
-      console.error("Failed to update profile:", error);
-      toast.error("Failed to update profile. Please try again.");
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
+  // Handle image upload
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please select an image file");
-      return;
-    }
-
+    // Validate file size (5MB)
     if (file.size > 5 * 1024 * 1024) {
-      toast.error("Image size should not exceed 5MB");
+      toast.error("File size must be less than 5MB");
       return;
     }
 
-    setImageUploading(true);
+    // Validate file type
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload an image file");
+      return;
+    }
+
     try {
+      setImageUploading(true);
       await uploadProfileImage(file);
-      toast.success("Profile picture updated successfully!");
+      toast.success("Profile picture updated successfully");
     } catch (error) {
-      console.error("Failed to upload image:", error);
-      toast.error("Failed to upload image. Please try again.");
+      toast.error("Failed to upload profile picture");
     } finally {
       setImageUploading(false);
     }
   };
 
-  const handlePasswordUpdate = async (e: React.FormEvent) => {
+  // Handle profile update
+  const handleProfileUpdate = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsLoading(true);
+
+    try {
+      await updateProfile({
+        firstName: profileData.firstName || undefined,
+        lastName: profileData.lastName || undefined,
+        phoneNumber: profileData.phoneNumber || undefined,
+        dateOfBirth: profileData.dateOfBirth || undefined,
+        gender: profileData.gender as any || undefined,
+        heightCm: profileData.heightCm ? Number(profileData.heightCm) : undefined,
+        currentWeightKg: profileData.currentWeightKg ? Number(profileData.currentWeightKg) : undefined,
+        targetWeightKg: profileData.targetWeightKg ? Number(profileData.targetWeightKg) : undefined,
+        fitnessLevel: profileData.fitnessLevel as any || undefined,
+        primaryGoal: profileData.primaryGoal as any || undefined,
+        workoutFrequency: profileData.workoutFrequency ? Number(profileData.workoutFrequency) : undefined,
+        timezone: profileData.timezone || undefined,
+        language: profileData.language || undefined,
+      });
+      toast.success("Profile updated successfully");
+    } catch (error) {
+      toast.error("Failed to update profile");
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  // Handle password change
+  const handlePasswordChange = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (passwordData.newPassword !== passwordData.confirmPassword) {
@@ -138,7 +175,7 @@ export default function SettingsPage() {
     }
 
     if (passwordData.newPassword.length < 8) {
-      toast.error("Password must be at least 8 characters long");
+      toast.error("Password must be at least 8 characters");
       return;
     }
 
@@ -148,27 +185,28 @@ export default function SettingsPage() {
         passwordData.currentPassword,
         passwordData.newPassword
       );
-      toast.success("Password updated successfully!");
+      toast.success("Password updated successfully");
       setPasswordData({
         currentPassword: "",
         newPassword: "",
         confirmPassword: "",
       });
     } catch (error) {
-      console.error("Failed to update password:", error);
-      toast.error(
-        "Failed to update password. Please check your current password."
-      );
+      toast.error("Failed to update password");
     } finally {
       setIsLoading(false);
     }
   };
 
+  // Handle notification settings update
   const handleNotificationUpdate = async () => {
     setIsLoading(true);
     try {
-      await updateProfile(notifications);
-      toast.success("Notification settings updated!");
+      await updateProfile({
+        emailNotifications: notifications.emailNotifications,
+        pushNotifications: notifications.pushNotifications,
+      });
+      toast.success("Notification settings updated");
     } catch (error) {
       toast.error("Failed to update notification settings");
     } finally {
@@ -176,11 +214,14 @@ export default function SettingsPage() {
     }
   };
 
+  // Handle privacy settings update
   const handlePrivacyUpdate = async () => {
     setIsLoading(true);
     try {
-      await updateProfile({ privacyLevel });
-      toast.success("Privacy settings updated!");
+      await updateProfile({
+        privacyLevel: privacySettings.privacyLevel as any,
+      });
+      toast.success("Privacy settings updated");
     } catch (error) {
       toast.error("Failed to update privacy settings");
     } finally {
@@ -402,7 +443,6 @@ export default function SettingsPage() {
                     <Input
                       id="currentWeightKg"
                       type="number"
-                      step="0.1"
                       value={profileData.currentWeightKg}
                       onChange={(e) =>
                         setProfileData({
@@ -417,7 +457,6 @@ export default function SettingsPage() {
                     <Input
                       id="targetWeightKg"
                       type="number"
-                      step="0.1"
                       value={profileData.targetWeightKg}
                       onChange={(e) =>
                         setProfileData({
@@ -483,12 +522,12 @@ export default function SettingsPage() {
 
                 <div className="space-y-2">
                   <Label htmlFor="workoutFrequency">
-                    Workout Frequency (days per week)
+                    Workout Frequency (per week)
                   </Label>
                   <Input
                     id="workoutFrequency"
                     type="number"
-                    min="0"
+                    min="1"
                     max="7"
                     value={profileData.workoutFrequency}
                     onChange={(e) =>
@@ -500,26 +539,28 @@ export default function SettingsPage() {
                   />
                 </div>
 
-                <Button type="submit" disabled={isLoading} className="w-full">
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Saving...
-                    </>
-                  ) : (
-                    <>
-                      <Save className="h-4 w-4 mr-2" />
-                      Save Changes
-                    </>
-                  )}
-                </Button>
+                <div className="flex justify-end">
+                  <Button type="submit" disabled={isLoading}>
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Saving...
+                      </>
+                    ) : (
+                      <>
+                        <Save className="h-4 w-4 mr-2" />
+                        Save Changes
+                      </>
+                    )}
+                  </Button>
+                </div>
               </form>
             </CardContent>
           </Card>
         </TabsContent>
 
         {/* Security Tab */}
-        <TabsContent value="security">
+        <TabsContent value="security" className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Change Password</CardTitle>
@@ -528,7 +569,7 @@ export default function SettingsPage() {
               </CardDescription>
             </CardHeader>
             <CardContent>
-              <form onSubmit={handlePasswordUpdate} className="space-y-4">
+              <form onSubmit={handlePasswordChange} className="space-y-4">
                 <div className="space-y-2">
                   <Label htmlFor="currentPassword">Current Password</Label>
                   <Input
@@ -574,26 +615,25 @@ export default function SettingsPage() {
                     required
                   />
                 </div>
-                <Button type="submit" disabled={isLoading} className="w-full">
-                  {isLoading ? (
-                    <>
-                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                      Updating...
-                    </>
-                  ) : (
-                    <>
-                      <Lock className="h-4 w-4 mr-2" />
-                      Update Password
-                    </>
-                  )}
-                </Button>
+                <div className="flex justify-end">
+                  <Button type="submit" disabled={isLoading}>
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                        Updating...
+                      </>
+                    ) : (
+                      "Update Password"
+                    )}
+                  </Button>
+                </div>
               </form>
             </CardContent>
           </Card>
         </TabsContent>
 
         {/* Notifications Tab */}
-        <TabsContent value="notifications">
+        <TabsContent value="notifications" className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Notification Preferences</CardTitle>
@@ -601,12 +641,12 @@ export default function SettingsPage() {
                 Manage how you receive notifications
               </CardDescription>
             </CardHeader>
-            <CardContent className="space-y-6">
+            <CardContent className="space-y-4">
               <div className="flex items-center justify-between">
                 <div className="space-y-0.5">
                   <Label>Email Notifications</Label>
                   <p className="text-sm text-muted-foreground">
-                    Receive updates and notifications via email
+                    Receive notifications via email
                   </p>
                 </div>
                 <Switch
@@ -624,7 +664,7 @@ export default function SettingsPage() {
                 <div className="space-y-0.5">
                   <Label>Push Notifications</Label>
                   <p className="text-sm text-muted-foreground">
-                    Receive push notifications on your device
+                    Receive push notifications on your devices
                   </p>
                 </div>
                 <Switch
@@ -637,43 +677,41 @@ export default function SettingsPage() {
                   }
                 />
               </div>
-              <Button
-                onClick={handleNotificationUpdate}
-                disabled={isLoading}
-                className="w-full"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4 mr-2" />
-                    Save Preferences
-                  </>
-                )}
-              </Button>
+              <div className="flex justify-end pt-4">
+                <Button onClick={handleNotificationUpdate} disabled={isLoading}>
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Save Preferences
+                    </>
+                  )}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
 
         {/* Privacy Tab */}
-        <TabsContent value="privacy">
+        <TabsContent value="privacy" className="space-y-6">
           <Card>
             <CardHeader>
               <CardTitle>Privacy Settings</CardTitle>
               <CardDescription>
-                Control who can see your profile information
+                Control who can see your information
               </CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="privacyLevel">Profile Visibility</Label>
                 <Select
-                  value={privacyLevel}
+                  value={privacySettings.privacyLevel}
                   onValueChange={(value) =>
-                    setPrivacyLevel(value as PrivacyLevel)
+                    setPrivacySettings({ ...privacySettings, privacyLevel: value })
                   }
                 >
                   <SelectTrigger>
@@ -681,34 +719,35 @@ export default function SettingsPage() {
                   </SelectTrigger>
                   <SelectContent>
                     <SelectItem value="PUBLIC">
-                      Public - Anyone can see your profile
+                      Public - Everyone can see
                     </SelectItem>
                     <SelectItem value="FRIENDS">
-                      Friends - Only your connections can see
+                      Friends - Only your friends
                     </SelectItem>
                     <SelectItem value="PRIVATE">
-                      Private - Only you can see your profile
+                      Private - Only you
                     </SelectItem>
                   </SelectContent>
                 </Select>
+                <p className="text-sm text-muted-foreground">
+                  Choose who can view your profile and activity
+                </p>
               </div>
-              <Button
-                onClick={handlePrivacyUpdate}
-                disabled={isLoading}
-                className="w-full"
-              >
-                {isLoading ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" />
-                    Saving...
-                  </>
-                ) : (
-                  <>
-                    <Save className="h-4 w-4 mr-2" />
-                    Save Settings
-                  </>
-                )}
-              </Button>
+              <div className="flex justify-end pt-4">
+                <Button onClick={handlePrivacyUpdate} disabled={isLoading}>
+                  {isLoading ? (
+                    <>
+                      <Loader2 className="h-4 w-4 mr-2 animate-spin" />
+                      Saving...
+                    </>
+                  ) : (
+                    <>
+                      <Save className="h-4 w-4 mr-2" />
+                      Save Settings
+                    </>
+                  )}
+                </Button>
+              </div>
             </CardContent>
           </Card>
         </TabsContent>
