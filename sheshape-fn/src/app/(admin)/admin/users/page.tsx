@@ -134,20 +134,23 @@ export default function AdminUsersPage() {
   };
 
   // Get role color for badges
-  const getRoleColor = (role: string) => {
-    switch (role.toLowerCase()) {
-      case 'admin':
-        return 'bg-red-100 text-red-800 border-red-200';
-      case 'trainer':
-        return 'bg-green-100 text-green-800 border-green-200';
-      case 'nutritionist':
-        return 'bg-purple-100 text-purple-800 border-purple-200';
-      case 'client':
-        return 'bg-blue-100 text-blue-800 border-blue-200';
-      default:
-        return 'bg-gray-100 text-gray-800 border-gray-200';
-    }
-  };
+  // Get role color for badges
+const getRoleColor = (role: string | null) => {
+  if (!role) return 'bg-gray-100 text-gray-800 border-gray-200';
+  
+  switch (role.toLowerCase()) {
+    case 'admin':
+      return 'bg-red-100 text-red-800 border-red-200';
+    case 'trainer':
+      return 'bg-green-100 text-green-800 border-green-200';
+    case 'nutritionist':
+      return 'bg-purple-100 text-purple-800 border-purple-200';
+    case 'client':
+      return 'bg-blue-100 text-blue-800 border-blue-200';
+    default:
+      return 'bg-gray-100 text-gray-800 border-gray-200';
+  }
+};
 
   // Get user display name
   const getUserDisplayName = (user: User) => {
