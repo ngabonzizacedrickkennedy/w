@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { profileService } from "@/services/profileService";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -42,8 +43,9 @@ export default function SettingsPage() {
   const { user, updateProfile, uploadProfileImage, updatePassword } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
   const [imageUploading, setImageUploading] = useState(false);
+  const [dataLoading, setDataLoading] = useState(true);
 
-  // Profile form state - FIXED: Initialize as empty and update via useEffect
+  // Profile form state
   const [profileData, setProfileData] = useState({
     firstName: "",
     lastName: "",
@@ -59,36 +61,6 @@ export default function SettingsPage() {
     timezone: "",
     language: "en",
   });
-
-  // CRITICAL FIX: Update state when user data changes
-  useEffect(() => {
-    if (user?.profile) {
-      setProfileData({
-        firstName: user.profile.firstName || "",
-        lastName: user.profile.lastName || "",
-        phoneNumber: user.profile.phoneNumber || "",
-        dateOfBirth: user.profile.dateOfBirth || "",
-        gender: user.profile.gender || "",
-        heightCm: user.profile.heightCm?.toString() || "",
-        currentWeightKg: user.profile.currentWeightKg?.toString() || "",
-        targetWeightKg: user.profile.targetWeightKg?.toString() || "",
-        fitnessLevel: user.profile.fitnessLevel || "",
-        primaryGoal: user.profile.primaryGoal || "",
-        workoutFrequency: user.profile.workoutFrequency?.toString() || "",
-        timezone: user.profile.timezone || "",
-        language: user.profile.language || "en",
-      });
-      
-      setNotifications({
-        emailNotifications: user.profile.emailNotifications ?? true,
-        pushNotifications: user.profile.pushNotifications ?? true,
-      });
-
-      setPrivacySettings({
-        privacyLevel: user.profile.privacyLevel || "PRIVATE",
-      });
-    }
-  }, [user]);
 
   // Password form state
   const [passwordData, setPasswordData] = useState({
@@ -107,6 +79,51 @@ export default function SettingsPage() {
   const [privacySettings, setPrivacySettings] = useState({
     privacyLevel: "PRIVATE",
   });
+
+  // CRITICAL FIX: Fetch full profile data from /api/profile endpoint
+  useEffect(() => {
+    const fetchFullProfile = async () => {
+      try {
+        setDataLoading(true);
+        const fullProfile = await profileService.getUserProfile();
+        
+        // Update state with full profile data
+        setProfileData({
+          firstName: fullProfile.firstName || "",
+          lastName: fullProfile.lastName || "",
+          phoneNumber: fullProfile.phoneNumber || "",
+          dateOfBirth: fullProfile.dateOfBirth || "",
+          gender: fullProfile.gender || "",
+          heightCm: fullProfile.heightCm?.toString() || "",
+          currentWeightKg: fullProfile.currentWeightKg?.toString() || "",
+          targetWeightKg: fullProfile.targetWeightKg?.toString() || "",
+          fitnessLevel: fullProfile.fitnessLevel || "",
+          primaryGoal: fullProfile.primaryGoal || "",
+          workoutFrequency: fullProfile.workoutFrequency?.toString() || "",
+          timezone: fullProfile.timezone || "",
+          language: fullProfile.language || "en",
+        });
+        
+        setNotifications({
+          emailNotifications: fullProfile.emailNotifications ?? true,
+          pushNotifications: fullProfile.pushNotifications ?? true,
+        });
+
+        setPrivacySettings({
+          privacyLevel: fullProfile.privacyLevel || "PRIVATE",
+        });
+      } catch (error) {
+        console.error("Failed to fetch full profile:", error);
+        toast.error("Failed to load profile data");
+      } finally {
+        setDataLoading(false);
+      }
+    };
+
+    if (user) {
+      fetchFullProfile();
+    }
+  }, [user]);
 
   // Handle image upload
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -242,6 +259,14 @@ export default function SettingsPage() {
     user?.profile?.firstName && user?.profile?.lastName
       ? `${user.profile.firstName} ${user.profile.lastName}`
       : user?.username || "User";
+
+  if (dataLoading) {
+    return (
+      <div className="container max-w-5xl mx-auto px-4 py-8 flex items-center justify-center min-h-screen">
+        <Loader2 className="h-8 w-8 animate-spin" />
+      </div>
+    );
+  }
 
   return (
     <div className="container max-w-5xl mx-auto px-4 py-8">

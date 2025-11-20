@@ -39,6 +39,7 @@ const adminNavigation = [
    { name: "Authority Request", href: "/admin/authority-requests", icon: Shield },
    { name: "Messages", href: "/admin/messages", icon: MessageSquare },
   { name: "Orders", href: "/admin/orders", icon: ShoppingBag },
+  { name: 'Company Settings', href: '/admin/company-settings', icon: Settings },
   { name: "Blog", href: "/admin/blog", icon: FileText },
   { name: "Home Settings", href: "/admin/home-settings", icon: Home },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart },

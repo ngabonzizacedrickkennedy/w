@@ -6,7 +6,6 @@ import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import * as z from 'zod';
 import { toast } from 'react-toastify';
-import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -33,6 +32,8 @@ import {
 } from '@/components/ui/accordion';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
 import { contactService } from '@/services/contactService';
+import { companySettingsService } from '@/services/companySettingsService';
+import { CompanySettings } from '@/types/settings';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 
 // Form schema using zod
@@ -47,7 +48,7 @@ type ContactFormValues = z.infer<typeof contactFormSchema>;
 
 // Updated interface to match backend response (id should be number/Long)
 interface FAQItem {
-  id: number; // Changed from number to match backend Long type
+  id: number;
   question: string;
   answer: string;
   category?: string;
@@ -96,6 +97,8 @@ export default function ContactPage(): JSX.Element {
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [faqs, setFaqs] = useState<FAQItem[]>(staticFaqs);
   const [faqsLoading, setFaqsLoading] = useState<boolean>(true);
+  const [companySettings, setCompanySettings] = useState<CompanySettings | null>(null);
+  const [isLoadingSettings, setIsLoadingSettings] = useState<boolean>(true);
   
   const {
     register,
@@ -105,6 +108,22 @@ export default function ContactPage(): JSX.Element {
   } = useForm<ContactFormValues>({
     resolver: zodResolver(contactFormSchema),
   });
+
+  // Fetch company settings
+  useEffect(() => {
+    const loadCompanySettings = async (): Promise<void> => {
+      try {
+        const settings = await companySettingsService.getCompanySettings();
+        setCompanySettings(settings);
+      } catch (error: unknown) {
+        console.error('Failed to load company settings:', error);
+      } finally {
+        setIsLoadingSettings(false);
+      }
+    };
+    
+    loadCompanySettings();
+  }, []);
 
   // Fetch FAQs from backend
   useEffect(() => {
@@ -174,6 +193,15 @@ export default function ContactPage(): JSX.Element {
     }
   };
 
+  const getGoogleMapsEmbedUrl = (): string | null => {
+    if (!companySettings?.latitude || !companySettings?.longitude) return null;
+    
+    const apiKey = companySettings.googleMapsApiKey;
+    if (!apiKey) return null;
+
+    return `https://www.google.com/maps/embed/v1/place?key=${apiKey}&q=${companySettings.latitude},${companySettings.longitude}&zoom=15`;
+  };
+
   return (
     <div className="pt-24 pb-16">
       {/* Contact Hero Section */}
@@ -196,105 +224,120 @@ export default function ContactPage(): JSX.Element {
             <div>
               <h2 className="mb-8">Contact Information</h2>
               
-              <div className="space-y-8 mb-12">
-                <div className="flex items-start">
-                  <div className="mt-1 mr-4 w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
-                    <Mail className="h-5 w-5 text-primary" />
+              {isLoadingSettings ? (
+                <div className="flex justify-center py-12">
+                  <LoadingSpinner size="lg" />
+                </div>
+              ) : (
+                <>
+                  <div className="space-y-8 mb-12">
+                    <div className="flex items-start">
+                      <div className="mt-1 mr-4 w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
+                        <Mail className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-medium mb-1">Email</h3>
+                        <p className="text-neutral-600 mb-1">General Inquiries:</p>
+                        <a href={`mailto:${companySettings?.contactEmail || 'info@sheshape.com'}`} className="text-primary hover:underline">
+                          {companySettings?.contactEmail || 'info@sheshape.com'}
+                        </a>
+                        <p className="text-neutral-600 mb-1 mt-3">Support:</p>
+                        <a href={`mailto:${companySettings?.supportEmail || 'support@sheshape.com'}`} className="text-primary hover:underline">
+                          {companySettings?.supportEmail || 'support@sheshape.com'}
+                        </a>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start">
+                      <div className="mt-1 mr-4 w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
+                        <Phone className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-medium mb-1">Phone</h3>
+                        <p className="text-neutral-600 mb-1">Customer Service:</p>
+                        <a href={`tel:${companySettings?.phone || '+1-800-123-4567'}`} className="text-primary hover:underline">
+                          {companySettings?.phone || '+1 (800) 123-4567'}
+                        </a>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start">
+                      <div className="mt-1 mr-4 w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
+                        <MapPin className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-medium mb-1">Location</h3>
+                        <p className="text-neutral-600">
+                          {companySettings?.companyName || 'SheShape Headquarters'}<br />
+                          {companySettings?.addressLine1 || '123 Fitness Avenue'}<br />
+                          {companySettings?.addressLine2 && <>{companySettings.addressLine2}<br /></>}
+                          {companySettings?.city || 'San Francisco'}, {companySettings?.state || 'CA'} {companySettings?.postalCode || '94103'}<br />
+                          {companySettings?.country || 'United States'}
+                        </p>
+                      </div>
+                    </div>
+                    
+                    <div className="flex items-start">
+                      <div className="mt-1 mr-4 w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
+                        <Clock className="h-5 w-5 text-primary" />
+                      </div>
+                      <div>
+                        <h3 className="text-lg font-medium mb-1">Hours</h3>
+                        <p className="text-neutral-600 whitespace-pre-line">
+                          {companySettings?.businessHours || 'Monday - Friday: 9:00 AM - 6:00 PM (PST)\nSaturday: 10:00 AM - 4:00 PM (PST)\nSunday: Closed'}
+                        </p>
+                      </div>
+                    </div>
                   </div>
+                  
+                  {/* Social Media Links */}
                   <div>
-                    <h3 className="text-lg font-medium mb-1">Email</h3>
-                    <p className="text-neutral-600 mb-1">General Inquiries:</p>
-                    <a href="mailto:info@sheshape.com" className="text-primary hover:underline">
-                      info@sheshape.com
-                    </a>
-                    <p className="text-neutral-600 mb-1 mt-3">Support:</p>
-                    <a href="mailto:support@sheshape.com" className="text-primary hover:underline">
-                      support@sheshape.com
-                    </a>
+                    <h3 className="text-lg font-medium mb-4">Connect With Us</h3>
+                    <div className="flex space-x-4">
+                      {(companySettings?.instagramUrl || 'https://instagram.com/sheshape') && (
+                        <a 
+                          href={companySettings?.instagramUrl || 'https://instagram.com/sheshape'} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:bg-primary hover:text-white transition-colors"
+                        >
+                          <Instagram className="h-5 w-5" />
+                        </a>
+                      )}
+                      {(companySettings?.facebookUrl || 'https://facebook.com/sheshape') && (
+                        <a 
+                          href={companySettings?.facebookUrl || 'https://facebook.com/sheshape'} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:bg-primary hover:text-white transition-colors"
+                        >
+                          <Facebook className="h-5 w-5" />
+                        </a>
+                      )}
+                      {(companySettings?.twitterUrl || 'https://twitter.com/sheshape') && (
+                        <a 
+                          href={companySettings?.twitterUrl || 'https://twitter.com/sheshape'} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:bg-primary hover:text-white transition-colors"
+                        >
+                          <Twitter className="h-5 w-5" />
+                        </a>
+                      )}
+                      {(companySettings?.youtubeUrl || 'https://youtube.com/sheshape') && (
+                        <a 
+                          href={companySettings?.youtubeUrl || 'https://youtube.com/sheshape'} 
+                          target="_blank" 
+                          rel="noopener noreferrer"
+                          className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:bg-primary hover:text-white transition-colors"
+                        >
+                          <Youtube className="h-5 w-5" />
+                        </a>
+                      )}
+                    </div>
                   </div>
-                </div>
-                
-                <div className="flex items-start">
-                  <div className="mt-1 mr-4 w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
-                    <Phone className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-medium mb-1">Phone</h3>
-                    <p className="text-neutral-600 mb-1">Customer Service:</p>
-                    <a href="tel:+1-800-123-4567" className="text-primary hover:underline">
-                      +1 (800) 123-4567
-                    </a>
-                  </div>
-                </div>
-                
-                <div className="flex items-start">
-                  <div className="mt-1 mr-4 w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
-                    <MapPin className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-medium mb-1">Location</h3>
-                    <p className="text-neutral-600">
-                      SheShape Headquarters<br />
-                      123 Fitness Avenue<br />
-                      San Francisco, CA 94103<br />
-                      United States
-                    </p>
-                  </div>
-                </div>
-                
-                <div className="flex items-start">
-                  <div className="mt-1 mr-4 w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center flex-shrink-0">
-                    <Clock className="h-5 w-5 text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-medium mb-1">Hours</h3>
-                    <p className="text-neutral-600">
-                      Monday - Friday: 9:00 AM - 6:00 PM (PST)<br />
-                      Saturday: 10:00 AM - 4:00 PM (PST)<br />
-                      Sunday: Closed
-                    </p>
-                  </div>
-                </div>
-              </div>
-              
-              {/* Social Media Links */}
-              <div>
-                <h3 className="text-lg font-medium mb-4">Connect With Us</h3>
-                <div className="flex space-x-4">
-                  <a 
-                    href="https://instagram.com/sheshape" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:bg-primary hover:text-white transition-colors"
-                  >
-                    <Instagram className="h-5 w-5" />
-                  </a>
-                  <a 
-                    href="https://facebook.com/sheshape" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:bg-primary hover:text-white transition-colors"
-                  >
-                    <Facebook className="h-5 w-5" />
-                  </a>
-                  <a 
-                    href="https://twitter.com/sheshape" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:bg-primary hover:text-white transition-colors"
-                  >
-                    <Twitter className="h-5 w-5" />
-                  </a>
-                  <a 
-                    href="https://youtube.com/sheshape" 
-                    target="_blank" 
-                    rel="noopener noreferrer"
-                    className="w-10 h-10 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 hover:bg-primary hover:text-white transition-colors"
-                  >
-                    <Youtube className="h-5 w-5" />
-                  </a>
-                </div>
-              </div>
+                </>
+              )}
             </div>
             
             {/* Contact Form */}
@@ -401,27 +444,28 @@ export default function ContactPage(): JSX.Element {
         </div>
       </section>
 
-      {/* Map Section */}
-      <section className="py-8">
-        <div className="container-custom">
-          <div className="rounded-xl overflow-hidden shadow-md border border-neutral-100">
-            <div className="relative h-96 w-full">
-              <Image
-                src="/images/contact/map.jpg"
-                alt="SheShape office location map"
-                fill
-                className="object-cover"
-              />
-              <div className="absolute inset-0 bg-black/10 flex items-center justify-center">
-                <div className="bg-white p-4 rounded-lg shadow-lg">
-                  <p className="font-medium">SheShape Headquarters</p>
-                  <p className="text-sm text-neutral-600">123 Fitness Avenue, San Francisco</p>
-                </div>
+      {/* Google Maps Section */}
+      {getGoogleMapsEmbedUrl() && (
+        <section className="py-8">
+          <div className="container-custom">
+            <div className="rounded-xl overflow-hidden shadow-md border border-neutral-100">
+              <div className="relative h-96 w-full">
+                <iframe
+                  src={getGoogleMapsEmbedUrl()!}
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                  title="SheShape Location"
+                  className="w-full h-full"
+                />
               </div>
             </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
       
       {/* FAQ Section */}
       <section className="py-16 bg-neutral-50">

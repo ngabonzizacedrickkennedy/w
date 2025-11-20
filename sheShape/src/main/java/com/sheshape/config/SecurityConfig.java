@@ -130,6 +130,7 @@ public class SecurityConfig {
                          .requestMatchers(HttpMethod.GET, "/api/nutrition/nutritionist/{nutritionistId}/plans").permitAll()
                          
                          .requestMatchers(HttpMethod.POST, "/api/nutrition/users/*/plans/*/purchase").authenticated()
+                         .requestMatchers(HttpMethod.GET, "/api/company-settings").permitAll()
 
                         // All other endpoints require authentication
                         .anyRequest().authenticated()
