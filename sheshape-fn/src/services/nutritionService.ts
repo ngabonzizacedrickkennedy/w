@@ -124,5 +124,9 @@ async purchasePlan(planId: number): Promise<UserNutritionPlan> {
       params: { status }
     });
     return response.data;
-  }
+  },
+  async enrollWithSubscription(planId: number): Promise<UserNutritionPlan> {
+  const response = await api.post(`/api/nutrition/plans/${planId}/enroll-with-subscription`);
+  return response.data;
+},
 };

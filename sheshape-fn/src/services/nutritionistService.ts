@@ -58,6 +58,7 @@ export const nutritionistService = {
     }
   });
   return response.data;
-}
+},
+
   
 };

@@ -5,6 +5,8 @@ import com.sheshape.dto.UserNutritionPlanDto;
 import com.sheshape.model.NutritionPlan;
 import com.sheshape.service.NutritionPlanService;
 import com.sheshape.service.UserService;
+import com.sheshape.service.subscription.SubscriptionService;
+
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -19,10 +21,12 @@ public class NutritionPlanController {
 
     private final NutritionPlanService nutritionPlanService;
     private final UserService userService;
+    private final SubscriptionService subscriptionService;
 
-    public NutritionPlanController(NutritionPlanService nutritionPlanService, UserService userService) {
+    public NutritionPlanController(NutritionPlanService nutritionPlanService, UserService userService,SubscriptionService subscriptionService) {
         this.nutritionPlanService = nutritionPlanService;
         this.userService = userService;
+        this.subscriptionService = subscriptionService;  
     }
 
     @GetMapping("/plans")
@@ -126,5 +130,23 @@ public ResponseEntity<NutritionPlan> deactivatePlan(@PathVariable Long id) {
 public ResponseEntity<NutritionPlan> activatePlan(@PathVariable Long id) {
     NutritionPlan activatedPlan = nutritionPlanService.activatePlan(id);
     return ResponseEntity.ok(activatedPlan);
+}
+@PostMapping("/plans/{planId}/enroll-with-subscription")
+public ResponseEntity<UserNutritionPlanDto> enrollWithSubscription(@PathVariable Long planId) {
+    Long userId = userService.getCurrentUser().getId();
+    
+    // Check if user has active subscription
+    if (!subscriptionService.hasActiveSubscription(userId)) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
+    }
+    
+    // Check if subscription level allows access to this plan
+    if (!subscriptionService.canAccessNutritionPlan(userId, planId)) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
+    }
+    
+    // Enroll user
+    UserNutritionPlanDto enrollment = nutritionPlanService.purchaseNutritionPlan(userId, planId);
+    return ResponseEntity.status(HttpStatus.CREATED).body(enrollment);
 }
 }

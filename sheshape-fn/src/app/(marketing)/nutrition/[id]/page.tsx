@@ -7,6 +7,8 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { subscriptionService } from '@/services/subscriptionService';
+
 import { Skeleton } from '@/components/ui/skeleton';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
@@ -63,14 +65,46 @@ export default function NutritionPlanDetailPage() {
 
   
 
-  const handlePurchase = () => {
-    if (!user) {
-      toast.info('Please log in to start this nutrition plan');
-      router.push('/login');
-      return;
+  const handlePurchase = async () => {
+  if (!user) {
+    toast.info('Please log in to start this nutrition plan');
+    router.push('/login');
+    return;
+  }
+
+  try {
+    setIsLoading(true);
+    
+    // Check if user has active subscription
+    const hasSubscription = await subscriptionService.checkStatus();
+    
+    if (hasSubscription && plan) {
+      // Check if subscription allows access to this plan
+      const canAccess = await subscriptionService.canAccessNutritionPlan(planId);
+      
+      if (canAccess) {
+        // Enroll via subscription (no payment needed)
+        await nutritionService.enrollWithSubscription(planId);
+        toast.success('Successfully enrolled via subscription! 🎉');
+        setTimeout(() => {
+          router.push('/my-nutrition');
+        }, 1500);
+        return;
+      } else {
+        // Has subscription but plan price is too high for their tier
+        toast.info(`This plan costs ${formatPrice(plan.price)}. Monthly subscribers can only access plans under $20. Please upgrade to Annual or pay separately.`);
+      }
     }
+    
+    // No subscription or can't access - redirect to payment page
     router.push(`/nutrition/${planId}/payment`);
-  };
+    
+  } catch (error: any) {
+    toast.error(error?.response?.data?.message || 'Failed to enroll. Please try again.');
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   const getDurationLabel = (days: number) => {
     if (days <= 7) return 'Weekly Plan';
