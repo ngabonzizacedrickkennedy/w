@@ -2,8 +2,10 @@ package com.sheshape.service.subscription.impl;
 
 import com.sheshape.exception.BadRequestException;
 import com.sheshape.exception.ResourceNotFoundException;
+import com.sheshape.model.NutritionPlan;
 import com.sheshape.model.User;
 import com.sheshape.model.UserSubscription;
+import com.sheshape.repository.NutritionPlanRepository;
 import com.sheshape.repository.UserRepository;
 import com.sheshape.repository.UserSubscriptionRepository;
 import com.sheshape.service.subscription.SubscriptionService;
@@ -20,7 +22,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
     
     private final UserSubscriptionRepository subscriptionRepository;
     private final UserRepository userRepository;
-    
+        private final NutritionPlanRepository nutritionPlanRepository;
     @Override
     @Transactional
     public UserSubscription createSubscription(Long userId, String planType, String paymentMethod) {
@@ -77,4 +79,32 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             subscriptionRepository.save(subscription);
         }
     }
+    // Location: sheShape/src/main/java/com/sheshape/service/subscription/impl/SubscriptionServiceImpl.java
+
+@Override
+public boolean canAccessProgram(Long userId, Long programId) {
+    return hasActiveSubscription(userId);
+}
+
+@Override
+public boolean canAccessNutritionPlan(Long userId, Long planId) {
+    if (!hasActiveSubscription(userId)) {
+        return false;
+    }
+    
+    // Get the plan
+    NutritionPlan plan = nutritionPlanRepository.findById(planId)
+        .orElseThrow(() -> new ResourceNotFoundException("Nutrition plan not found"));
+    
+    // Check subscription level
+    UserSubscription subscription = getUserActiveSubscription(userId);
+    
+    // Monthly subscribers can access plans under $20
+    if (subscription.getPlanType() == UserSubscription.PlanType.MONTHLY) {
+        return plan.getPrice().compareTo(new BigDecimal("20.00")) < 0;
+    }
+    
+    // Annual subscribers can access all plans
+    return subscription.getPlanType() == UserSubscription.PlanType.ANNUAL;
+}
 }

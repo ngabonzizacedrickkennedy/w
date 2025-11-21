@@ -59,4 +59,5 @@ public class SubscriptionController {
         subscriptionService.cancelSubscription(currentUser.getId());
         return ResponseEntity.noContent().build();
     }
+    
 }

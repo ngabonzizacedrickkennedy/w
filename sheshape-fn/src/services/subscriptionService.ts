@@ -36,5 +36,22 @@ export const subscriptionService = {
 
   cancel: async (): Promise<void> => {
     await api.delete('/api/subscriptions/cancel');
+  },
+  canAccessProgram: async (programId: number): Promise<boolean> => {
+  try {
+    const response = await api.get(`/api/subscriptions/can-access-program/${programId}`);
+    return response.data;
+  } catch {
+    return false;
   }
+},
+
+canAccessNutritionPlan: async (planId: number): Promise<boolean> => {
+  try {
+    const response = await api.get(`/api/subscriptions/can-access-nutrition/${planId}`);
+    return response.data;
+  } catch {
+    return false;
+  }
+},
 };

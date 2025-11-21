@@ -14,6 +14,8 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { subscriptionService } from '@/services/subscriptionService';
+import { api } from '@/lib/api';
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
@@ -96,13 +98,23 @@ export function ProgramEnrollment({
       setIsEnrolling(true);
       setStep("payment");
 
-      // Simulate payment processing
-      await new Promise((resolve) => setTimeout(resolve, 2000));
-
-      await programService.purchaseProgram(program.id);
-
-      setStep("success");
-      toast.success("Successfully enrolled in program!");
+      // Check if user has active subscription
+      const hasSubscription = await subscriptionService.checkStatus();
+      
+      if (hasSubscription) {
+        // Enroll via subscription (no payment needed)
+        await api.post(`/api/gym/programs/${program.id}/enroll-with-subscription`);
+        
+        setStep("success");
+        toast.success("Successfully enrolled via subscription!");
+      } else {
+        // Regular enrollment with payment simulation
+        await new Promise((resolve) => setTimeout(resolve, 2000));
+        await programService.purchaseProgram(program.id);
+        
+        setStep("success");
+        toast.success("Successfully enrolled in program!");
+      }
 
       // Auto redirect after success
       setTimeout(() => {
@@ -134,7 +146,7 @@ export function ProgramEnrollment({
         }, 3000);
       } else {
         // Other errors - go back to details step
-        toast.error("Failed to enroll in program. Please try again.");
+        toast.error(err?.response?.data?.message || "Failed to enroll in program. Please try again.");
         setStep("details");
       }
     } finally {

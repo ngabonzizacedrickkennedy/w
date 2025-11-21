@@ -9,4 +9,7 @@ public interface SubscriptionService {
     UserSubscription getUserActiveSubscription(Long userId);
     boolean hasActiveSubscription(Long userId);
     void cancelSubscription(Long userId);
+  
+boolean canAccessProgram(Long userId, Long programId);
+boolean canAccessNutritionPlan(Long userId, Long planId);
 }

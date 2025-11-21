@@ -2,10 +2,14 @@ package com.sheshape.controller;
 
 import com.sheshape.dto.GymProgramDto;
 import com.sheshape.dto.GymSessionDto;
+import com.sheshape.dto.UserDto;
 import com.sheshape.dto.UserGymProgramDto;
 import com.sheshape.service.CompletedSessionService;
 import com.sheshape.service.GymProgramService;
 import com.sheshape.service.UserService;
+import com.sheshape.service.subscription.SubscriptionService;
+import com.sheshape.exception.BadRequestException;
+
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -22,15 +26,18 @@ public class GymProgramController {
     private final GymProgramService gymProgramService;
     private final UserService userService;
     private final CompletedSessionService completedSessionService;
+    private final SubscriptionService subscriptionService;
 
-    public GymProgramController(
-            GymProgramService gymProgramService, 
-            UserService userService,
-            CompletedSessionService completedSessionService) {
-        this.gymProgramService = gymProgramService;
-        this.userService = userService;
-        this.completedSessionService = completedSessionService;
-    }
+public GymProgramController(
+        GymProgramService gymProgramService, 
+        UserService userService,
+        CompletedSessionService completedSessionService,
+        SubscriptionService subscriptionService) {
+    this.gymProgramService = gymProgramService;
+    this.userService = userService;
+    this.completedSessionService = completedSessionService;
+    this.subscriptionService = subscriptionService;  // ADD THIS LINE
+}
 
     @GetMapping("/programs")
     public ResponseEntity<List<GymProgramDto>> getAllActivePrograms() {
@@ -254,5 +261,21 @@ public class GymProgramController {
     @GetMapping("/suggested-sessions")
 public ResponseEntity<List<GymSessionDto>> getSuggestedSessions() {
     return ResponseEntity.ok(gymProgramService.getSuggestedSessionsForUser());
+}
+@PostMapping("/programs/{programId}/enroll-with-subscription")
+@PreAuthorize("hasRole('CLIENT')")
+public ResponseEntity<UserGymProgramDto> enrollWithSubscription(@PathVariable Long programId) {
+    UserDto currentUser = userService.getCurrentUser();
+    
+    if (!subscriptionService.hasActiveSubscription(currentUser.getId())) {
+        throw new BadRequestException("Active subscription required");
+    }
+    
+    UserGymProgramDto enrollment = gymProgramService.purchaseGymProgram(
+        currentUser.getId(), 
+        programId
+    );
+    
+    return ResponseEntity.status(HttpStatus.CREATED).body(enrollment);
 }
 }
