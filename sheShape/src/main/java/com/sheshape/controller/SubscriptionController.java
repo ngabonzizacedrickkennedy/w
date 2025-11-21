@@ -59,5 +59,17 @@ public class SubscriptionController {
         subscriptionService.cancelSubscription(currentUser.getId());
         return ResponseEntity.noContent().build();
     }
-    
+    @GetMapping("/can-access-program/{programId}")
+public ResponseEntity<Boolean> canAccessProgram(@PathVariable Long programId) {
+    Long userId = userService.getCurrentUser().getId();
+    boolean canAccess = subscriptionService.canAccessProgram(userId, programId);
+    return ResponseEntity.ok(canAccess);
+}
+
+@GetMapping("/can-access-nutrition/{planId}")
+public ResponseEntity<Boolean> canAccessNutritionPlan(@PathVariable Long planId) {
+    Long userId = userService.getCurrentUser().getId();
+    boolean canAccess = subscriptionService.canAccessNutritionPlan(userId, planId);
+    return ResponseEntity.ok(canAccess);
+}
 }
