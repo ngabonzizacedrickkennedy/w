@@ -3,10 +3,12 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import { useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { homeSettingsService } from '@/services/homeSettingsService';
+import { useAuth } from '@/context/AuthContext';
 
 const benefits = [
   'Personalized workout programs',
@@ -18,6 +20,8 @@ const benefits = [
 ];
 
 export function CTASection() {
+  const router = useRouter();
+  const { user } = useAuth();
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -37,6 +41,16 @@ export function CTASection() {
 
     fetchBackground();
   }, []);
+
+  const handlePlanClick = (plan: 'monthly' | 'annual') => {
+    if (user) {
+      // Logged in user: go to subscription payment page
+      router.push(`/subscription/payment?plan=${plan}`);
+    } else {
+      // Not logged in: go to register with plan parameter
+      router.push(`/register?plan=${plan}`);
+    }
+  };
 
   return (
     <section className="relative py-16 md:py-24 overflow-hidden">
@@ -128,6 +142,7 @@ export function CTASection() {
             </div>
             
             <div className="p-6 space-y-6">
+              {/* Monthly Plan */}
               <div className="border border-primary/20 rounded-xl p-5 bg-white hover:border-primary hover:shadow-md transition-all">
                 <div className="flex justify-between items-start mb-4">
                   <div>
@@ -147,7 +162,7 @@ export function CTASection() {
                   </li>
                   <li className="flex items-center">
                     <Check className="h-4 w-4 text-primary mr-2" />
-                    <span className="text-sm">Basic nutrition guidance</span>
+                    <span className="text-sm">All nutrition plans under $20</span>
                   </li>
                   <li className="flex items-center">
                     <Check className="h-4 w-4 text-primary mr-2" />
@@ -155,13 +170,15 @@ export function CTASection() {
                   </li>
                 </ul>
                 
-                <Button asChild className="w-full">
-                  <Link href="/register?plan=monthly">
-                    Get Started
-                  </Link>
+                <Button 
+                  onClick={() => handlePlanClick('monthly')}
+                  className="w-full"
+                >
+                  Get Started
                 </Button>
               </div>
               
+              {/* Annual Plan */}
               <div className="border-2 border-primary rounded-xl p-5 bg-white relative shadow-md">
                 <div className="absolute -top-3 right-5 bg-accent1 text-white text-xs px-3 py-1 rounded-full">
                   BEST VALUE
@@ -200,10 +217,11 @@ export function CTASection() {
                   </li>
                 </ul>
                 
-                <Button asChild className="w-full">
-                  <Link href="/register?plan=annual">
-                    Choose Annual Plan
-                  </Link>
+                <Button 
+                  onClick={() => handlePlanClick('annual')}
+                  className="w-full"
+                >
+                  Choose Annual Plan
                 </Button>
               </div>
               
