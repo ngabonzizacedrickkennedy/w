@@ -10,6 +10,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { subscriptionService } from '@/services/subscriptionService';
+import { api } from '@/lib/api';
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { LoadingSpinner } from "@/components/common/LoadingSpinner";
 import {
@@ -107,14 +109,13 @@ export default function ProgramDetailPage() {
   try {
     setIsEnrolling(true);
     
-    // Check if already enrolled by attempting to get user's programs
+    // Check if already enrolled
     const enrolledPrograms = await programService.getUserPrograms();
     const isAlreadyEnrolled = enrolledPrograms.some(
       (enrollment) => enrollment.programId === programId
     );
 
     if (isAlreadyEnrolled) {
-      // User already enrolled - show friendly message and redirect
       toast.info("You are already enrolled in this program. Redirecting...");
       setTimeout(() => {
         router.push("/my-programs");
@@ -122,26 +123,39 @@ export default function ProgramDetailPage() {
       return;
     }
 
-    // ✅ NEW: Redirect to payment choice page for first-time enrollment
-    router.push(`/programs/${programId}/payment`);
+    // Check if user has active subscription
+    const hasSubscription = await subscriptionService.checkStatus();
     
-  } catch (err: any) {
-    // Handle other errors
-    if (apiHelpers.isAlreadyEnrolledError(err)) {
-      // Backend says already enrolled
-      toast.info("You are already enrolled in this program. Redirecting...");
+    if (hasSubscription) {
+      // Enroll via subscription (no payment needed)
+      await api.post(`/api/gym/programs/${programId}/enroll-with-subscription`);
+      toast.success("Successfully enrolled via subscription! 🎉");
       setTimeout(() => {
         router.push("/my-programs");
       }, 1500);
     } else {
-      // Other errors - show generic error message
-      toast.error("Failed to check enrollment status. Please try again.");
+      // No subscription - redirect to payment page
+      router.push(`/programs/${programId}/payment`);
+    }
+    
+  } catch (err: any) {
+    // Handle errors
+    if (apiHelpers.isAlreadyEnrolledError(err)) {
+      toast.info("You are already enrolled in this program. Redirecting...");
+      setTimeout(() => {
+        router.push("/my-programs");
+      }, 1500);
+    } else if (err?.response?.status === 400 && err?.response?.data?.message?.includes("Active subscription required")) {
+      // Subscription expired or not active
+      toast.error("Active subscription required to enroll");
+      router.push("/subscription/payment?plan=monthly");
+    } else {
+      toast.error(err?.response?.data?.message || "Failed to enroll. Please try again.");
     }
   } finally {
     setIsEnrolling(false);
   }
 };
-
    const handleShare = async () => {
     if (navigator.share) {
       try {
