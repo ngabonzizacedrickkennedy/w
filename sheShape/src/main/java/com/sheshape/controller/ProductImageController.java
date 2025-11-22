@@ -1,4 +1,3 @@
-// com.sheshape.controller.ProductImageController.java
 package com.sheshape.controller;
 
 import com.sheshape.dto.ProductImageDto;
@@ -145,6 +144,7 @@ public class ProductImageController {
         dto.setProductId(image.getProduct().getId());
         dto.setImageUrl(image.getImageUrl());
         dto.setFileKey(image.getFileKey());
+        dto.setColor(image.getColor());
         dto.setMain(image.isMain());
         dto.setPosition(image.getPosition());
         dto.setCreatedAt(image.getCreatedAt());

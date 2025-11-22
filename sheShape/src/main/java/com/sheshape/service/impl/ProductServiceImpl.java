@@ -241,6 +241,7 @@ public class ProductServiceImpl implements ProductService {
         
         return true;
     }
+    
     private ProductDto convertToDto(Product product) {
         ProductDto dto = new ProductDto();
         dto.setId(product.getId());
@@ -265,6 +266,7 @@ public class ProductServiceImpl implements ProductService {
                         imageDto.setProductId(product.getId());
                         imageDto.setImageUrl(image.getImageUrl());
                         imageDto.setFileKey(image.getFileKey());
+                        imageDto.setColor(image.getColor());
                         imageDto.setMain(image.isMain());
                         imageDto.setPosition(image.getPosition());
                         imageDto.setCreatedAt(image.getCreatedAt());
