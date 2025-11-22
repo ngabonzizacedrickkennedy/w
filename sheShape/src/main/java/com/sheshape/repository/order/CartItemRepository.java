@@ -53,4 +53,6 @@ public interface CartItemRepository extends JpaRepository<CartItem, Long> {
     @Modifying
     @Transactional
     void deleteByCartIdAndProductId(Long cartId, Long productId);
+    
+    Optional<CartItem> findByCartIdAndProductIdAndSelectedImageId(Long cartId, Long productId, Long selectedImageId);
 }

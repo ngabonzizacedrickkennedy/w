@@ -115,30 +115,40 @@ export default function ProductDetailPage({
   };
 
   const handleAddToCart = async () => {
-    if (!product) return;
+  if (!product) return;
 
-    setIsAddingToCart(true);
+  setIsAddingToCart(true);
 
-    try {
-      if (!isAuthenticated) {
-        toast.error("Please log in to add items to cart");
-        router.push(
-          `/login?returnTo=${encodeURIComponent(window.location.pathname)}`
-        );
-        return;
-      }
-
-      await addItem(product.id, quantity);
-      toggleCart();
-      setQuantity(1);
-    } catch (error) {
-      toast.error("Failed to add item to cart. Please try again.");
-      console.log(error);
-    } finally {
-      setIsAddingToCart(false);
+  try {
+    if (!isAuthenticated) {
+      toast.error("Please log in to add items to cart");
+      router.push(
+        `/login?returnTo=${encodeURIComponent(window.location.pathname)}`
+      );
+      return;
     }
-  };
 
+    // Get the selected image
+    let selectedImageId: number | undefined;
+    if (selectedColor && product.images) {
+      const colorImages = product.images.filter(img => img.color === selectedColor);
+      if (colorImages.length > 0) {
+        selectedImageId = colorImages[selectedImageIndex]?.id || colorImages[0].id;
+      }
+    } else if (product.images && product.images.length > 0) {
+      selectedImageId = product.images[selectedImageIndex]?.id || product.images[0].id;
+    }
+
+    await addItem(product.id, quantity, selectedColor, selectedImageId);
+    toggleCart();
+    setQuantity(1);
+  } catch (error) {
+    toast.error("Failed to add item to cart. Please try again.");
+    console.log(error);
+  } finally {
+    setIsAddingToCart(false);
+  }
+};
   const handleWishlistToggle = () => {
     setIsWishlisted(!isWishlisted);
     toast.success(isWishlisted ? "Removed from wishlist" : "Added to wishlist");
@@ -339,31 +349,42 @@ export default function ProductDetailPage({
           </div>
 
           {/* Image Thumbnails - UPDATED: Filter by color */}
-          {product.images && product.images.length > 1 && (
-            <div className="flex gap-2 overflow-x-auto pb-2">
-              {(selectedColor
-                ? product.images.filter((img) => img.color === selectedColor)
-                : product.images
-              ).map((image, index) => (
-                <button
-                  key={index}
-                  onClick={() => setSelectedImageIndex(index)}
-                  className={`relative w-20 h-20 rounded-lg overflow-hidden border-2 flex-shrink-0 ${
-                    selectedImageIndex === index
-                      ? "border-primary"
-                      : "border-gray-200"
-                  }`}
-                >
-                  <Image
-                    src={image.imageUrl}
-                    alt={`${product.name} - Image ${index + 1}`}
-                    fill
-                    className="object-cover"
-                  />
-                </button>
-              ))}
-            </div>
-          )}
+         {product.images && product.images.length > 1 && (
+  <div className="flex gap-2 overflow-x-auto pb-2">
+    {(selectedColor
+      ? product.images.filter((img) => img.color === selectedColor)
+      : product.images
+    ).map((image, index) => (
+      <button
+        key={index}
+        onClick={() => setSelectedImageIndex(index)}
+        className={`relative flex-shrink-0 ${
+          selectedImageIndex === index
+            ? "ring-2 ring-primary"
+            : ""
+        }`}
+      >
+        <div className={`relative w-20 h-20 rounded-lg overflow-hidden border-2 ${
+          selectedImageIndex === index
+            ? "border-primary"
+            : "border-gray-200"
+        }`}>
+          <Image
+            src={image.imageUrl}
+            alt={`${product.name} - ${image.color || 'Image'}`}
+            fill
+            className="object-cover"
+          />
+        </div>
+        {image.color && (
+          <div className="absolute bottom-0 left-0 right-0 bg-black bg-opacity-70 text-white text-[10px] text-center py-0.5 rounded-b-lg">
+            {image.color}
+          </div>
+        )}
+      </button>
+    ))}
+  </div>
+)}
         </div>
 
         {/* Product Details */}
@@ -460,9 +481,12 @@ export default function ProductDetailPage({
           </div>
 
           {/* NEW: Color Selector */}
-          {getAvailableColors(product).length > 0 && (
-            <div>
-              <h3 className="text-sm font-semibold mb-3">Available Colors</h3>
+          {/* Color Selector */}
+{getAvailableColors(product).length > 0 && (
+  <div>
+    <h3 className="text-sm font-semibold mb-3">
+      Available Colors: <span className="text-primary">{selectedColor || 'All'}</span>
+    </h3>
               <div className="flex flex-wrap gap-2">
                 <Button
                   variant={selectedColor === null ? "default" : "outline"}

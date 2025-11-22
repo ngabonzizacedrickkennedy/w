@@ -19,13 +19,13 @@ interface CartContextType {
   isCartOpen: boolean;
   totalItems: number;
   totalPrice: number;
-  addItem: (productId: number, quantity: number) => Promise<void>;
+  addItem: (productId: number, quantity?: number, selectedColor?: string | null, selectedImageId?: number) => Promise<void>;
   removeItem: (productId: number) => Promise<void>;
   updateQuantity: (productId: number, quantity: number) => Promise<void>;
   clearCart: () => Promise<void>;
   toggleCart: () => void;
-  openCart: () => void;   // ✅ NEW: Explicit method to open cart
-  closeCart: () => void;  // ✅ NEW: Explicit method to close cart
+  openCart: () => void;
+  closeCart: () => void;
   refreshCart: () => Promise<void>;
   validateCart: () => Promise<boolean>;
 }
@@ -38,13 +38,10 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
   const [isCartOpen, setIsCartOpen] = useState(false);
   const { isAuthenticated, user } = useAuth();
 
-  // Calculate derived values
   const totalItems = cart?.totalItems || 0;
   const totalPrice = cart?.totalPrice || 0;
 
-  // CRITICAL FIX: Debounced cart refresh to prevent race conditions
   const refreshCart = useCallback(async () => {
-    // SAFE: Only fetch cart if user is properly authenticated and user data is available
     if (!isAuthenticated || !user || !user.id) {
       console.log("Cart refresh skipped - user not ready:", {
         isAuthenticated,
@@ -64,11 +61,8 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
     } catch (error: any) {
       console.error("Cart refresh error:", error);
 
-      // CRITICAL FIX: Handle authentication/server errors gracefully
       if (error?.response?.status === 500) {
         console.warn("Server error loading cart - likely authentication issue");
-        // Don't show error toast for 500 errors during initial load
-        // The user might not be fully authenticated yet
         setCart(null);
         return;
       }
@@ -79,14 +73,12 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
         return;
       }
 
-      // Handle 404 (empty cart) silently
       if (error?.response?.status === 404) {
         console.log("No cart found for user - setting empty cart");
         setCart(null);
         return;
       }
 
-      // Only show error toast for unexpected errors
       console.error("Unexpected cart error:", error);
       toast.error("Failed to load cart");
       setCart(null);
@@ -95,21 +87,17 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
     }
   }, [isAuthenticated, user]);
 
-  // ENHANCED: Load user's cart with better timing
   useEffect(() => {
     let timeoutId: NodeJS.Timeout;
 
     if (isAuthenticated && user && user.id) {
-      // CRITICAL FIX: Add small delay to ensure auth is fully established
       timeoutId = setTimeout(() => {
         refreshCart();
-      }, 100); // 100ms delay to prevent race conditions
+      }, 100);
     } else {
-      // Clear cart data when not authenticated
       setCart(null);
     }
 
-    // Cleanup timeout
     return () => {
       if (timeoutId) {
         clearTimeout(timeoutId);
@@ -117,30 +105,30 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
     };
   }, [isAuthenticated, user, refreshCart]);
 
-  // Add item to cart
-  const addItem = async (productId: number, quantity: number) => {
-    if (!isAuthenticated) {
-      toast.error("Please log in to add items to cart");
-      return;
-    }
+  const addItem = async (productId: number, quantity: number = 1, selectedColor?: string | null, selectedImageId?: number) => {
+    if (isLoading || !isAuthenticated) return;
 
+    setIsLoading(true);
     try {
-      setIsLoading(true);
-      const request: AddToCartRequest = { productId, quantity };
-      const updatedCart = await cartService.addToCart(request);
-      setCart(updatedCart);
-      toast.success(`Item added to cart`);
+      await cartService.addToCart({
+        productId,
+        quantity,
+        selectedColor: selectedColor || undefined,
+        selectedImageId,
+      });
+
+      await refreshCart();
+      toast.success("Item added to cart");
     } catch (error: any) {
-      const message =
-        error?.response?.data?.message || "Failed to add item to cart";
-      toast.error(message);
+      console.error("Failed to add item to cart:", error);
+      const errorMessage = error.response?.data?.error || "Failed to add item to cart";
+      toast.error(errorMessage);
       throw error;
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Update item quantity
   const updateQuantity = async (productId: number, quantity: number) => {
     if (!isAuthenticated) return;
 
@@ -155,14 +143,12 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
       const message =
         error?.response?.data?.message || "Failed to update quantity";
       toast.error(message);
-      // Refresh cart to sync with backend state
       await refreshCart();
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Remove item from cart
   const removeItem = async (productId: number) => {
     if (!isAuthenticated) return;
 
@@ -179,7 +165,6 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Clear entire cart
   const clearCart = async () => {
     if (!isAuthenticated) return;
 
@@ -196,7 +181,6 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Validate cart
   const validateCart = async (): Promise<boolean> => {
     if (!isAuthenticated || !cart) return true;
 
@@ -215,7 +199,6 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  // Toggle cart visibility
   const toggleCart = () => {
     if (!isAuthenticated) {
       toast.error("Please log in to view your cart");
@@ -224,7 +207,6 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
     setIsCartOpen((prev) => !prev);
   };
 
-  // ✅ NEW: Explicit open cart method
   const openCart = () => {
     if (!isAuthenticated) {
       toast.error("Please log in to view your cart");
@@ -233,7 +215,6 @@ export function EnhancedCartProvider({ children }: { children: ReactNode }) {
     setIsCartOpen(true);
   };
 
-  // ✅ NEW: Explicit close cart method
   const closeCart = () => {
     setIsCartOpen(false);
   };

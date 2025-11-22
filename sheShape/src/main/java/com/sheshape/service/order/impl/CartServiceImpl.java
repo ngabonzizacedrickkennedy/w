@@ -55,11 +55,15 @@ public class CartServiceImpl implements CartService {
         // Get or create cart
         Cart cart = getOrCreateCart(userId);
 
-        // Check if item already exists in cart
-        Optional<CartItem> existingItem = cartItemRepository.findByCartIdAndProductId(cart.getId(), request.getProductId());
+        // Check if item with same product AND same variant already exists
+        Optional<CartItem> existingItem = cartItemRepository.findByCartIdAndProductIdAndSelectedImageId(
+            cart.getId(), 
+            request.getProductId(),
+            request.getSelectedImageId()
+        );
 
         if (existingItem.isPresent()) {
-            // Update quantity
+            // Update quantity for existing variant
             CartItem item = existingItem.get();
             int newQuantity = item.getQuantity() + request.getQuantity();
 
@@ -69,22 +73,27 @@ public class CartServiceImpl implements CartService {
 
             item.setQuantity(newQuantity);
             cartItemRepository.save(item);
+            log.info("Updated cart item quantity for user: {} product: {} color: {} new quantity: {}", 
+                userId, request.getProductId(), request.getSelectedColor(), newQuantity);
         } else {
-            // Add new item
-            CartItem newItem = CartItem.builder()
+            // Create new cart item with variant info
+            CartItem cartItem = CartItem.builder()
                     .cart(cart)
                     .product(product)
                     .quantity(request.getQuantity())
+                    .selectedImageId(request.getSelectedImageId())
+                    .selectedColor(request.getSelectedColor())
                     .build();
 
-            cart.addItem(newItem);
-            cartItemRepository.save(newItem);
+            cart.addItem(cartItem);
+            cartItemRepository.save(cartItem);
+            log.info("Added new item to cart for user: {} product: {} color: {} quantity: {}", 
+                userId, request.getProductId(), request.getSelectedColor(), request.getQuantity());
         }
 
         Cart updatedCart = cartRepository.findByUserIdWithItems(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cart not found"));
 
-        log.info("Added to cart for user: {} product: {} quantity: {}", userId, request.getProductId(), request.getQuantity());
         return new CartDto(updatedCart);
     }
 
@@ -120,7 +129,6 @@ public class CartServiceImpl implements CartService {
         Cart cart = cartRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cart not found"));
 
-        // This now works because we added @Modifying to the repository method
         cartItemRepository.deleteByCartIdAndProductId(cart.getId(), productId);
 
         Cart updatedCart = cartRepository.findByUserIdWithItems(userId)
@@ -131,21 +139,15 @@ public class CartServiceImpl implements CartService {
     }
 
     @Override
-    @Transactional  // Explicitly mark as transactional
+    @Transactional
     public void clearCart(Long userId) {
         Cart cart = cartRepository.findByUserId(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("Cart not found"));
 
         log.info("Clearing cart for user: {} (cart id: {})", userId, cart.getId());
 
-        // CRITICAL FIX: This now actually works because we added @Modifying to the repository!
-        // Delete all cart items from database
         cartItemRepository.deleteByCartId(cart.getId());
-
-        // Clear the in-memory items list
         cart.clearItems();
-
-        // Save and flush to ensure changes are persisted immediately
         cartRepository.saveAndFlush(cart);
 
         log.info("Successfully cleared cart for user: {} - all items removed", userId);
@@ -166,7 +168,7 @@ public class CartServiceImpl implements CartService {
     public boolean validateCart(Long userId) {
         Optional<Cart> cartOpt = cartRepository.findByUserIdWithItems(userId);
         if (cartOpt.isEmpty()) {
-            return true; // Empty cart is valid
+            return true;
         }
 
         Cart cart = cartOpt.get();

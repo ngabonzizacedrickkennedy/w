@@ -70,7 +70,6 @@ export function EnhancedCartDrawer({
     toggleCart,
   } = useEnhancedCart();
 
-  // Handle quantity changes with loading state
   const handleQuantityChange = async (
     productId: number,
     newQuantity: number
@@ -90,7 +89,6 @@ export function EnhancedCartDrawer({
     }
   };
 
-  // Handle item removal with confirmation
   const handleRemoveItem = async (productId: number) => {
     try {
       await removeItem(productId);
@@ -101,7 +99,6 @@ export function EnhancedCartDrawer({
     }
   };
 
-  // Handle clear cart
   const handleClearCart = async () => {
     try {
       await clearCart();
@@ -113,7 +110,6 @@ export function EnhancedCartDrawer({
     }
   };
 
-  // Handle checkout navigation
   const handleCheckout = async () => {
     if (!isAuthenticated) {
       toast.error("Please log in to proceed with checkout");
@@ -127,7 +123,7 @@ export function EnhancedCartDrawer({
     }
 
     try {
-      toggleCart(); // Close the cart drawer
+      toggleCart();
       router.push("/checkout");
     } catch (error) {
       console.error("Navigation error:", error);
@@ -206,14 +202,12 @@ export function EnhancedCartDrawer({
             </SheetTitle>
           </SheetHeader>
 
-          {/* Loading State */}
           {isLoading && !cart && (
             <div className="flex items-center justify-center flex-1">
               <LoadingSpinner />
             </div>
           )}
 
-          {/* Empty Cart */}
           {!isLoading && (!cart || cart.items.length === 0) && (
             <div className="flex flex-col items-center justify-center flex-1 text-center space-y-4">
               <ShoppingBag className="h-16 w-16 text-neutral-400" />
@@ -231,29 +225,26 @@ export function EnhancedCartDrawer({
             </div>
           )}
 
-          {/* Cart Items */}
           {cart && cart.items.length > 0 && (
             <>
               <div className="flex-1 overflow-y-auto py-4">
                 <div className="space-y-4 pr-6">
                   {cart.items.map((item) => (
                     <div
-                      key={item.productId} // ✅ FIXED: Use productId instead of item.product.id
+                      key={item.productId}
                       className="flex items-start space-x-4 p-4 border rounded-lg relative"
                     >
-                      {/* Loading Overlay */}
-                      {updatingItemId === item.productId && ( // ✅ FIXED: Use productId
+                      {updatingItemId === item.productId && (
                         <div className="absolute inset-0 bg-white bg-opacity-75 flex items-center justify-center rounded-lg z-10">
                           <LoadingSpinner size="sm" />
                         </div>
                       )}
 
-                      {/* Product Image */}
                       <div className="relative h-16 w-16 rounded-md overflow-hidden bg-neutral-100 flex-shrink-0">
-                        {item.productImage ? ( // ✅ FIXED: Use productImage instead of item.product.images
+                        {item.productImage ? (
                           <Image
                             src={item.productImage}
-                            alt={item.productName} // ✅ FIXED: Use productName
+                            alt={item.productName}
                             fill
                             className="object-cover"
                           />
@@ -264,33 +255,30 @@ export function EnhancedCartDrawer({
                         )}
                       </div>
 
-                      {/* Product Details */}
                       <div className="flex-1 min-w-0">
-                        <h4 className="font-medium text-neutral-900 line-clamp-2 mb-1">
-                          {item.productName} {/* ✅ FIXED: Use productName */}
+                        <h4 className="font-medium text-sm line-clamp-1">
+                          {item.productName}
                         </h4>
+                        {item.selectedColor && (
+                          <p className="text-xs text-gray-500 mt-1">
+                            Color: {item.selectedColor}
+                          </p>
+                        )}
+                        <p className="text-sm text-neutral-600 mt-1">
+                          {formatPrice(item.unitPrice)} × {item.quantity}
+                        </p>
 
-                        <div className="flex items-center justify-between mb-2">
-                          <div className="text-sm text-neutral-600">
-                            <span>
-                              {formatPrice(item.unitPrice)}{" "}
-                              {/* ✅ FIXED: Use unitPrice */}
-                            </span>
-                          </div>
-                        </div>
-
-                        {/* Quantity Controls */}
-                        <div className="flex items-center justify-between">
+                        <div className="flex items-center justify-between mt-2">
                           <div className="flex items-center border rounded-md">
                             <button
                               onClick={() =>
                                 handleQuantityChange(
-                                  item.productId, // ✅ FIXED: Use productId
+                                  item.productId,
                                   item.quantity - 1
                                 )
                               }
                               disabled={
-                                updatingItemId === item.productId || // ✅ FIXED: Use productId
+                                updatingItemId === item.productId ||
                                 item.quantity <= 1
                               }
                               className="p-1 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
@@ -303,51 +291,39 @@ export function EnhancedCartDrawer({
                             <button
                               onClick={() =>
                                 handleQuantityChange(
-                                  item.productId, // ✅ FIXED: Use productId
+                                  item.productId,
                                   item.quantity + 1
                                 )
                               }
-                              disabled={
-                                updatingItemId === item.productId || // ✅ FIXED: Use productId
-                                Boolean(
-                                  item.maxQuantity &&
-                                    item.quantity >= item.maxQuantity
-                                ) // ✅ FIXED: Convert to boolean
-                              }
+                              disabled={updatingItemId === item.productId}
                               className="p-1 hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed"
                             >
                               <Plus className="h-4 w-4" />
                             </button>
                           </div>
 
-                          {/* Remove Button */}
                           <Button
                             variant="ghost"
                             size="sm"
-                            onClick={() => setItemToRemove(item.productId)} // ✅ FIXED: Use productId
-                            disabled={updatingItemId === item.productId} // ✅ FIXED: Use productId
+                            onClick={() => setItemToRemove(item.productId)}
+                            disabled={updatingItemId === item.productId}
                             className="text-red-600 hover:text-red-800 hover:bg-red-50"
                           >
                             <X className="h-4 w-4" />
                           </Button>
                         </div>
 
-                        {/* Item Total */}
                         <div className="mt-2 text-right">
                           <span className="font-medium text-neutral-900">
-                            {formatPrice(item.totalPrice)}{" "}
-                            {/* ✅ FIXED: Use totalPrice */}
+                            {formatPrice(item.totalPrice)}
                           </span>
                         </div>
-
-                        
                       </div>
                     </div>
                   ))}
                 </div>
               </div>
 
-              {/* Cart Summary */}
               <div className="border-t pt-4 space-y-4">
                 <div className="space-y-2">
                   <div className="flex justify-between text-sm">
@@ -379,15 +355,14 @@ export function EnhancedCartDrawer({
                   </div>
                 </div>
 
-                {/* Action Buttons */}
                 <div className="space-y-2">
                   <Button
-                     onClick={handleCheckout}
-                     className="w-full bg-pink-600 hover:bg-pink-700"
-                     disabled={isLoading}
->
-                     <CreditCard className="h-4 w-4 mr-2" />
-                         Proceed to Checkout
+                    onClick={handleCheckout}
+                    className="w-full bg-pink-600 hover:bg-pink-700"
+                    disabled={isLoading}
+                  >
+                    <CreditCard className="h-4 w-4 mr-2" />
+                    Proceed to Checkout
                   </Button>
                   <Button
                     variant="outline"
@@ -407,7 +382,6 @@ export function EnhancedCartDrawer({
         </SheetContent>
       </Sheet>
 
-      {/* Remove Item Confirmation Dialog */}
       <AlertDialog
         open={itemToRemove !== null}
         onOpenChange={() => setItemToRemove(null)}
@@ -431,7 +405,6 @@ export function EnhancedCartDrawer({
         </AlertDialogContent>
       </AlertDialog>
 
-      {/* Clear Cart Confirmation Dialog */}
       <AlertDialog open={showClearConfirm} onOpenChange={setShowClearConfirm}>
         <AlertDialogContent>
           <AlertDialogHeader>

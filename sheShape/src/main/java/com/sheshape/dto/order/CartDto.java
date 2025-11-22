@@ -1,6 +1,8 @@
 package com.sheshape.dto.order;
 
+import com.sheshape.model.ProductImage;
 import com.sheshape.model.order.Cart;
+import com.sheshape.model.order.CartItem;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -21,14 +23,13 @@ public class CartDto {
     private String sessionId;
     private List<CartItemDto> items = new ArrayList<>();
     
-    // Match frontend TypeScript interface exactly
-    private BigDecimal totalPrice;      // Total after tax + shipping
-    private BigDecimal subtotal;        // Sum of all items before tax/shipping
-    private BigDecimal taxAmount;       // Tax amount (18% VAT for Rwanda)
-    private BigDecimal shippingAmount;  // Shipping cost
-    private BigDecimal discountAmount;  // Discount applied
+    private BigDecimal totalPrice;
+    private BigDecimal subtotal;
+    private BigDecimal taxAmount;
+    private BigDecimal shippingAmount;
+    private BigDecimal discountAmount;
     
-    private Integer totalItems;         // Total quantity of items
+    private Integer totalItems;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
@@ -40,38 +41,28 @@ public class CartDto {
         this.createdAt = cart.getCreatedAt();
         this.updatedAt = cart.getUpdatedAt();
 
-        // Map cart items
         if (cart.getItems() != null) {
             this.items = cart.getItems().stream()
                     .map(CartItemDto::new)
                     .collect(Collectors.toList());
         }
 
-        // Calculate price breakdown
-        this.subtotal = cart.getTotalAmount(); // This is the sum of all items
+        this.subtotal = cart.getTotalAmount();
         this.taxAmount = calculateTax(this.subtotal);
         this.shippingAmount = calculateShipping(this.subtotal);
-        this.discountAmount = BigDecimal.ZERO; // Add discount logic later if needed
+        this.discountAmount = BigDecimal.ZERO;
         
-        // Total = Subtotal + Tax + Shipping - Discount
         this.totalPrice = this.subtotal
                 .add(this.taxAmount)
                 .add(this.shippingAmount)
                 .subtract(this.discountAmount);
     }
 
-    /**
-     * Calculate tax - 18% VAT for Rwanda
-     */
     private BigDecimal calculateTax(BigDecimal subtotal) {
         BigDecimal taxRate = new BigDecimal("0.18");
         return subtotal.multiply(taxRate).setScale(2, BigDecimal.ROUND_HALF_UP);
     }
 
-    /**
-     * Calculate shipping cost
-     * Free shipping over 50,000 RWF, otherwise 5,000 RWF flat rate
-     */
     private BigDecimal calculateShipping(BigDecimal subtotal) {
         BigDecimal freeShippingThreshold = new BigDecimal("50000");
         BigDecimal shippingCost = new BigDecimal("5000");
@@ -80,5 +71,39 @@ public class CartDto {
             return BigDecimal.ZERO;
         }
         return shippingCost;
+    }
+
+    @Data
+    @AllArgsConstructor
+    @NoArgsConstructor
+    public static class CartItemDto {
+        private Long productId;
+        private String productName;
+        private String productImage;
+        private Integer quantity;
+        private BigDecimal unitPrice;
+        private BigDecimal totalPrice;
+        private Long selectedImageId;
+        private String selectedColor;
+
+        public CartItemDto(CartItem item) {
+            this.productId = item.getProduct().getId();
+            this.productName = item.getProduct().getName();
+            
+            // Use selected image if available, otherwise use main image
+            this.productImage = item.getProduct().getImages().stream()
+                    .filter(img -> item.getSelectedImageId() != null ? 
+                            img.getId().equals(item.getSelectedImageId()) : img.isMain())
+                    .findFirst()
+                    .map(ProductImage::getImageUrl)
+                    .orElse(null);
+            
+            this.quantity = item.getQuantity();
+            this.unitPrice = item.getProduct().getDiscountPrice() != null ?
+                    item.getProduct().getDiscountPrice() : item.getProduct().getPrice();
+            this.totalPrice = this.unitPrice.multiply(BigDecimal.valueOf(item.getQuantity()));
+            this.selectedImageId = item.getSelectedImageId();
+            this.selectedColor = item.getSelectedColor();
+        }
     }
 }

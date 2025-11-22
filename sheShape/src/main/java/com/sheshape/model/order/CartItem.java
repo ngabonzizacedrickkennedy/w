@@ -41,6 +41,11 @@ public class CartItem {
     @LastModifiedDate
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+    @Column(name = "selected_image_id")
+    private Long selectedImageId;
+
+    @Column(name = "selected_color")
+    private String selectedColor;
 
     @PrePersist
     protected void onCreate() {

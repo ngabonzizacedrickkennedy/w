@@ -13,6 +13,8 @@ export interface CartItem {
   productSku?: string;
   maxQuantity?: number;
   isAvailable: boolean;
+  selectedImageId?: number;
+  selectedColor?: string;
 }
 
 export interface Cart {
@@ -32,6 +34,8 @@ export interface Cart {
 export interface AddToCartRequest {
   productId: number;
   quantity: number;
+  selectedColor?: string;
+  selectedImageId?: number;
 }
 
 export interface UpdateQuantityRequest {
