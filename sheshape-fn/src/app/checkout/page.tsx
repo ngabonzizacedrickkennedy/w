@@ -1233,8 +1233,8 @@ export default function CheckoutPage() {
 
               {/* Cart Items */}
               <div className="space-y-4 mb-4">
-                {cart?.items.map((item) => (
-                  <div key={item.id} className="flex items-center space-x-4">
+               {cart?.items.map((item, index) => (
+  <div key={`cart-item-${item.id}-${index}`} className="flex items-center space-x-4">
                     {item.productImage && (
                       <img
                         src={item.productImage}

@@ -20,11 +20,12 @@ public class CartItemDto {
     @NotNull(message = "Product ID is required")
     private Long productId;
     
-    // Product display fields (extracted from Product entity)
     private String productName;
-    private String productImage;      // Main product image URL
-    private String productSku;        // SKU not available in Product entity, set to null or use productId
+    private String productImage;
+    private String productSku;
     private Integer maxQuantity;
+    private Long selectedImageId;
+    private String selectedColor;
 
     @NotNull(message = "Quantity is required")
     @Min(value = 1, message = "Quantity must be at least 1")
@@ -39,26 +40,30 @@ public class CartItemDto {
     public CartItemDto(CartItem cartItem) {
         this.id = cartItem.getId();
         this.productId = cartItem.getProduct().getId();
-        
-        // Extract product details
         this.productName = cartItem.getProduct().getName();
+        this.selectedImageId = cartItem.getSelectedImageId();
+        this.selectedColor = cartItem.getSelectedColor();
         
-        // Get main image URL from product images
-        this.productImage = cartItem.getProduct().getImages().stream()
-                .filter(img -> img.isMain())
-                .findFirst()
-                .map(img -> img.getImageUrl())
-                .orElse(
-                    // If no main image, get first image
-                    cartItem.getProduct().getImages().isEmpty() ? null : 
-                    cartItem.getProduct().getImages().get(0).getImageUrl()
-                );
+        // ✅ USE SELECTED IMAGE (color variant), NOT MAIN IMAGE
+        if (cartItem.getSelectedImageId() != null) {
+            this.productImage = cartItem.getProduct().getImages().stream()
+                    .filter(img -> img.getId().equals(cartItem.getSelectedImageId()))
+                    .findFirst()
+                    .map(img -> img.getImageUrl())
+                    .orElse(cartItem.getProduct().getImages().isEmpty() ? null : 
+                            cartItem.getProduct().getImages().get(0).getImageUrl());
+        } else {
+            // Fallback to main image if no specific image selected
+            this.productImage = cartItem.getProduct().getImages().stream()
+                    .filter(img -> img.isMain())
+                    .findFirst()
+                    .map(img -> img.getImageUrl())
+                    .orElse(cartItem.getProduct().getImages().isEmpty() ? null : 
+                            cartItem.getProduct().getImages().get(0).getImageUrl());
+        }
         
-        // Product doesn't have SKU field, so use product ID as SKU or set to null
         this.productSku = "PRD-" + cartItem.getProduct().getId();
-        
         this.maxQuantity = cartItem.getProduct().getInventoryCount();
-        
         this.quantity = cartItem.getQuantity();
         this.unitPrice = cartItem.getUnitPrice();
         this.totalPrice = cartItem.getTotalPrice();

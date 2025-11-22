@@ -134,7 +134,13 @@ public class OrderServiceImpl implements OrderService {
                     .productCategory(product.getCategories().isEmpty() ?
                             null :
                             String.join(", ", product.getCategories()))
-                    .productImageUrl(getProductMainImageUrl(product))
+                    .productImageUrl(getProductMainImageUrl(product)).productImageUrl(cartItem.getSelectedImageId() != null ? 
+    product.getImages().stream()
+        .filter(img -> img.getId().equals(cartItem.getSelectedImageId()))
+        .findFirst()
+        .map(img -> img.getImageUrl())
+        .orElse(getProductMainImageUrl(product))
+    : getProductMainImageUrl(product))
                     .build();
 
             order.getItems().add(orderItem);
