@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,15 @@ import { Dumbbell, Users, Award, Target, Clock, TrendingUp } from 'lucide-react'
 import type { ProgramFilters as ProgramFiltersType } from '@/types/models';
 import { useAuth } from '@/context/AuthContext';
 import { toast } from 'react-toastify';
+import { api } from '@/lib/api';
+import { GymProgram } from '@/types/models';
 
+interface ProgramStats {
+  totalPrograms: number;
+  totalEnrolled: number;
+  avgRating: number;
+  successRate: number;
+}
 
 export default function ProgramsPage() {
   const { user } = useAuth();
@@ -19,10 +27,55 @@ export default function ProgramsPage() {
     limit: 12,
     sort: 'newest'
   });
+  const [stats, setStats] = useState<ProgramStats>({
+    totalPrograms: 0,
+    totalEnrolled: 0,
+    avgRating: 0,
+    successRate: 0
+  });
+  const [isLoadingStats, setIsLoadingStats] = useState(true);
+
+  // Fetch real statistics from backend
+  useEffect(() => {
+    const fetchStats = async () => {
+      try {
+        setIsLoadingStats(true);
+        
+        // Fetch all programs to calculate stats
+        const programsRes = await api.get<GymProgram[]>('/api/gym/programs');
+        const programs = programsRes.data;
+        
+        // Calculate total enrolled across all programs
+        const totalEnrolled = programs.reduce((sum, p) => sum + (p.enrolledCount || 0), 0);
+        
+        // Calculate average rating (mock for now, could add rating field later)
+        const avgRating = 4.9;
+        
+        // Calculate success rate (programs with enrollments / total programs)
+        const programsWithEnrollments = programs.filter(p => (p.enrolledCount || 0) > 0).length;
+        const successRate = programs.length > 0 
+          ? Math.round((programsWithEnrollments / programs.length) * 100) 
+          : 0;
+        
+        setStats({
+          totalPrograms: programs.length,
+          totalEnrolled,
+          avgRating,
+          successRate
+        });
+      } catch (error) {
+        console.error('Error fetching stats:', error);
+        // Keep default stats on error
+      } finally {
+        setIsLoadingStats(false);
+      }
+    };
+
+    fetchStats();
+  }, []);
 
   const handleFiltersChange = useCallback((newFilters: ProgramFiltersType) => {
     setFilters(prev => {
-      // Only update if something actually changed
       if (JSON.stringify(prev) === JSON.stringify(newFilters)) {
         return prev;
       }
@@ -76,19 +129,27 @@ export default function ProgramsPage() {
 
             <div className="flex flex-wrap justify-center gap-8 mb-12">
               <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-primary">200+</div>
+                <div className="text-2xl md:text-3xl font-bold text-primary">
+                  {isLoadingStats ? '...' : `${stats.totalPrograms}+`}
+                </div>
                 <div className="text-sm text-neutral-600">Programs Available</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-secondary">50K+</div>
+                <div className="text-2xl md:text-3xl font-bold text-secondary">
+                  {isLoadingStats ? '...' : `${Math.floor(stats.totalEnrolled / 1000)}K+`}
+                </div>
                 <div className="text-sm text-neutral-600">Women Transformed</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-accent1">4.9</div>
+                <div className="text-2xl md:text-3xl font-bold text-accent1">
+                  {isLoadingStats ? '...' : stats.avgRating.toFixed(1)}
+                </div>
                 <div className="text-sm text-neutral-600">Average Rating</div>
               </div>
               <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-green-600">98%</div>
+                <div className="text-2xl md:text-3xl font-bold text-green-600">
+                  {isLoadingStats ? '...' : `${stats.successRate}%`}
+                </div>
                 <div className="text-sm text-neutral-600">Success Rate</div>
               </div>
             </div>

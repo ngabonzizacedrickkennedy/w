@@ -66,31 +66,8 @@ export function ProgramFilters({
     filters.maxDuration || 365
   ]);
 
-  const debouncedSearchTerm = useDebounce(searchTerm, 300);
-
-  // Sync state with props changes
-  useEffect(() => {
-    if (filters.search !== searchTerm && filters.search !== debouncedSearchTerm) {
-      setSearchTerm(filters.search || '');
-    }
-  }, [filters.search,searchTerm,debouncedSearchTerm]);
-
-  // Update price range when filters change
-  useEffect(() => {
-    const newMin = filters.minPrice || 0;
-    const newMax = filters.maxPrice || 500;
-    if (priceRange[0] !== newMin || priceRange[1] !== newMax) {
-      setPriceRange([newMin, newMax]);
-    }
-  }, [filters.minPrice, filters.maxPrice,priceRange]);
-
-  // Update duration range when filters change
-  useEffect(() => {
-    const newMax = filters.maxDuration || 365;
-    if (durationRange[1] !== newMax) {
-      setDurationRange([1, newMax]);
-    }
-  }, [filters.maxDuration,durationRange]);
+  // Debounce search term with 500ms delay for better UX
+  const debouncedSearchTerm = useDebounce(searchTerm, 500);
 
   // Update filters when debounced search term changes
   useEffect(() => {
@@ -101,7 +78,7 @@ export function ProgramFilters({
         page: 1
       });
     }
-  }, [debouncedSearchTerm]);
+  }, [debouncedSearchTerm, filters, onFiltersChange]);
 
   const handlePriceRangeChange = useCallback((value: number[]) => {
     setPriceRange(value);
@@ -141,7 +118,8 @@ export function ProgramFilters({
     setDurationRange([1, 365]);
     onFiltersChange({
       page: 1,
-      limit: filters.limit
+      limit: filters.limit,
+      sort: 'newest'
     });
   }, [filters.limit, onFiltersChange]);
 
@@ -353,6 +331,10 @@ export function ProgramFilters({
                     step={10}
                     className="w-full"
                   />
+                  <div className="flex justify-between mt-2 text-xs text-neutral-500">
+                    <span>$0</span>
+                    <span>$500</span>
+                  </div>
                 </div>
 
                 {/* Duration Range */}
@@ -368,6 +350,10 @@ export function ProgramFilters({
                     step={7}
                     className="w-full"
                   />
+                  <div className="flex justify-between mt-2 text-xs text-neutral-500">
+                    <span>1 day</span>
+                    <span>365 days</span>
+                  </div>
                 </div>
 
                 {/* Program Tags */}
@@ -375,7 +361,7 @@ export function ProgramFilters({
                   <Label className="text-sm font-medium mb-3 block">
                     Program Types
                   </Label>
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2">
+                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                     {programTags.map((tag) => (
                       <div key={tag} className="flex items-center space-x-2">
                         <Checkbox
@@ -385,7 +371,7 @@ export function ProgramFilters({
                         />
                         <Label 
                           htmlFor={tag} 
-                          className="text-sm cursor-pointer"
+                          className="text-sm cursor-pointer select-none"
                         >
                           {tag}
                         </Label>
