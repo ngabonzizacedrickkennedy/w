@@ -21,6 +21,8 @@ public class ProductImageDto {
     
     private String fileKey;
     
+    private String color; 
+    
     @JsonProperty("isMain")
     private boolean main;
     

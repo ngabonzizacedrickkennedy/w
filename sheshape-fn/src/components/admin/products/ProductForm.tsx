@@ -75,7 +75,6 @@ const productSchema = z.object({
   inventoryCount: z.coerce
     .number()
     .min(0, { message: "Inventory count must be a positive number" }),
-  // Change to categories array
   categories: z
     .array(z.string())
     .min(1, { message: "At least one category is required" }),
@@ -115,7 +114,7 @@ const SortableImageItem = ({
     <div
       ref={setNodeRef}
       style={style}
-      className={`relative border rounded-md ${
+      className={`relative border-2 rounded-md overflow-hidden ${
         image.isMain ? "border-primary" : "border-neutral-200"
       }`}
     >
@@ -160,6 +159,12 @@ const SortableImageItem = ({
             Main Image
           </div>
         )}
+        {/* NEW: Display color if assigned */}
+        {image.color && (
+          <div className="absolute bottom-2 right-2 bg-white text-black text-xs px-2 py-1 rounded-full border">
+            {image.color}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -178,6 +183,7 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [customCategory, setCustomCategory] = useState("");
   const [showCustomCategory, setShowCustomCategory] = useState(false);
+  const [imageColor, setImageColor] = useState<string>(""); // NEW: Color state
 
   // DND sensors setup
   const sensors = useSensors(
@@ -218,7 +224,6 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
       try {
         const productData = await productService.getProduct(id);
 
-        // Populate form with product data
         setValue(
           "name",
           duplicateFromId ? `${productData.name} (Copy)` : productData.name
@@ -230,12 +235,10 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
         setValue("categories", productData.categories);
         setValue("isActive", duplicateFromId ? true : productData.isActive);
 
-        // Set product images
         if (productData.images && productData.images.length > 0) {
           setProductImages(duplicateFromId ? [] : productData.images);
         }
 
-        // Set selected categories
         setSelectedCategories(productData.categories);
       } catch (error) {
         console.error("Failed to fetch product:", error);
@@ -251,7 +254,6 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
         setAvailableCategories(categories);
       } catch (error) {
         console.error("Failed to fetch categories:", error);
-        // Fallback categories if API fails
         setAvailableCategories([
           "Clothing",
           "Equipment",
@@ -277,42 +279,35 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
     setError(null);
 
     try {
-      // Make sure at least one image is selected
       if (productImages.length === 0) {
         setError("At least one product image is required");
         setIsLoading(false);
         return;
       }
 
-      // Make sure at least one category is selected
       if (selectedCategories.length === 0) {
         setError("At least one category is required");
         setIsLoading(false);
         return;
       }
 
-      // Extract discountPrice from the form data
       const { discountPrice, ...otherData } = data;
 
       const finalData = {
         ...otherData,
-        // Convert null to undefined for discountPrice
         discountPrice: discountPrice === null ? undefined : discountPrice,
         images: productImages,
         categories: selectedCategories,
       };
 
       if (productId) {
-        // Update existing product
         await productService.updateProduct(productId, finalData);
         toast.success("Product updated successfully");
       } else {
-        // Create new product
         await productService.createProduct(finalData);
         toast.success("Product created successfully");
       }
 
-      // Redirect back to products list
       router.push("/admin/products");
     } catch (error) {
       console.error("Failed to save product:", error);
@@ -324,7 +319,7 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
     }
   };
 
-  // Handle image upload
+  // Handle image upload with color
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
     if (!files || files.length === 0) return;
@@ -332,40 +327,37 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
     setIsImageUploading(true);
 
     try {
-      // Process each file
       for (let i = 0; i < files.length; i++) {
         const file = files[i];
 
-        // Make sure file is an image
         if (!file.type.startsWith("image/")) {
           toast.error(`File ${file.name} is not an image`);
           continue;
         }
 
-        // Check file size (limit to 5MB)
         if (file.size > 5 * 1024 * 1024) {
           toast.error(`File ${file.name} is too large (max 5MB)`);
           continue;
         }
 
-        // Upload the image to S3
         const imageUrl = await productService.uploadProductImage(file);
 
-        // Add to product images array
         setProductImages((prev) => [
           ...prev,
           {
-            id: -1 * (prev.length + 1), // Temporary negative ID for new images
+            id: -1 * (prev.length + 1),
             productId: productId || -1,
             imageUrl,
             fileKey: imageUrl.split("/").pop() || "",
-            isMain: prev.length === 0, // First image is main by default
+            color: imageColor || undefined, // NEW: Assign color
+            isMain: prev.length === 0,
             position: prev.length,
             createdAt: new Date().toISOString(),
           },
         ]);
       }
       toast.success("Images uploaded successfully");
+      setImageColor(""); // Clear color input after upload
     } catch (error) {
       console.error("Failed to upload images:", error);
       toast.error("Failed to upload images. Please try again.");
@@ -379,12 +371,10 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
     setProductImages((prev) => {
       const filtered = prev.filter((_, index) => index !== imageIndex);
 
-      // If we removed the main image, set the first remaining image as main
       if (prev[imageIndex].isMain && filtered.length > 0) {
         filtered[0].isMain = true;
       }
 
-      // Update positions
       return filtered.map((img, index) => ({
         ...img,
         position: index,
@@ -416,10 +406,8 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
         (item) => `image-${item.id}` === over.id
       );
 
-      // Reorder the array
       const reordered = arrayMove(items, activeIndex, overIndex);
 
-      // Update positions
       return reordered.map((item, index) => ({
         ...item,
         position: index,
@@ -437,12 +425,10 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
       setValue("categories", newCategories);
     }
 
-    // Add custom category to available categories if it's not there
     if (!availableCategories.includes(category)) {
       setAvailableCategories((prev) => [...prev, category]);
     }
 
-    // Reset custom category input
     setCustomCategory("");
     setShowCustomCategory(false);
   };
@@ -721,6 +707,22 @@ export function ProductForm({ productId, duplicateFromId }: ProductFormProps) {
                     </p>
                   </div>
                 )}
+
+                {/* NEW: Color input for images */}
+                <div className="mb-4">
+                  <Label htmlFor="image-color">Color (Optional)</Label>
+                  <Input
+                    id="image-color"
+                    type="text"
+                    placeholder="e.g., Red, Blue, Black"
+                    value={imageColor}
+                    onChange={(e) => setImageColor(e.target.value)}
+                    disabled={isLoading || isImageUploading}
+                  />
+                  <p className="text-xs text-muted-foreground mt-1">
+                    Assign a color to the images you're about to upload
+                  </p>
+                </div>
 
                 <Label
                   htmlFor="image-upload"

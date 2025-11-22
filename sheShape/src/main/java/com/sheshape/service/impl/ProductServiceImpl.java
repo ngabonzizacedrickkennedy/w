@@ -106,6 +106,7 @@ public class ProductServiceImpl implements ProductService {
                 image.setProduct(savedProduct);
                 image.setImageUrl(imageDto.getImageUrl());
                 image.setFileKey(imageDto.getFileKey());
+                image.setColor(imageDto.getColor()); 
                 image.setMain(imageDto.isMain() || (makeFirstMain && i == 0));
                 image.setPosition(imageDto.getPosition() != null ? imageDto.getPosition() : i);
 
@@ -180,6 +181,7 @@ public class ProductServiceImpl implements ProductService {
                 image.setProduct(product);
                 image.setImageUrl(imageDto.getImageUrl());
                 image.setFileKey(imageDto.getFileKey());
+                image.setColor(imageDto.getColor());
                 image.setMain(imageDto.isMain() || (makeFirstMain && i == 0));
                 image.setPosition(imageDto.getPosition() != null ? imageDto.getPosition() : i);
 

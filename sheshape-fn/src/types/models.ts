@@ -6,6 +6,7 @@ export interface ProductImage {
   productId: number;
   imageUrl: string;
   fileKey: string;
+  color?: string;
   isMain: boolean;
   position: number;
   createdAt: string;

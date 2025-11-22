@@ -28,6 +28,8 @@ public class ProductImage {
     
     @Column(nullable = false)
     private String fileKey;
+     @Column(name = "color")
+    private String color; 
     
     @Column(name = "is_main", nullable = false)
     private boolean isMain = false;

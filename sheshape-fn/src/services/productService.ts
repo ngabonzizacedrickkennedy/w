@@ -6,6 +6,7 @@ export interface ProductImage {
   productId: number;
   imageUrl: string;
   fileKey: string;
+  color?: string;
   isMain: boolean;
   position: number;
   createdAt: string;
@@ -59,6 +60,7 @@ export interface ProductFormData {
     id?: number;
     imageUrl: string;
     fileKey: string;
+    color?: string;
     isMain: boolean;
     position: number;
   }>;
@@ -220,6 +222,7 @@ async getProducts(filters: ProductFilters = {}): Promise<{ products: Product[], 
         id: img.id && img.id > 0 ? img.id : undefined,
         imageUrl: img.imageUrl,
         fileKey: img.fileKey,
+        color: img.color,
         isMain: img.isMain,
         position: img.position !== undefined ? img.position : index
       }))

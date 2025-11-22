@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "react-toastify";
 import { formatPrice } from "@/lib/utils";
 
-// Context imports - Added Step 1
+// Context imports
 import { useAuth } from "@/context/AuthContext";
 import { useEnhancedCart } from "@/context/EnhancedCartContext";
 
@@ -49,8 +49,6 @@ export default function ProductDetailPage({
   const router = useRouter();
   const productId = use(params);
 
-  // Step 2: Add the hooks after existing useState declarations
-  // ENHANCED: Added toggleCart to open cart drawer
   const { isAuthenticated } = useAuth();
   const { addItem, toggleCart } = useEnhancedCart();
 
@@ -59,6 +57,7 @@ export default function ProductDetailPage({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [selectedImageIndex, setSelectedImageIndex] = useState(0);
+  const [selectedColor, setSelectedColor] = useState<string | null>(null); // NEW
   const [quantity, setQuantity] = useState(1);
   const [isWishlisted, setIsWishlisted] = useState(false);
   const [isAddingToCart, setIsAddingToCart] = useState(false);
@@ -76,13 +75,11 @@ export default function ProductDetailPage({
         );
         setProduct(data);
 
-        // Fetch related products from the same category
         if (data.categories.length > 0) {
           const relatedData = await productService.getProducts({
             category: data.categories[0],
             limit: 4,
           });
-         
         }
       } catch (error) {
         console.error("Failed to fetch product:", error);
@@ -99,6 +96,17 @@ export default function ProductDetailPage({
     }
   }, [productId]);
 
+  // NEW: Get available colors
+  const getAvailableColors = (product: Product): string[] => {
+    if (!product.images) return [];
+
+    const colors = product.images
+      .map((img) => img.color)
+      .filter((color): color is string => !!color);
+
+    return Array.from(new Set(colors));
+  };
+
   // Handlers
   const handleQuantityChange = (newQuantity: number) => {
     if (newQuantity >= 1 && newQuantity <= (product?.inventoryCount || 1)) {
@@ -106,14 +114,12 @@ export default function ProductDetailPage({
     }
   };
 
-  // Step 3: ENHANCED - Replace the handleAddToCart function to open cart drawer
   const handleAddToCart = async () => {
     if (!product) return;
 
     setIsAddingToCart(true);
 
     try {
-      // Check if user is authenticated
       if (!isAuthenticated) {
         toast.error("Please log in to add items to cart");
         router.push(
@@ -122,13 +128,8 @@ export default function ProductDetailPage({
         return;
       }
 
-      // Add to cart using the proper cart context
       await addItem(product.id, quantity);
-
-      // ✅ SOLUTION: Open cart drawer instead of redirecting to checkout
       toggleCart();
-
-      // Optional: Reset quantity after adding
       setQuantity(1);
     } catch (error) {
       toast.error("Failed to add item to cart. Please try again.");
@@ -155,18 +156,30 @@ export default function ProductDetailPage({
         console.log("Error sharing:", error);
       }
     } else {
-      // Fallback: copy to clipboard
       navigator.clipboard.writeText(window.location.href);
       toast.success("Link copied to clipboard!");
     }
   };
 
+  // UPDATED: Filter by color
   const getMainImageUrl = (product: Product, index: number = 0) => {
     if (!product.images || product.images.length === 0) {
       return "/images/product-placeholder.jpg";
     }
 
-    return product.images[index]?.imageUrl || "/images/product-placeholder.jpg";
+    let filteredImages = product.images;
+    if (selectedColor) {
+      filteredImages = product.images.filter(
+        (img) => img.color === selectedColor
+      );
+      if (filteredImages.length === 0) {
+        filteredImages = product.images;
+      }
+    }
+
+    return (
+      filteredImages[index]?.imageUrl || "/images/product-placeholder.jpg"
+    );
   };
 
   const getStockStatus = (product: Product) => {
@@ -325,10 +338,13 @@ export default function ProductDetailPage({
             )}
           </div>
 
-          {/* Image Thumbnails */}
+          {/* Image Thumbnails - UPDATED: Filter by color */}
           {product.images && product.images.length > 1 && (
             <div className="flex gap-2 overflow-x-auto pb-2">
-              {product.images.map((image, index) => (
+              {(selectedColor
+                ? product.images.filter((img) => img.color === selectedColor)
+                : product.images
+              ).map((image, index) => (
                 <button
                   key={index}
                   onClick={() => setSelectedImageIndex(index)}
@@ -442,6 +458,38 @@ export default function ProductDetailPage({
               {product.description}
             </p>
           </div>
+
+          {/* NEW: Color Selector */}
+          {getAvailableColors(product).length > 0 && (
+            <div>
+              <h3 className="text-sm font-semibold mb-3">Available Colors</h3>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  variant={selectedColor === null ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => {
+                    setSelectedColor(null);
+                    setSelectedImageIndex(0);
+                  }}
+                >
+                  All Colors
+                </Button>
+                {getAvailableColors(product).map((color) => (
+                  <Button
+                    key={color}
+                    variant={selectedColor === color ? "default" : "outline"}
+                    size="sm"
+                    onClick={() => {
+                      setSelectedColor(color);
+                      setSelectedImageIndex(0);
+                    }}
+                  >
+                    {color}
+                  </Button>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Quantity and Add to Cart */}
           <div className="space-y-4">
