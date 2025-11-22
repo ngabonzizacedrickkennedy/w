@@ -1233,28 +1233,29 @@ export default function CheckoutPage() {
 
               {/* Cart Items */}
               <div className="space-y-4 mb-4">
-               {cart?.items.map((item, index) => (
-  <div key={`cart-item-${item.id}-${index}`} className="flex items-center space-x-4">
-                    {item.productImage && (
-                      <img
-                        src={item.productImage}
-                        alt={item.productName}
-                        className="w-16 h-16 object-cover rounded"
-                      />
-                    )}
-                    <div className="flex-1">
-                      <p className="text-sm font-medium text-gray-900">
-                        {item.productName}
-                      </p>
-                      <p className="text-sm text-gray-600">
-                        Qty: {item.quantity}
-                      </p>
-                    </div>
-                    <p className="text-sm font-medium text-gray-900">
-                      ${item.totalPrice?.toFixed(2) || "0.00"}
-                    </p>
-                  </div>
-                ))}
+            {cart?.items.map((item) => (
+  <div
+    key={item.id}
+    className="flex items-center space-x-4 p-4 bg-gradient-to-r from-purple-50 to-green-50 rounded-xl border border-purple-100 hover:shadow-md transition-shadow"
+  >
+    {item.productImage && (
+      <img
+        src={item.productImage}
+        alt={item.productName}
+        className="w-20 h-20 object-cover rounded-lg shadow-sm"
+      />
+    )}
+    <div className="flex-1">
+      <p className="text-sm font-bold text-gray-900">
+        {item.productName}
+      </p>
+      <p className="text-xs text-gray-600 mt-1">Qty: {item.quantity}</p>
+    </div>
+    <p className="text-sm font-bold text-purple-700">
+      ${item.totalPrice?.toFixed(2) || "0.00"}
+    </p>
+  </div>
+))}
               </div>
 
               <div className="border-t pt-4 space-y-2">
