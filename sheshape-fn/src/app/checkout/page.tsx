@@ -1120,7 +1120,7 @@ export default function CheckoutPage() {
 
                         return (
                           <div
-                            key={item.id}
+                            key={item.id || `review-item-${item.productId}-${Math.random()}`}
                             className="flex items-center space-x-4 p-4 bg-gradient-to-r from-purple-50 to-green-50 rounded-xl border border-purple-100 hover:shadow-md transition-shadow"
                           >
                             {productImage ? (

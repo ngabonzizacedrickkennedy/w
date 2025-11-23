@@ -1,7 +1,6 @@
 // src/app/layout.tsx
 import { Providers } from '@/context/Providers';
 import './globals.css';
-import { NotificationProvider } from "@/context/NotificationContext";
 import { Inter, Playfair_Display, Dancing_Script } from 'next/font/google'
 
 const inter = Inter({
@@ -40,9 +39,7 @@ export default function RootLayout({
     >
     <body>
       <Providers>
-        <NotificationProvider>
-          {children}
-        </NotificationProvider>
+        {children}
       </Providers>
     </body>
   </html>
