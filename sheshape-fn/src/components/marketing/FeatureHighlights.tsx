@@ -69,17 +69,24 @@ export function FeatureHighlights() {
   ]);
 
   // Fetch dynamic stats from database
+  // Fetch dynamic stats from database
+  // Fetch dynamic stats from database
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const [feedbackStats, programsResponse] = await Promise.all([
-          feedbackService.getStats(),
+        const [clientCountResponse, programsResponse] = await Promise.all([
+          fetch('http://localhost:8080/api/users/client-count'),
           programService.getPrograms({ page: 1, limit: 1 })
         ]);
 
-        const activeMembers = feedbackStats.transformedCount > 0 
-          ? `${Math.floor(feedbackStats.transformedCount / 1000)}+` 
-          : '0+';
+        let activeMembers = '0+';
+        if (clientCountResponse.ok) {
+          const data = await clientCountResponse.json();
+          const clientCount = data.count || 0;
+          activeMembers = clientCount > 0 
+            ? `${Math.floor(clientCount / 10) * 10}+` 
+            : '0+';
+        }
         
         const workoutPrograms = programsResponse.totalCount > 0
           ? `${programsResponse.totalCount}+`

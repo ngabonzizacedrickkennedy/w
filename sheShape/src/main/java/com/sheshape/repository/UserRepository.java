@@ -21,4 +21,5 @@ public interface UserRepository extends JpaRepository<User, Long> {
     
     List<User> findByIsActiveTrue();
     Optional<User> findByUsernameOrEmail(String username, String email);
+    long countByRole(User.Role role);
 }

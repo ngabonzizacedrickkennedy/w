@@ -5,16 +5,22 @@ export interface Notification {
   message: string;
   type: NotificationType;
   isRead: boolean;
+  relatedEntityId?: number;
+  relatedEntityType?: string;
   createdAt: string;
-  relatedId?: number;
+  readAt?: string;
 }
 
 export enum NotificationType {
-  APPOINTMENT = 'APPOINTMENT',
-  WORKOUT = 'WORKOUT',
-  MESSAGE = 'MESSAGE',
-  PAYMENT = 'PAYMENT',
-  SYSTEM = 'SYSTEM',
+  INFO = 'INFO',
+  SUCCESS = 'SUCCESS',
+  WARNING = 'WARNING',
+  ERROR = 'ERROR',
+  PROGRAM_CREATED = 'PROGRAM_CREATED',
+  SESSION_ADDED = 'SESSION_ADDED',
+  USER_ENROLLED = 'USER_ENROLLED',
+  ORDER_PLACED = 'ORDER_PLACED',
+  USER_REGISTERED = 'USER_REGISTERED',
 }
 
 export interface NotificationContextType {

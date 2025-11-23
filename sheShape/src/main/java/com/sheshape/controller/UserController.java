@@ -5,6 +5,7 @@ import com.sheshape.dto.UserDto;
 import com.sheshape.dto.response.CreateUserRequest;
 import com.sheshape.service.AuthService;
 import com.sheshape.service.UserService;
+import java.util.Map;
 import jakarta.validation.Valid;
 //import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatus;
@@ -109,5 +110,9 @@ public class UserController {
     public ResponseEntity<UserDto> getPublicNutritionistById(@PathVariable Long id) {
         return ResponseEntity.ok(userService.getPublicNutritionistById(id));
     }
-
+ @GetMapping("/users/client-count")
+    public ResponseEntity<Map<String, Long>> getClientCount() {
+        long count = userService.getClientCount();
+        return ResponseEntity.ok(Map.of("count", count));
+    }
 }

@@ -248,4 +248,8 @@ public class UserServiceImpl implements UserService {
         
         return new UserDto(updatedUser);
     }
+    @Override
+    public long getClientCount() {
+        return userRepository.countByRole(User.Role.CLIENT);
+    }
 }

@@ -31,6 +31,7 @@ public interface UserService {
     UserDto createUser(CreateUserRequest request);
     UserDto toggleUserStatus(Long id, boolean isActive);
     UserDto updateUserRole(Long userId, String newRole);
+    long getClientCount();
     
     
 }
