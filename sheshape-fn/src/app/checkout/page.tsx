@@ -1235,7 +1235,7 @@ export default function CheckoutPage() {
               <div className="space-y-4 mb-4">
             {cart?.items.map((item) => (
   <div
-    key={item.id}
+   key={item.id || `checkout-item-${item.productId}-${Math.random()}`}
     className="flex items-center space-x-4 p-4 bg-gradient-to-r from-purple-50 to-green-50 rounded-xl border border-purple-100 hover:shadow-md transition-shadow"
   >
     {item.productImage && (

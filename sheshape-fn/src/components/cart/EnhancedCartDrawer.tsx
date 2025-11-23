@@ -231,7 +231,7 @@ export function EnhancedCartDrawer({
                 <div className="space-y-4 pr-6">
                   {cart.items.map((item) => (
                     <div
-                      key={item.productId}
+                      key={item.id || `cart-item-${item.productId}-${Math.random()}`}
                       className="flex items-start space-x-4 p-4 border rounded-lg relative"
                     >
                       {updatingItemId === item.productId && (
