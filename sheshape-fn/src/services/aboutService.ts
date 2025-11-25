@@ -36,13 +36,34 @@ export const aboutService = {
     return response.data;
   },
 
-  async updateStoryImage(image: File): Promise<AboutSettings> {
+  async updateStoryImage(image: File): Promise<string> {
     const formData = new FormData();
     formData.append('image', image);
     
-    const response = await api.post<AboutSettings>('/api/about/story-image', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
-    });
-    return response.data;
+    try {
+      const response = await api.post<{
+        imageUrl: string;
+        fileKey: string;
+        message: string;
+      }>('/api/uploads/about-story-image', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' }
+      });
+      
+      return response.data.imageUrl;
+    } catch (error: any) {
+      console.error('About story image upload failed:', error);
+      
+      if (error.response?.status === 401) {
+        throw new Error('Authentication required. Please log in as admin.');
+      } else if (error.response?.status === 403) {
+        throw new Error('Permission denied. Admin role required.');
+      } else if (error.response?.status === 413) {
+        throw new Error('File too large. Maximum size is 5MB.');
+      } else if (error.response?.data?.message) {
+        throw new Error(error.response.data.message);
+      } else {
+        throw new Error('Image upload failed. Please try again.');
+      }
+    }
   }
 };

@@ -19,7 +19,7 @@ export default function AboutSettingsPage() {
   const [isUploading, setIsUploading] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
 
-  const { register, handleSubmit, reset, formState: { errors } } = useForm<AboutSettings>();
+  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<AboutSettings>();
 
   useEffect(() => {
     fetchSettings();
@@ -56,16 +56,28 @@ export default function AboutSettingsPage() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    if (!file.type.startsWith('image/')) {
+      toast.error('Please select an image file');
+      return;
+    }
+
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('Image size should not exceed 5MB');
+      return;
+    }
+
     setIsUploading(true);
     try {
-      const updated = await aboutService.updateStoryImage(file);
-      setSettings(updated);
-      toast.success('Story image updated successfully');
-    } catch (error) {
+      const imageUrl = await aboutService.updateStoryImage(file);
+      setValue('storyImageUrl', imageUrl);
+      setSettings(prev => prev ? { ...prev, storyImageUrl: imageUrl } : null);
+      toast.success('Story image uploaded successfully');
+    } catch (error: any) {
       console.error('Failed to upload story image:', error);
-      toast.error('Failed to upload image');
+      toast.error(error.message || 'Failed to upload image');
     } finally {
       setIsUploading(false);
+      e.target.value = '';
     }
   };
 
@@ -244,7 +256,7 @@ export default function AboutSettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Values Section</CardTitle>
-            <CardDescription>Heading and description for the values section</CardDescription>
+            <CardDescription>Showcase your company values</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -262,7 +274,7 @@ export default function AboutSettingsPage() {
                 id="valuesDescription"
                 {...register('valuesDescription')}
                 placeholder="These core principles guide everything we do..."
-                rows={2}
+                rows={3}
               />
             </div>
           </CardContent>
@@ -272,7 +284,7 @@ export default function AboutSettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Team Section</CardTitle>
-            <CardDescription>Heading and description for the team section</CardDescription>
+            <CardDescription>Introduce your team</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -289,8 +301,8 @@ export default function AboutSettingsPage() {
               <Textarea
                 id="teamDescription"
                 {...register('teamDescription')}
-                placeholder="Meet the experts behind..."
-                rows={2}
+                placeholder="Meet the experts behind our programs..."
+                rows={3}
               />
             </div>
           </CardContent>
@@ -299,8 +311,8 @@ export default function AboutSettingsPage() {
         {/* CTA Section */}
         <Card>
           <CardHeader>
-            <CardTitle>Call-to-Action Section</CardTitle>
-            <CardDescription>The final section encouraging users to join</CardDescription>
+            <CardTitle>Call to Action Section</CardTitle>
+            <CardDescription>Encourage visitors to take action</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -337,7 +349,7 @@ export default function AboutSettingsPage() {
                 <Input
                   id="ctaButton1Link"
                   {...register('ctaButton1Link')}
-                  placeholder="/register"
+                  placeholder="/programs"
                 />
               </div>
             </div>
@@ -364,13 +376,22 @@ export default function AboutSettingsPage() {
           </CardContent>
         </Card>
 
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-4">
           <Button type="submit" disabled={isSaving}>
             <Save className="h-4 w-4 mr-2" />
-            {isSaving ? 'Saving...' : 'Save All Changes'}
+            {isSaving ? 'Saving...' : 'Save Changes'}
           </Button>
         </div>
       </form>
+
+      {isUploading && (
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+          <Card className="p-6">
+            <LoadingSpinner size="lg" />
+            <p className="mt-4 text-center">Uploading image...</p>
+          </Card>
+        </div>
+      )}
     </div>
   );
 }

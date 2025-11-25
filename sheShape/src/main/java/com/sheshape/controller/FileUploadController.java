@@ -217,4 +217,37 @@ public ResponseEntity<Map<String, String>> uploadAuthorityRequestFile(@RequestPa
 
     return ResponseEntity.ok(response);
 }
+@PostMapping("/about-story-image")
+@PreAuthorize("hasRole('ADMIN')")
+public ResponseEntity<Map<String, String>> uploadAboutStoryImage(@RequestParam("image") MultipartFile file) {
+    // Validate file
+    if (file.isEmpty()) {
+        throw new BadRequestException("File cannot be empty");
+    }
+
+    // Validate file type
+    String contentType = file.getContentType();
+    if (contentType == null || !contentType.startsWith("image/")) {
+        throw new BadRequestException("Only image files are allowed");
+    }
+
+    // Validate file size (5MB max)
+    if (file.getSize() > 5 * 1024 * 1024) {
+        throw new BadRequestException("File size should not exceed 5MB");
+    }
+
+    // Upload file to S3
+    String fileKey = fileStorageService.uploadFile(file, "about/");
+
+    // Get the file URL
+    String imageUrl = fileStorageService.getFileUrl(fileKey);
+
+    // Return response
+    Map<String, String> response = new HashMap<>();
+    response.put("imageUrl", imageUrl);
+    response.put("fileKey", fileKey);
+    response.put("message", "About story image uploaded successfully");
+
+    return ResponseEntity.ok(response);
+}
 }
