@@ -42,6 +42,7 @@ const adminNavigation = [
   { name: 'Company Settings', href: '/admin/company-settings', icon: Settings },
   { name: "Blog", href: "/admin/blog", icon: FileText },
   { name: "Home Settings", href: "/admin/home-settings", icon: Home },
+  { name: "About", href: "/admin/about", icon: FileText },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart },
   { name: "Settings", href: "/admin/settings", icon: Settings },
 ];

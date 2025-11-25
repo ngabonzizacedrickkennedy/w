@@ -1,4 +1,6 @@
-// src/app/(marketing)/about/page.tsx
+'use client';
+
+import { useEffect, useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
@@ -10,23 +12,57 @@ import {
   Target,
   Smile
 } from 'lucide-react';
+import { LoadingSpinner } from '@/components/common/LoadingSpinner';
+import { aboutService, AboutSettings } from '@/services/aboutService';
 
 export default function AboutPage() {
+  const [settings, setSettings] = useState<AboutSettings | null>(null);
+  const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    fetchAboutSettings();
+  }, []);
+
+  const fetchAboutSettings = async () => {
+    try {
+      const data = await aboutService.getAboutSettings();
+      setSettings(data);
+    } catch (error) {
+      console.error('Failed to fetch about settings:', error);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex items-center justify-center min-h-screen">
+        <LoadingSpinner size="lg" />
+      </div>
+    );
+  }
+
+  if (!settings) {
+    return <div>Failed to load content</div>;
+  }
+
   return (
     <div className="pt-24 pb-16">
       {/* Hero Section */}
       <section className="py-16 md:py-24 bg-gradient-to-b from-primary-50 to-white">
         <div className="container-custom">
           <div className="max-w-3xl mx-auto text-center">
-            <h1 className="mb-6">Our Mission</h1>
+            <h1 className="mb-6">{settings.heroTitle}</h1>
             <p className="text-xl md:text-2xl text-neutral-700 leading-relaxed mb-8">
-              At SheShape, we&apos;re dedicated to empowering women through fitness, nutrition, and community support. We believe every woman deserves to feel strong, confident, and healthy in her body.
+              {settings.heroDescription}
             </p>
-            <Button size="lg" asChild>
-              <Link href="/programs">
-                Discover Our Programs <ArrowRight className="ml-2 h-5 w-5" />
-              </Link>
-            </Button>
+            {settings.heroButtonText && settings.heroButtonLink && (
+              <Button size="lg" asChild>
+                <Link href={settings.heroButtonLink}>
+                  {settings.heroButtonText} <ArrowRight className="ml-2 h-5 w-5" />
+                </Link>
+              </Button>
+            )}
           </div>
         </div>
       </section>
@@ -36,30 +72,48 @@ export default function AboutPage() {
         <div className="container-custom">
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
             <div className="order-2 lg:order-1">
-              <h2 className="mb-6">Our Story</h2>
-              <p className="text-neutral-600 mb-4">
-                SheShape was founded in 2020 by fitness trainer Sarah Johnson and nutritionist Emma Chen, who recognized a significant gap in the fitness industry: programs designed specifically for women&apos;s unique physiological needs and goals.
-              </p>
-              <p className="text-neutral-600 mb-4">
-                Having worked with hundreds of female clients, they understood that women often face different challenges when it comes to fitness and nutrition—from hormonal fluctuations to societal pressures and busy schedules balancing careers and family responsibilities.
-              </p>
-              <p className="text-neutral-600 mb-4">
-                What began as a small online community has grown into a comprehensive platform serving thousands of women worldwide, offering personalized workout programs, nutrition plans, and a supportive community where every woman can thrive.
-              </p>
+              <h2 className="mb-6">{settings.storyTitle}</h2>
+              {settings.storyParagraph1 && (
+                <p className="text-neutral-600 mb-4">
+                  {settings.storyParagraph1}
+                </p>
+              )}
+              {settings.storyParagraph2 && (
+                <p className="text-neutral-600 mb-4">
+                  {settings.storyParagraph2}
+                </p>
+              )}
+              {settings.storyParagraph3 && (
+                <p className="text-neutral-600 mb-4">
+                  {settings.storyParagraph3}
+                </p>
+              )}
             </div>
             <div className="order-1 lg:order-2 relative">
-              <div className="aspect-[4/3] relative rounded-lg overflow-hidden shadow-xl">
-                <Image 
-                  src="/images/about/our-story.jpg" 
-                  alt="SheShape founders" 
-                  fill
-                  className="object-cover"
-                />
-              </div>
-              <div className="absolute -bottom-6 -left-6 bg-white rounded-lg shadow-lg p-4 border border-neutral-100">
-                <p className="text-primary font-bold text-lg">Founded in 2020</p>
-                <p className="text-neutral-600">By women, for women</p>
-              </div>
+              {settings.storyImageUrl ? (
+                <>
+                  <div className="aspect-[4/3] relative rounded-lg overflow-hidden shadow-xl">
+                    <Image 
+                      src={settings.storyImageUrl} 
+                      alt="Our Story" 
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                  {settings.storyBadgeTitle && (
+                    <div className="absolute -bottom-6 -left-6 bg-white rounded-lg shadow-lg p-4 border border-neutral-100">
+                      <p className="text-primary font-bold text-lg">{settings.storyBadgeTitle}</p>
+                      {settings.storyBadgeSubtitle && (
+                        <p className="text-neutral-600">{settings.storyBadgeSubtitle}</p>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <div className="aspect-[4/3] relative rounded-lg overflow-hidden shadow-xl bg-neutral-200 flex items-center justify-center">
+                  <p className="text-neutral-500">No image uploaded</p>
+                </div>
+              )}
             </div>
           </div>
         </div>
@@ -69,9 +123,9 @@ export default function AboutPage() {
       <section className="py-16 md:py-24 bg-neutral-50">
         <div className="container-custom">
           <div className="max-w-3xl mx-auto text-center mb-16">
-            <h2 className="mb-4">Our Values</h2>
+            <h2 className="mb-4">{settings.valuesTitle}</h2>
             <p className="text-lg text-neutral-600">
-              These core principles guide everything we do at SheShape
+              {settings.valuesDescription}
             </p>
           </div>
           
@@ -143,9 +197,9 @@ export default function AboutPage() {
       <section className="py-16 md:py-24">
         <div className="container-custom">
           <div className="max-w-3xl mx-auto text-center mb-16">
-            <h2 className="mb-4">Our Team</h2>
+            <h2 className="mb-4">{settings.teamTitle}</h2>
             <p className="text-lg text-neutral-600">
-              Meet the experts behind SheShape&apos;s transformative programs
+              {settings.teamDescription}
             </p>
           </div>
           
@@ -217,21 +271,25 @@ export default function AboutPage() {
       <section className="py-16 md:py-24 bg-primary text-white">
         <div className="container-custom">
           <div className="max-w-3xl mx-auto text-center">
-            <h2 className="text-white mb-6">Join Our Community</h2>
+            <h2 className="text-white mb-6">{settings.ctaTitle}</h2>
             <p className="text-xl text-white/90 mb-8">
-              Be part of a supportive network of women committed to health, fitness, and empowerment. Start your journey today.
+              {settings.ctaDescription}
             </p>
             <div className="flex flex-col sm:flex-row justify-center gap-4">
-              <Button size="lg" variant="accent" asChild>
-                <Link href="/register">
-                  Get Started
-                </Link>
-              </Button>
-              <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-primary" asChild>
-                <Link href="/contact">
-                  Contact Us
-                </Link>
-              </Button>
+              {settings.ctaButton1Text && settings.ctaButton1Link && (
+                <Button size="lg" variant="accent" asChild>
+                  <Link href={settings.ctaButton1Link}>
+                    {settings.ctaButton1Text}
+                  </Link>
+                </Button>
+              )}
+              {settings.ctaButton2Text && settings.ctaButton2Link && (
+                <Button size="lg" variant="outline" className="text-white border-white hover:bg-white hover:text-primary" asChild>
+                  <Link href={settings.ctaButton2Link}>
+                    {settings.ctaButton2Text}
+                  </Link>
+                </Button>
+              )}
             </div>
           </div>
         </div>
