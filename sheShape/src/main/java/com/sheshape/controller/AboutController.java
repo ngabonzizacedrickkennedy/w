@@ -32,4 +32,10 @@ public class AboutController {
     public ResponseEntity<AboutDto> updateStoryImage(@RequestParam("image") MultipartFile image) {
         return ResponseEntity.ok(aboutService.updateStoryImage(image));
     }
+    
+    @PostMapping("/hero-image")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<AboutDto> updateHeroImage(@RequestParam("image") MultipartFile image) {
+        return ResponseEntity.ok(aboutService.updateHeroImage(image));
+    }
 }
