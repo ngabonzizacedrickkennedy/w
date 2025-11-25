@@ -1,6 +1,7 @@
 package com.sheshape.service.impl;
 
 import com.sheshape.dto.AboutDto;
+import com.sheshape.exception.ResourceNotFoundException;
 import com.sheshape.model.About;
 import com.sheshape.repository.AboutRepository;
 import com.sheshape.service.AboutService;
@@ -23,8 +24,7 @@ public class AboutServiceImpl implements AboutService {
     @Transactional(readOnly = true)
     public AboutDto getAboutSettings() {
         About about = aboutRepository.findFirstByOrderByIdDesc()
-                .orElse(createDefaultAbout());
-        
+                .orElseGet(this::createDefaultAbout);
         return new AboutDto(about);
     }
     
@@ -45,6 +45,15 @@ public class AboutServiceImpl implements AboutService {
         about.setStoryParagraph1(aboutDto.getStoryParagraph1());
         about.setStoryParagraph2(aboutDto.getStoryParagraph2());
         about.setStoryParagraph3(aboutDto.getStoryParagraph3());
+        
+        // Preserve existing storyImageUrl and storyImageKey if not provided
+        if (aboutDto.getStoryImageUrl() != null) {
+            about.setStoryImageUrl(aboutDto.getStoryImageUrl());
+        }
+        if (aboutDto.getStoryImageKey() != null) {
+            about.setStoryImageKey(aboutDto.getStoryImageKey());
+        }
+        
         about.setStoryBadgeTitle(aboutDto.getStoryBadgeTitle());
         about.setStoryBadgeSubtitle(aboutDto.getStoryBadgeSubtitle());
         about.setValuesTitle(aboutDto.getValuesTitle());
@@ -97,19 +106,19 @@ public class AboutServiceImpl implements AboutService {
         about.setStoryParagraph1("SheShape was founded in 2020 by fitness trainer Sarah Johnson and nutritionist Emma Chen, who recognized a significant gap in the fitness industry: programs designed specifically for women's unique physiological needs and goals.");
         about.setStoryParagraph2("Having worked with hundreds of female clients, they understood that women often face different challenges when it comes to fitness and nutrition—from hormonal fluctuations to societal pressures and busy schedules balancing careers and family responsibilities.");
         about.setStoryParagraph3("What began as a small online community has grown into a comprehensive platform serving thousands of women worldwide, offering personalized workout programs, nutrition plans, and a supportive community where every woman can thrive.");
-        about.setStoryBadgeTitle("Founded in 2020");
-        about.setStoryBadgeSubtitle("By women, for women");
-        about.setValuesTitle("Our Values");
-        about.setValuesDescription("These core principles guide everything we do at SheShape");
-        about.setTeamTitle("Our Team");
-        about.setTeamDescription("Meet the experts behind SheShape's transformative programs");
-        about.setCtaTitle("Join Our Community");
-        about.setCtaDescription("Be part of a supportive network of women committed to health, fitness, and empowerment. Start your journey today.");
-        about.setCtaButton1Text("Get Started");
-        about.setCtaButton1Link("/signup");
-        about.setCtaButton2Text("View Programs");
-        about.setCtaButton2Link("/programs");
+        about.setStoryBadgeTitle("5+");
+        about.setStoryBadgeSubtitle("Years of Excellence");
+        about.setValuesTitle("Our Core Values");
+        about.setValuesDescription("We are guided by principles that ensure every woman receives the highest quality support on her fitness journey.");
+        about.setTeamTitle("Meet Our Expert Team");
+        about.setTeamDescription("Our diverse team of certified professionals is passionate about helping you achieve your goals.");
+        about.setCtaTitle("Ready to Transform Your Life?");
+        about.setCtaDescription("Join thousands of women who have already started their journey with SheShape. Get personalized programs, expert guidance, and a supportive community to help you succeed.");
+        about.setCtaButton1Text("Browse Programs");
+        about.setCtaButton1Link("/programs");
+        about.setCtaButton2Text("Contact Us");
+        about.setCtaButton2Link("/contact");
         
-        return about;
+        return aboutRepository.save(about);
     }
 }

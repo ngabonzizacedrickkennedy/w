@@ -30,6 +30,7 @@ public class AboutDto {
     private String storyParagraph2;
     private String storyParagraph3;
     private String storyImageUrl;
+    private String storyImageKey;
     private String storyBadgeTitle;
     private String storyBadgeSubtitle;
     
@@ -63,6 +64,7 @@ public class AboutDto {
         this.storyParagraph2 = about.getStoryParagraph2();
         this.storyParagraph3 = about.getStoryParagraph3();
         this.storyImageUrl = about.getStoryImageUrl();
+        this.storyImageKey = about.getStoryImageKey();
         this.storyBadgeTitle = about.getStoryBadgeTitle();
         this.storyBadgeSubtitle = about.getStoryBadgeSubtitle();
         this.valuesTitle = about.getValuesTitle();

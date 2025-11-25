@@ -2,15 +2,19 @@ import { api } from '@/lib/api';
 
 export interface AboutSettings {
   id?: number;
+  title?: string;
   heroTitle: string;
   heroDescription: string;
   heroButtonText: string;
   heroButtonLink: string;
+  mission?: string;
+  vision?: string;
   storyTitle: string;
   storyParagraph1: string;
   storyParagraph2: string;
   storyParagraph3: string;
   storyImageUrl?: string;
+  storyImageKey?: string;
   storyBadgeTitle: string;
   storyBadgeSubtitle: string;
   valuesTitle: string;

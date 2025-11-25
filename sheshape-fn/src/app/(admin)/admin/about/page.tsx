@@ -99,6 +99,24 @@ export default function AboutSettingsPage() {
       </div>
 
       <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
+        {/* Main Title */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Main Title</CardTitle>
+            <CardDescription>The main page title</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-2">
+              <Label htmlFor="title">Title</Label>
+              <Input
+                id="title"
+                {...register('title')}
+                placeholder="About SheShape"
+              />
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Hero Section */}
         <Card>
           <CardHeader>
@@ -153,6 +171,35 @@ export default function AboutSettingsPage() {
           </CardContent>
         </Card>
 
+        {/* Mission & Vision Section */}
+        <Card>
+          <CardHeader>
+            <CardTitle>Mission & Vision</CardTitle>
+            <CardDescription>Your company mission and vision statements</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="space-y-2">
+              <Label htmlFor="mission">Mission Statement</Label>
+              <Textarea
+                id="mission"
+                {...register('mission')}
+                placeholder="Empowering women to achieve their fitness goals..."
+                rows={3}
+              />
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="vision">Vision Statement</Label>
+              <Textarea
+                id="vision"
+                {...register('vision')}
+                placeholder="To create a world where every woman..."
+                rows={3}
+              />
+            </div>
+          </CardContent>
+        </Card>
+
         {/* Story Section */}
         <Card>
           <CardHeader>
@@ -201,31 +248,31 @@ export default function AboutSettingsPage() {
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="storyParagraph1">Paragraph 1</Label>
+              <Label htmlFor="storyParagraph1">Story Paragraph 1</Label>
               <Textarea
                 id="storyParagraph1"
                 {...register('storyParagraph1')}
-                placeholder="First paragraph..."
+                placeholder="First paragraph of your story..."
                 rows={3}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="storyParagraph2">Paragraph 2</Label>
+              <Label htmlFor="storyParagraph2">Story Paragraph 2</Label>
               <Textarea
                 id="storyParagraph2"
                 {...register('storyParagraph2')}
-                placeholder="Second paragraph..."
+                placeholder="Second paragraph of your story..."
                 rows={3}
               />
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="storyParagraph3">Paragraph 3</Label>
+              <Label htmlFor="storyParagraph3">Story Paragraph 3</Label>
               <Textarea
                 id="storyParagraph3"
                 {...register('storyParagraph3')}
-                placeholder="Third paragraph..."
+                placeholder="Third paragraph of your story..."
                 rows={3}
               />
             </div>
@@ -236,7 +283,7 @@ export default function AboutSettingsPage() {
                 <Input
                   id="storyBadgeTitle"
                   {...register('storyBadgeTitle')}
-                  placeholder="Founded in 2020"
+                  placeholder="5+"
                 />
               </div>
 
@@ -245,7 +292,7 @@ export default function AboutSettingsPage() {
                 <Input
                   id="storyBadgeSubtitle"
                   {...register('storyBadgeSubtitle')}
-                  placeholder="By women, for women"
+                  placeholder="Years of Excellence"
                 />
               </div>
             </div>
@@ -264,7 +311,7 @@ export default function AboutSettingsPage() {
               <Input
                 id="valuesTitle"
                 {...register('valuesTitle')}
-                placeholder="Our Values"
+                placeholder="Our Core Values"
               />
             </div>
 
@@ -273,7 +320,7 @@ export default function AboutSettingsPage() {
               <Textarea
                 id="valuesDescription"
                 {...register('valuesDescription')}
-                placeholder="These core principles guide everything we do..."
+                placeholder="We are guided by principles that..."
                 rows={3}
               />
             </div>
@@ -292,7 +339,7 @@ export default function AboutSettingsPage() {
               <Input
                 id="teamTitle"
                 {...register('teamTitle')}
-                placeholder="Our Team"
+                placeholder="Meet Our Expert Team"
               />
             </div>
 
@@ -301,7 +348,7 @@ export default function AboutSettingsPage() {
               <Textarea
                 id="teamDescription"
                 {...register('teamDescription')}
-                placeholder="Meet the experts behind our programs..."
+                placeholder="Our diverse team of certified professionals..."
                 rows={3}
               />
             </div>
@@ -312,7 +359,7 @@ export default function AboutSettingsPage() {
         <Card>
           <CardHeader>
             <CardTitle>Call to Action Section</CardTitle>
-            <CardDescription>Encourage visitors to take action</CardDescription>
+            <CardDescription>Final call to action at the bottom</CardDescription>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-2">
@@ -320,7 +367,7 @@ export default function AboutSettingsPage() {
               <Input
                 id="ctaTitle"
                 {...register('ctaTitle')}
-                placeholder="Join Our Community"
+                placeholder="Ready to Transform Your Life?"
               />
             </div>
 
@@ -329,7 +376,7 @@ export default function AboutSettingsPage() {
               <Textarea
                 id="ctaDescription"
                 {...register('ctaDescription')}
-                placeholder="Be part of a supportive network..."
+                placeholder="Join thousands of women..."
                 rows={3}
               />
             </div>
@@ -340,7 +387,7 @@ export default function AboutSettingsPage() {
                 <Input
                   id="ctaButton1Text"
                   {...register('ctaButton1Text')}
-                  placeholder="Get Started"
+                  placeholder="Browse Programs"
                 />
               </div>
 
@@ -376,22 +423,13 @@ export default function AboutSettingsPage() {
           </CardContent>
         </Card>
 
-        <div className="flex justify-end gap-4">
-          <Button type="submit" disabled={isSaving}>
+        <div className="flex justify-end">
+          <Button type="submit" size="lg" disabled={isSaving}>
             <Save className="h-4 w-4 mr-2" />
-            {isSaving ? 'Saving...' : 'Save Changes'}
+            {isSaving ? 'Saving...' : 'Save All Changes'}
           </Button>
         </div>
       </form>
-
-      {isUploading && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <Card className="p-6">
-            <LoadingSpinner size="lg" />
-            <p className="mt-4 text-center">Uploading image...</p>
-          </Card>
-        </div>
-      )}
     </div>
   );
 }
