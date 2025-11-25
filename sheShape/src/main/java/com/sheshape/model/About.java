@@ -37,6 +37,12 @@ public class About {
     @Column(name = "hero_button_link")
     private String heroButtonLink;
     
+    @Column(name = "hero_image_url")
+    private String heroImageUrl;
+    
+    @Column(name = "hero_image_key")
+    private String heroImageKey;
+    
     // Mission & Vision Section
     @Column(columnDefinition = "TEXT")
     private String mission;
@@ -47,6 +53,9 @@ public class About {
     // Our Story Section
     @Column(name = "story_title")
     private String storyTitle;
+    
+    @Column(columnDefinition = "TEXT")
+    private String story;
     
     @Column(columnDefinition = "TEXT")
     private String storyParagraph1;
@@ -79,6 +88,9 @@ public class About {
     // Team Section
     @Column(name = "team_title")
     private String teamTitle;
+    
+    @Column(name = "team_section_title")
+    private String teamSectionTitle;
     
     @Column(name = "team_description")
     private String teamDescription;

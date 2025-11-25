@@ -19,6 +19,8 @@ public class AboutDto {
     private String heroDescription;
     private String heroButtonText;
     private String heroButtonLink;
+    private String heroImageUrl;
+    private String heroImageKey;
     
     // Mission & Vision Section
     private String mission;
@@ -26,6 +28,7 @@ public class AboutDto {
     
     // Story Section
     private String storyTitle;
+    private String story;
     private String storyParagraph1;
     private String storyParagraph2;
     private String storyParagraph3;
@@ -40,6 +43,7 @@ public class AboutDto {
     
     // Team Section
     private String teamTitle;
+    private String teamSectionTitle;
     private String teamDescription;
     
     // CTA Section
@@ -57,9 +61,12 @@ public class AboutDto {
         this.heroDescription = about.getHeroDescription();
         this.heroButtonText = about.getHeroButtonText();
         this.heroButtonLink = about.getHeroButtonLink();
+        this.heroImageUrl = about.getHeroImageUrl();
+        this.heroImageKey = about.getHeroImageKey();
         this.mission = about.getMission();
         this.vision = about.getVision();
         this.storyTitle = about.getStoryTitle();
+        this.story = about.getStory();
         this.storyParagraph1 = about.getStoryParagraph1();
         this.storyParagraph2 = about.getStoryParagraph2();
         this.storyParagraph3 = about.getStoryParagraph3();
@@ -70,6 +77,7 @@ public class AboutDto {
         this.valuesTitle = about.getValuesTitle();
         this.valuesDescription = about.getValuesDescription();
         this.teamTitle = about.getTeamTitle();
+        this.teamSectionTitle = about.getTeamSectionTitle();
         this.teamDescription = about.getTeamDescription();
         this.ctaTitle = about.getCtaTitle();
         this.ctaDescription = about.getCtaDescription();

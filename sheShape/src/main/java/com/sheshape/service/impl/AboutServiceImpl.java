@@ -39,14 +39,24 @@ public class AboutServiceImpl implements AboutService {
         about.setHeroDescription(aboutDto.getHeroDescription());
         about.setHeroButtonText(aboutDto.getHeroButtonText());
         about.setHeroButtonLink(aboutDto.getHeroButtonLink());
+        
+        // Hero Image fields
+        if (aboutDto.getHeroImageUrl() != null) {
+            about.setHeroImageUrl(aboutDto.getHeroImageUrl());
+        }
+        if (aboutDto.getHeroImageKey() != null) {
+            about.setHeroImageKey(aboutDto.getHeroImageKey());
+        }
+        
         about.setMission(aboutDto.getMission());
         about.setVision(aboutDto.getVision());
         about.setStoryTitle(aboutDto.getStoryTitle());
+        about.setStory(aboutDto.getStory());
         about.setStoryParagraph1(aboutDto.getStoryParagraph1());
         about.setStoryParagraph2(aboutDto.getStoryParagraph2());
         about.setStoryParagraph3(aboutDto.getStoryParagraph3());
         
-        // Preserve existing storyImageUrl and storyImageKey if not provided
+        // Story Image fields
         if (aboutDto.getStoryImageUrl() != null) {
             about.setStoryImageUrl(aboutDto.getStoryImageUrl());
         }
@@ -59,6 +69,7 @@ public class AboutServiceImpl implements AboutService {
         about.setValuesTitle(aboutDto.getValuesTitle());
         about.setValuesDescription(aboutDto.getValuesDescription());
         about.setTeamTitle(aboutDto.getTeamTitle());
+        about.setTeamSectionTitle(aboutDto.getTeamSectionTitle());
         about.setTeamDescription(aboutDto.getTeamDescription());
         about.setCtaTitle(aboutDto.getCtaTitle());
         about.setCtaDescription(aboutDto.getCtaDescription());
@@ -67,16 +78,19 @@ public class AboutServiceImpl implements AboutService {
         about.setCtaButton2Text(aboutDto.getCtaButton2Text());
         about.setCtaButton2Link(aboutDto.getCtaButton2Link());
         
-        about = aboutRepository.save(about);
-        return new AboutDto(about);
+        About savedAbout = aboutRepository.save(about);
+        log.info("About settings updated successfully");
+        
+        return new AboutDto(savedAbout);
     }
     
     @Override
     @Transactional
     public AboutDto updateStoryImage(MultipartFile image) {
         About about = aboutRepository.findFirstByOrderByIdDesc()
-                .orElse(new About());
+                .orElseThrow(() -> new ResourceNotFoundException("About settings not found"));
         
+        // Delete old image if exists
         if (about.getStoryImageKey() != null) {
             try {
                 fileStorageService.deleteFile(about.getStoryImageKey());
@@ -85,36 +99,67 @@ public class AboutServiceImpl implements AboutService {
             }
         }
         
-        String fileKey = fileStorageService.uploadFile(image, "about/");
-        about.setStoryImageKey(fileKey);
-        about.setStoryImageUrl(fileStorageService.getFileUrl(fileKey));
+        // Upload new image
+        String fileKey = fileStorageService.uploadFile(image, "about/story");
+        String imageUrl = fileStorageService.getFileUrl(fileKey);
         
-        about = aboutRepository.save(about);
-        return new AboutDto(about);
+        about.setStoryImageUrl(imageUrl);
+        about.setStoryImageKey(fileKey);
+        
+        About savedAbout = aboutRepository.save(about);
+        log.info("Story image updated successfully");
+        
+        return new AboutDto(savedAbout);
+    }
+    
+    @Override
+    @Transactional
+    public AboutDto updateHeroImage(MultipartFile image) {
+        About about = aboutRepository.findFirstByOrderByIdDesc()
+                .orElseThrow(() -> new ResourceNotFoundException("About settings not found"));
+        
+        // Delete old image if exists
+        if (about.getHeroImageKey() != null) {
+            try {
+                fileStorageService.deleteFile(about.getHeroImageKey());
+            } catch (Exception e) {
+                log.warn("Failed to delete old hero image: {}", e.getMessage());
+            }
+        }
+        
+        // Upload new image
+        String fileKey = fileStorageService.uploadFile(image, "about/hero");
+        String imageUrl = fileStorageService.getFileUrl(fileKey);
+        
+        about.setHeroImageUrl(imageUrl);
+        about.setHeroImageKey(fileKey);
+        
+        About savedAbout = aboutRepository.save(about);
+        log.info("Hero image updated successfully");
+        
+        return new AboutDto(savedAbout);
     }
     
     private About createDefaultAbout() {
         About about = new About();
-        about.setTitle("About SheShape");
-        about.setHeroTitle("Our Mission");
-        about.setHeroDescription("At SheShape, we're dedicated to empowering women through fitness, nutrition, and community support. We believe every woman deserves to feel strong, confident, and healthy in her body.");
-        about.setHeroButtonText("Discover Our Programs");
+        about.setHeroTitle("Welcome to SheShape");
+        about.setHeroDescription("Empowering women to achieve their fitness goals");
+        about.setHeroButtonText("Get Started");
         about.setHeroButtonLink("/programs");
-        about.setMission("Empowering women to achieve their fitness goals through personalized training, nutrition guidance, and unwavering support.");
-        about.setVision("To create a world where every woman has access to the tools, knowledge, and support needed to achieve optimal health and wellness.");
+        about.setMission("To empower women through fitness");
+        about.setVision("A world where every woman feels strong and confident");
         about.setStoryTitle("Our Story");
-        about.setStoryParagraph1("SheShape was founded in 2020 by fitness trainer Sarah Johnson and nutritionist Emma Chen, who recognized a significant gap in the fitness industry: programs designed specifically for women's unique physiological needs and goals.");
-        about.setStoryParagraph2("Having worked with hundreds of female clients, they understood that women often face different challenges when it comes to fitness and nutrition—from hormonal fluctuations to societal pressures and busy schedules balancing careers and family responsibilities.");
-        about.setStoryParagraph3("What began as a small online community has grown into a comprehensive platform serving thousands of women worldwide, offering personalized workout programs, nutrition plans, and a supportive community where every woman can thrive.");
-        about.setStoryBadgeTitle("5+");
-        about.setStoryBadgeSubtitle("Years of Excellence");
-        about.setValuesTitle("Our Core Values");
-        about.setValuesDescription("We are guided by principles that ensure every woman receives the highest quality support on her fitness journey.");
-        about.setTeamTitle("Meet Our Expert Team");
-        about.setTeamDescription("Our diverse team of certified professionals is passionate about helping you achieve your goals.");
-        about.setCtaTitle("Ready to Transform Your Life?");
-        about.setCtaDescription("Join thousands of women who have already started their journey with SheShape. Get personalized programs, expert guidance, and a supportive community to help you succeed.");
-        about.setCtaButton1Text("Browse Programs");
+        about.setStoryParagraph1("We started with a simple mission...");
+        about.setStoryParagraph2("Today, we serve thousands of women...");
+        about.setStoryParagraph3("Join us on this journey...");
+        about.setValuesTitle("Our Values");
+        about.setValuesDescription("Empowerment, Community, Excellence");
+        about.setTeamTitle("Meet Our Team");
+        about.setTeamSectionTitle("The People Behind SheShape");
+        about.setTeamDescription("Our team of experts is dedicated to your success");
+        about.setCtaTitle("Ready to Start Your Journey?");
+        about.setCtaDescription("Join thousands of women transforming their lives");
+        about.setCtaButton1Text("View Programs");
         about.setCtaButton1Link("/programs");
         about.setCtaButton2Text("Contact Us");
         about.setCtaButton2Link("/contact");

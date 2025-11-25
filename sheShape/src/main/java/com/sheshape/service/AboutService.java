@@ -7,4 +7,5 @@ public interface AboutService {
     AboutDto getAboutSettings();
     AboutDto updateAboutSettings(AboutDto aboutDto);
     AboutDto updateStoryImage(MultipartFile image);
+    AboutDto updateHeroImage(MultipartFile image);
 }
