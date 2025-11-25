@@ -34,10 +34,13 @@ public class AboutServiceImpl implements AboutService {
         About about = aboutRepository.findFirstByOrderByIdDesc()
                 .orElse(new About());
         
+        about.setTitle(aboutDto.getTitle());
         about.setHeroTitle(aboutDto.getHeroTitle());
         about.setHeroDescription(aboutDto.getHeroDescription());
         about.setHeroButtonText(aboutDto.getHeroButtonText());
         about.setHeroButtonLink(aboutDto.getHeroButtonLink());
+        about.setMission(aboutDto.getMission());
+        about.setVision(aboutDto.getVision());
         about.setStoryTitle(aboutDto.getStoryTitle());
         about.setStoryParagraph1(aboutDto.getStoryParagraph1());
         about.setStoryParagraph2(aboutDto.getStoryParagraph2());
@@ -83,10 +86,13 @@ public class AboutServiceImpl implements AboutService {
     
     private About createDefaultAbout() {
         About about = new About();
+        about.setTitle("About SheShape");
         about.setHeroTitle("Our Mission");
         about.setHeroDescription("At SheShape, we're dedicated to empowering women through fitness, nutrition, and community support. We believe every woman deserves to feel strong, confident, and healthy in her body.");
         about.setHeroButtonText("Discover Our Programs");
         about.setHeroButtonLink("/programs");
+        about.setMission("Empowering women to achieve their fitness goals through personalized training, nutrition guidance, and unwavering support.");
+        about.setVision("To create a world where every woman has access to the tools, knowledge, and support needed to achieve optimal health and wellness.");
         about.setStoryTitle("Our Story");
         about.setStoryParagraph1("SheShape was founded in 2020 by fitness trainer Sarah Johnson and nutritionist Emma Chen, who recognized a significant gap in the fitness industry: programs designed specifically for women's unique physiological needs and goals.");
         about.setStoryParagraph2("Having worked with hundreds of female clients, they understood that women often face different challenges when it comes to fitness and nutrition—from hormonal fluctuations to societal pressures and busy schedules balancing careers and family responsibilities.");
@@ -100,9 +106,10 @@ public class AboutServiceImpl implements AboutService {
         about.setCtaTitle("Join Our Community");
         about.setCtaDescription("Be part of a supportive network of women committed to health, fitness, and empowerment. Start your journey today.");
         about.setCtaButton1Text("Get Started");
-        about.setCtaButton1Link("/register");
-        about.setCtaButton2Text("Contact Us");
-        about.setCtaButton2Link("/contact");
+        about.setCtaButton1Link("/signup");
+        about.setCtaButton2Text("View Programs");
+        about.setCtaButton2Link("/programs");
+        
         return about;
     }
 }

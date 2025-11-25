@@ -20,6 +20,10 @@ public class About {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
+    // Main Title
+    @Column(columnDefinition = "TEXT")
+    private String title;
+    
     // Hero Section
     @Column(nullable = false)
     private String heroTitle;
@@ -32,6 +36,13 @@ public class About {
     
     @Column(name = "hero_button_link")
     private String heroButtonLink;
+    
+    // Mission & Vision Section
+    @Column(columnDefinition = "TEXT")
+    private String mission;
+    
+    @Column(columnDefinition = "TEXT")
+    private String vision;
     
     // Our Story Section
     @Column(name = "story_title")

@@ -11,11 +11,18 @@ import lombok.NoArgsConstructor;
 public class AboutDto {
     private Long id;
     
+    // Main Title
+    private String title;
+    
     // Hero Section
     private String heroTitle;
     private String heroDescription;
     private String heroButtonText;
     private String heroButtonLink;
+    
+    // Mission & Vision Section
+    private String mission;
+    private String vision;
     
     // Story Section
     private String storyTitle;
@@ -44,10 +51,13 @@ public class AboutDto {
     
     public AboutDto(About about) {
         this.id = about.getId();
+        this.title = about.getTitle();
         this.heroTitle = about.getHeroTitle();
         this.heroDescription = about.getHeroDescription();
         this.heroButtonText = about.getHeroButtonText();
         this.heroButtonLink = about.getHeroButtonLink();
+        this.mission = about.getMission();
+        this.vision = about.getVision();
         this.storyTitle = about.getStoryTitle();
         this.storyParagraph1 = about.getStoryParagraph1();
         this.storyParagraph2 = about.getStoryParagraph2();
