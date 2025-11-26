@@ -4,6 +4,7 @@ import com.sheshape.dto.order.AddressDto;
 import com.sheshape.dto.order.CheckoutRequestDto;
 import com.sheshape.dto.order.OrderDto;
 import com.sheshape.dto.order.PaymentDetailsDto;
+import com.sheshape.dto.order.UnifiedCheckoutRequestDto;
 import com.sheshape.exception.BadRequestException;
 import com.sheshape.exception.ResourceNotFoundException;
 import com.sheshape.model.Product;
@@ -624,4 +625,170 @@ public class OrderServiceImpl implements OrderService {
             case DIGITAL_WALLET -> "Digital Wallet";
         };
     }
+    @Override
+public OrderDto unifiedCheckout(Long userId, UnifiedCheckoutRequestDto request) {
+    User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+    // Get payment method
+    PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
+            .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
+
+    if (!paymentMethod.getIsActive()) {
+        throw new BadRequestException("Selected payment method is not available");
+    }
+
+    // Process based on checkout type
+    switch (request.getCheckoutType()) {
+        case PRODUCT:
+            return checkoutProduct(user, request, paymentMethod);
+        case PROGRAM:
+            return checkoutProgram(user, request, paymentMethod);
+        case NUTRITION:
+            return checkoutNutrition(user, request, paymentMethod);
+        case SUBSCRIPTION:
+            return checkoutSubscription(user, request, paymentMethod);
+        default:
+            throw new BadRequestException("Invalid checkout type");
+    }
+}
+
+private OrderDto checkoutProduct(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
+    // Existing product checkout logic
+    Cart cart = cartRepository.findByUserIdWithItems(user.getId())
+            .orElseThrow(() -> new ResourceNotFoundException("Cart not found"));
+
+    if (cart.getItems().isEmpty()) {
+        throw new BadRequestException("Cannot checkout with empty cart");
+    }
+
+    BigDecimal subtotal = calculateSubtotal(cart);
+    BigDecimal shipping = calculateShippingAmount(cart, request.getShippingAddress());
+    BigDecimal tax = calculateTaxAmount(subtotal);
+    BigDecimal total = subtotal.add(shipping).add(tax);
+
+    Order order = Order.builder()
+            .user(user)
+            .orderNumber(generateOrderNumber())
+            .status(Order.OrderStatus.PENDING)
+            .paymentStatus(Order.PaymentStatus.PENDING)
+            .paymentMethod(Order.PaymentMethod.BANK_TRANSFER) // Map accordingly
+            .paymentMethodUsed(paymentMethod)
+            .paymentAccountNumber(request.getPaymentAccountNumber())
+            .paymentReference(request.getPaymentReference())
+            .shippingAddress(request.getShippingAddress().toFormattedString())
+            .billingAddress(request.getBillingAddress() != null ?
+                    request.getBillingAddress().toFormattedString() :
+                    request.getShippingAddress().toFormattedString())
+            .subtotal(subtotal)
+            .taxAmount(tax)
+            .shippingAmount(shipping)
+            .totalAmount(total)
+            .customerNotes(request.getCustomerNotes())
+            .items(new ArrayList<>())
+            .build();
+
+    // Add items
+    for (CartItem cartItem : cart.getItems()) {
+        Product product = cartItem.getProduct();
+        
+        OrderItem orderItem = OrderItem.builder()
+                .order(order)
+                .productId(product.getId())
+                .productName(product.getName())
+                .productSku(product.getSku())
+                .quantity(cartItem.getQuantity())
+                .price(product.getPrice())
+                .productCategory(product.getCategories() != null && !product.getCategories().isEmpty() ?
+                        String.join(", ", product.getCategories()) : null)
+                .productImageUrl(getProductMainImageUrl(product))
+                .build();
+
+        order.getItems().add(orderItem);
+        
+        if (!productService.updateInventory(product.getId(), cartItem.getQuantity())) {
+            throw new BadRequestException("Failed to update inventory for product: " + product.getName());
+        }
+    }
+
+    Order savedOrder = orderRepository.save(order);
+    cartService.clearCart(user.getId());
+    
+    try {
+        sendOrderConfirmationEmail(savedOrder.getId());
+    } catch (Exception e) {
+        log.warn("Failed to send order confirmation email", e);
+    }
+
+    return new OrderDto(savedOrder);
+}
+
+private OrderDto checkoutProgram(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
+    // Create order for program enrollment
+    Order order = Order.builder()
+            .user(user)
+            .orderNumber(generateOrderNumber())
+            .status(Order.OrderStatus.CONFIRMED)
+            .paymentStatus(Order.PaymentStatus.PENDING)
+            .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
+            .paymentMethodUsed(paymentMethod)
+            .paymentAccountNumber(request.getPaymentAccountNumber())
+            .paymentReference(request.getPaymentReference())
+            .subtotal(BigDecimal.ZERO) // Will be set from program price
+            .taxAmount(BigDecimal.ZERO)
+            .shippingAmount(BigDecimal.ZERO)
+            .totalAmount(BigDecimal.ZERO)
+            .customerNotes(request.getCustomerNotes())
+            .items(new ArrayList<>())
+            .build();
+
+    Order savedOrder = orderRepository.save(order);
+    return new OrderDto(savedOrder);
+}
+
+private OrderDto checkoutNutrition(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
+    // Similar to program checkout
+    Order order = Order.builder()
+            .user(user)
+            .orderNumber(generateOrderNumber())
+            .status(Order.OrderStatus.CONFIRMED)
+            .paymentStatus(Order.PaymentStatus.PENDING)
+            .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
+            .paymentMethodUsed(paymentMethod)
+            .paymentAccountNumber(request.getPaymentAccountNumber())
+            .paymentReference(request.getPaymentReference())
+            .subtotal(BigDecimal.ZERO)
+            .taxAmount(BigDecimal.ZERO)
+            .shippingAmount(BigDecimal.ZERO)
+            .totalAmount(BigDecimal.ZERO)
+            .customerNotes(request.getCustomerNotes())
+            .items(new ArrayList<>())
+            .build();
+
+    Order savedOrder = orderRepository.save(order);
+    return new OrderDto(savedOrder);
+}
+
+private OrderDto checkoutSubscription(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
+    // Similar structure for subscription
+    Order order = Order.builder()
+            .user(user)
+            .orderNumber(generateOrderNumber())
+            .status(Order.OrderStatus.CONFIRMED)
+            .paymentStatus(Order.PaymentStatus.PENDING)
+            .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
+            .paymentMethodUsed(paymentMethod)
+            .paymentAccountNumber(request.getPaymentAccountNumber())
+            .paymentReference(request.getPaymentReference())
+            .subtotal(BigDecimal.ZERO)
+            .taxAmount(BigDecimal.ZERO)
+            .shippingAmount(BigDecimal.ZERO)
+            .totalAmount(BigDecimal.ZERO)
+            .customerNotes(request.getCustomerNotes())
+            .items(new ArrayList<>())
+            .build();
+
+    Order savedOrder = orderRepository.save(order);
+    return new OrderDto(savedOrder);
+}
 }

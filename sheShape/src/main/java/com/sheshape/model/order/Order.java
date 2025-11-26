@@ -89,7 +89,16 @@ public class Order {
     @LastModifiedDate
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+    // Add to existing Order class
 
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "payment_method_id")
+    private PaymentMethod paymentMethodUsed;
+
+    @Column(name = "payment_account_number")
+    private String paymentAccountNumber; 
+    @Column(name = "payment_reference")
+    private String paymentReference; 
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
