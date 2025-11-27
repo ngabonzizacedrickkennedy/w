@@ -26,6 +26,7 @@ import {
   FileText,
   PlayCircle,
   Video,
+  CreditCard
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence, motion } from "framer-motion";
@@ -42,6 +43,7 @@ const userNavigation = [
   { name: "Profile", href: "/profile", icon: User },
   { name: "Orders", href: "/orders", icon: ShoppingBag },
   { name: "Favorites", href: "/favorites", icon: Heart },
+  { name: 'Payment Accounts', href: '/payment-accounts', icon: CreditCard },
   { name: "Settings", href: "/settings", icon: Settings },
 ];
 
