@@ -24,16 +24,16 @@ public class PaymentMethod {
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "owner_id", nullable = false)
-    private User owner; // Trainer, Nutritionist, or Admin
+    private User owner;
 
     @Column(nullable = false)
-    private String name; // e.g., "PayPal", "M-Pesa", "Bank Transfer"
+    private String name;
 
     @Column(nullable = false)
-    private String accountNumber; // The account/phone number to receive payment
+    private String accountNumber;
 
     @Column
-    private String logoUrl; // S3 URL for payment method logo
+    private String logoUrl;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -43,7 +43,7 @@ public class PaymentMethod {
     private Boolean isActive = true;
 
     @Column(length = 500)
-    private String instructions; // Optional payment instructions
+    private String instructions;
 
     @CreationTimestamp
     @Column(updatable = false)
@@ -51,13 +51,4 @@ public class PaymentMethod {
 
     @UpdateTimestamp
     private LocalDateTime updatedAt;
-
-    public enum PaymentMethodType {
-        MOBILE_MONEY,    // MTN Mobile Money, M-Pesa
-        BANK_TRANSFER,
-        CREDIT_CARD,
-        DEBIT_CARD,
-        PAYPAL,
-        OTHER
-    }
 }

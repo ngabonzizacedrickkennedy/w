@@ -28,13 +28,13 @@ public class ClientPaymentAccount {
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
-    private PaymentMethod.PaymentMethodType type;
+    private PaymentMethodType type;
 
     @Column(nullable = false)
-    private String accountNumber; // Encrypted in production
+    private String accountNumber;
 
     @Column
-    private String accountName; // Optional display name
+    private String accountName;
 
     @Column(nullable = false)
     private Boolean isDefault = false;

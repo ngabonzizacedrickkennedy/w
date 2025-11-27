@@ -1,7 +1,7 @@
 package com.sheshape.dto;
 
 import com.sheshape.model.ClientPaymentAccount;
-import com.sheshape.model.PaymentMethod;
+import com.sheshape.model.PaymentMethodType;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Data;
@@ -13,7 +13,7 @@ import lombok.NoArgsConstructor;
 @Builder
 public class ClientPaymentAccountDto {
     private Long id;
-    private PaymentMethod.PaymentMethodType type;
+    private PaymentMethodType type;
     private String accountNumber;
     private String accountName;
     private Boolean isDefault;
