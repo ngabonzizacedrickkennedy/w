@@ -28,30 +28,17 @@ export interface CheckoutRequest {
   };
 }
 
-// NEW: Unified checkout request for new payment system
-export interface UnifiedCheckoutRequest {
-  checkoutType: 'PRODUCT' | 'PROGRAM' | 'NUTRITION' | 'SUBSCRIPTION';
-  paymentMethodId: number;
-  paymentAccountNumber?: string;
-  paymentReference?: string;
-  shippingAddress?: Address;
-  billingAddress?: Address;
-  customerNotes?: string;
-  programId?: number;
-  nutritionPlanId?: number;
-}
-
 // ✅ FIXED OrderItem interface - matches backend OrderItemDto exactly
 export interface OrderItem {
   id: number;
   productId: number;
   productName: string;
-  productDescription?: string;
-  productCategory?: string;
+  productDescription?: string;    // ✅ ADDED - matches backend
+  productCategory?: string;       // ✅ ADDED - matches backend
   productImageUrl?: string;
   quantity: number;
-  price: number;
-  discountPrice?: number;
+  price: number;                  // ✅ FIXED - was 'unitPrice', now 'price' to match backend
+  discountPrice?: number;         // ✅ ADDED - matches backend
   totalPrice: number;
 }
 
@@ -60,19 +47,19 @@ export interface Order {
   id: number;
   orderNumber: string;
   userId: number;
-  userEmail?: string;
+  userEmail?: string;             // ✅ ADDED - matches backend
   status: 'PENDING' | 'CONFIRMED' | 'PROCESSING' | 'SHIPPED' | 'OUT_FOR_DELIVERY' | 'DELIVERED' | 'CANCELLED' | 'RETURNED';
   paymentStatus: 'PENDING' | 'PROCESSING' | 'COMPLETED' | 'FAILED' | 'REFUNDED';
   paymentMethod: string;
   items: OrderItem[];
   subtotal: number;
   totalAmount: number;
-  taxAmount: number;
-  shippingAmount: number;
-  discountAmount: number;
-  shippingAddress: string;
-  billingAddress: string;
-  customerNotes?: string;
+  taxAmount: number;              // ✅ FIXED - was 'taxes', now 'taxAmount' to match backend
+  shippingAmount: number;         // ✅ FIXED - was 'shippingCost', now 'shippingAmount' to match backend
+  discountAmount: number;         // ✅ FIXED - was 'totalDiscount', now 'discountAmount' to match backend
+  shippingAddress: string;        // ✅ FIXED - backend stores as formatted string, not Address object
+  billingAddress: string;         // ✅ FIXED - backend stores as formatted string, not Address object
+  customerNotes?: string;         // ✅ FIXED - was 'notes', now 'customerNotes' to match backend
   trackingNumber?: string;
   estimatedDeliveryDate?: string;
   createdAt: string;
@@ -89,17 +76,10 @@ export interface OrderPage {
   last: boolean;
 }
 
-
 class OrderService {
-  // Checkout - Create order from cart (OLD SYSTEM - for backward compatibility)
+  // Checkout - Create order from cart
   async checkout(checkoutRequest: CheckoutRequest): Promise<Order> {
     const response = await api.post('/api/orders/checkout', checkoutRequest);
-    return response.data;
-  }
-
-  // NEW: Unified checkout for new payment system
-  async unifiedCheckout(request: UnifiedCheckoutRequest): Promise<Order> {
-    const response = await api.post('/api/orders/unified-checkout', request);
     return response.data;
   }
 
@@ -128,7 +108,7 @@ class OrderService {
     return response.data;
   }
 
-  // Track order
+  // Track order - ✅ FIXED to use correct backend endpoint
   async trackOrder(orderNumber: string): Promise<Order> {
     const response = await api.get(`/api/orders/number/${orderNumber}`);
     return response.data;
