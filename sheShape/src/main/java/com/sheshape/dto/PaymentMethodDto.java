@@ -29,12 +29,25 @@ public class PaymentMethodDto {
         this.id = paymentMethod.getId();
         this.name = paymentMethod.getName();
         this.accountNumber = paymentMethod.getAccountNumber();
-        this.logoUrl = paymentMethod.getLogoUrl();
+        // Convert fileKey to full S3 URL
+        this.logoUrl = convertToFullUrl(paymentMethod.getLogoUrl());
         this.type = paymentMethod.getType();
         this.isActive = paymentMethod.getIsActive();
         this.instructions = paymentMethod.getInstructions();
         this.ownerId = paymentMethod.getOwner().getId();
         this.ownerName = paymentMethod.getOwner().getUsername();
         this.createdAt = paymentMethod.getCreatedAt();
+    }
+    
+    private String convertToFullUrl(String fileKey) {
+        if (fileKey == null || fileKey.isEmpty()) {
+            return null;
+        }
+        // If already a full URL, return as is
+        if (fileKey.startsWith("http://") || fileKey.startsWith("https://")) {
+            return fileKey;
+        }
+        // Convert fileKey to full S3 URL (matching your S3FileStorageServiceImpl.getFileUrl())
+        return "https://sheshape-gym.s3.eu-north-1.amazonaws.com/" + fileKey;
     }
 }

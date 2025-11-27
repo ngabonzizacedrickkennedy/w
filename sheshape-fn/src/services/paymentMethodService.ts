@@ -26,26 +26,40 @@ export interface PaymentMethodFormData {
 export const paymentMethodService = {
   async createPaymentMethod(data: PaymentMethodFormData, logo?: File): Promise<PaymentMethod> {
     const formData = new FormData();
-    formData.append('data', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    
+    // Add JSON data as a properly formatted Blob
+    const jsonBlob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    formData.append('data', jsonBlob);
+    
+    // Add logo if provided
     if (logo) {
       formData.append('logo', logo);
     }
 
     const response = await api.post('/api/payment-methods', formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
+      headers: { 
+        'Content-Type': 'multipart/form-data'
+      }
     });
     return response.data;
   },
 
   async updatePaymentMethod(id: number, data: PaymentMethodFormData, logo?: File): Promise<PaymentMethod> {
     const formData = new FormData();
-    formData.append('data', new Blob([JSON.stringify(data)], { type: 'application/json' }));
+    
+    // Add JSON data as a properly formatted Blob
+    const jsonBlob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    formData.append('data', jsonBlob);
+    
+    // Add logo if provided
     if (logo) {
       formData.append('logo', logo);
     }
 
     const response = await api.put(`/api/payment-methods/${id}`, formData, {
-      headers: { 'Content-Type': 'multipart/form-data' }
+      headers: { 
+        'Content-Type': 'multipart/form-data'
+      }
     });
     return response.data;
   },
