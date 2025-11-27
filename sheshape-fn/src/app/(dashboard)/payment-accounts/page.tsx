@@ -19,7 +19,7 @@ export default function PaymentAccountsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [showAddForm, setShowAddForm] = useState(false);
   const [formData, setFormData] = useState<ClientPaymentAccountFormData>({
-    accountType: 'MOBILE_MONEY',
+    type: 'MOBILE_MONEY',
     accountNumber: '',
     accountName: '',
     isDefault: false
@@ -49,7 +49,7 @@ export default function PaymentAccountsPage() {
       await clientPaymentAccountService.addAccount(formData);
       toast.success("Payment account added!");
       setShowAddForm(false);
-      setFormData({ accountType: 'MOBILE_MONEY', accountNumber: '', accountName: '', isDefault: false });
+      setFormData({ type: 'MOBILE_MONEY', accountNumber: '', accountName: '', isDefault: false });
       fetchAccounts();
     } catch (error) {
       toast.error("Failed to add payment account");
@@ -98,7 +98,7 @@ export default function PaymentAccountsPage() {
             <form onSubmit={handleSubmit} className="space-y-4">
               <div>
                 <Label>Account Type</Label>
-                <Select value={formData.accountType} onValueChange={(value: any) => setFormData({...formData, accountType: value})}>
+                <Select value={formData.type} onValueChange={(value: any) => setFormData({...formData, type: value})}>
                   <SelectTrigger>
                     <SelectValue />
                   </SelectTrigger>
@@ -144,7 +144,7 @@ export default function PaymentAccountsPage() {
             <CardContent className="p-4 flex justify-between items-center">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="font-semibold">{account.accountType.replace('_', ' ')}</h3>
+                  <h3 className="font-semibold">{account.type.replace('_', ' ')}</h3>
                   {account.isDefault && <Badge variant="default"><Star className="h-3 w-3" /></Badge>}
                 </div>
                 <p className="text-sm text-gray-600">{account.accountNumber}</p>

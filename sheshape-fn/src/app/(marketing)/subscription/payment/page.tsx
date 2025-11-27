@@ -207,7 +207,7 @@ export default function SubscriptionPaymentPage() {
                     <SelectContent>
                       {clientAccounts.map((account) => (
                         <SelectItem key={account.id} value={account.id.toString()}>
-                          {account.accountType.replace('_', ' ')} - {account.accountNumber}
+                          {account.type.replace('_', ' ')} - {account.accountNumber}
                         </SelectItem>
                       ))}
                     </SelectContent>

@@ -3,17 +3,17 @@ import { api } from '@/lib/api';
 
 export interface ClientPaymentAccount {
   id: number;
-  userId: number;
-  accountType: 'MOBILE_MONEY' | 'BANK_ACCOUNT' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'PAYPAL';
+  userId?: number;
+  type: 'MOBILE_MONEY' | 'BANK_ACCOUNT' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'PAYPAL'; // CHANGED FROM accountType
   accountNumber: string;
   accountName?: string;
   isDefault: boolean;
-  createdAt: string;
-  updatedAt: string;
+  createdAt?: string;
+  updatedAt?: string;
 }
 
 export interface ClientPaymentAccountFormData {
-  accountType: 'MOBILE_MONEY' | 'BANK_ACCOUNT' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'PAYPAL';
+  type: 'MOBILE_MONEY' | 'BANK_ACCOUNT' | 'CREDIT_CARD' | 'DEBIT_CARD' | 'PAYPAL'; // CHANGED FROM accountType
   accountNumber: string;
   accountName?: string;
   isDefault?: boolean;

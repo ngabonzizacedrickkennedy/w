@@ -23,6 +23,7 @@ import {
   Apple,
   ClipboardList,
   TrendingUp,
+  CreditCard,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { AnimatePresence, motion } from "framer-motion";
@@ -36,6 +37,7 @@ const nutritionistNavigation = [
   { name: "Meal Library", href: "/nutritionist/meals", icon: Apple },
   { name: "Plan Meals", href: "/nutritionist/plan-meals", icon: CalendarPlus },
   { name: "Manipulate Meals", href: "/nutritionist/manipulate-meals", icon: ClipboardList },
+  { name: 'Payment Methods', href: '/payment-methods', icon: CreditCard },
   { name: "Analytics", href: "/nutritionist/analytics", icon: TrendingUp },
   
 ];
