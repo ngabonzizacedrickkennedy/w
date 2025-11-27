@@ -19,6 +19,12 @@ import com.sheshape.repository.order.OrderRepository;
 import com.sheshape.service.ProductService;
 import com.sheshape.service.order.CartService;
 import com.sheshape.service.order.OrderService;
+import com.sheshape.service.GymProgramService;
+import com.sheshape.service.NutritionPlanService;
+import com.sheshape.dto.UserGymProgramDto;
+import com.sheshape.dto.GymProgramDto;
+import com.sheshape.dto.UserNutritionPlanDto;
+import com.sheshape.dto.NutritionPlanDto;
 
 import jakarta.mail.internet.MimeMessage;
 
@@ -33,19 +39,15 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.core.io.ClassPathResource;
 import org.springframework.mail.javamail.MimeMessageHelper;
- import jakarta.mail.internet.MimeMessage;
 import java.nio.charset.StandardCharsets;
 import org.springframework.mail.javamail.JavaMailSender;
-import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 import com.sheshape.repository.PaymentMethodRepository;
 import com.sheshape.model.PaymentMethod;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
-import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
@@ -65,8 +67,9 @@ public class OrderServiceImpl implements OrderService {
     private final UserRepository userRepository;
     private final JavaMailSender mailSender;
     private final ApplicationEventPublisher eventPublisher;
-     private final PaymentMethodRepository paymentMethodRepository;
-
+    private final PaymentMethodRepository paymentMethodRepository;
+    private final GymProgramService gymProgramService;
+    private final NutritionPlanService nutritionPlanService;
 
     // Use the configured Gmail address as the support email
     @Value("${spring.mail.username}")
@@ -132,20 +135,20 @@ public class OrderServiceImpl implements OrderService {
                     .order(order)
                     .product(product)
                     .quantity(cartItem.getQuantity())
-                    .price(product.getPrice()) // Use the existing 'price' field
-                    .discountPrice(product.getDiscountPrice()) // Use the existing 'discountPrice' field
+                    .price(product.getPrice())
+                    .discountPrice(product.getDiscountPrice())
                     .productName(product.getName())
                     .productDescription(product.getDescription())
                     .productCategory(product.getCategories().isEmpty() ?
                             null :
                             String.join(", ", product.getCategories()))
-                    .productImageUrl(getProductMainImageUrl(product)).productImageUrl(cartItem.getSelectedImageId() != null ? 
-    product.getImages().stream()
-        .filter(img -> img.getId().equals(cartItem.getSelectedImageId()))
-        .findFirst()
-        .map(img -> img.getImageUrl())
-        .orElse(getProductMainImageUrl(product))
-    : getProductMainImageUrl(product))
+                    .productImageUrl(cartItem.getSelectedImageId() != null ? 
+                        product.getImages().stream()
+                            .filter(img -> img.getId().equals(cartItem.getSelectedImageId()))
+                            .findFirst()
+                            .map(img -> img.getImageUrl())
+                            .orElse(getProductMainImageUrl(product))
+                        : getProductMainImageUrl(product))
                     .build();
 
             order.getItems().add(orderItem);
@@ -548,7 +551,7 @@ public class OrderServiceImpl implements OrderService {
     }
     
     private String buildPlainTextEmailBody(Order order, String customerName) {
-        // Fallback plain text version (your current implementation)
+        // Fallback plain text version
         StringBuilder emailBody = new StringBuilder();
         emailBody.append("Dear ").append(customerName).append(",\n\n");
         emailBody.append("Thank you for your order!\n");
@@ -586,6 +589,7 @@ public class OrderServiceImpl implements OrderService {
         
         return emailBody.toString();
     }
+    
     /**
      * Helper method to format order status for display
      */
@@ -629,166 +633,189 @@ public class OrderServiceImpl implements OrderService {
             case DIGITAL_WALLET -> "Digital Wallet";
         };
     }
-   @Override
-public OrderDto unifiedCheckout(Long userId, UnifiedCheckoutRequestDto request) {
-    User user = userRepository.findById(userId)
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    
+    @Override
+    public OrderDto unifiedCheckout(Long userId, UnifiedCheckoutRequestDto request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-    PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
-            .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
+        PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
+                .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
 
-    if (!paymentMethod.getIsActive()) {
-        throw new BadRequestException("Selected payment method is not available");
-    }
+        if (!paymentMethod.getIsActive()) {
+            throw new BadRequestException("Selected payment method is not available");
+        }
 
-    switch (request.getCheckoutType()) {
-        case PRODUCT:
-            return checkoutProduct(user, request, paymentMethod);
-        case PROGRAM:
-            return checkoutProgram(user, request, paymentMethod);
-        case NUTRITION:
-            return checkoutNutrition(user, request, paymentMethod);
-        case SUBSCRIPTION:
-            return checkoutSubscription(user, request, paymentMethod);
-        default:
-            throw new BadRequestException("Invalid checkout type");
-    }
-}
-
-private OrderDto checkoutProduct(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
-    Cart cart = cartRepository.findByUserIdWithItems(user.getId())
-            .orElseThrow(() -> new ResourceNotFoundException("Cart not found"));
-
-    if (cart.getItems().isEmpty()) {
-        throw new BadRequestException("Cannot checkout with empty cart");
-    }
-
-    BigDecimal subtotal = calculateSubtotal(cart);
-    BigDecimal shipping = calculateShippingAmount(cart, request.getShippingAddress());
-    BigDecimal tax = calculateTaxAmount(subtotal);
-    BigDecimal total = subtotal.add(shipping).add(tax);
-
-    Order order = Order.builder()
-            .user(user)
-            .orderNumber(generateOrderNumber())
-            .status(Order.OrderStatus.PENDING)
-            .paymentStatus(Order.PaymentStatus.PENDING)
-            .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
-            .paymentMethodUsed(paymentMethod)
-            .paymentAccountNumber(request.getPaymentAccountNumber())
-            .paymentReference(request.getPaymentReference())
-            .shippingAddress(request.getShippingAddress().toFormattedString())
-            .billingAddress(request.getBillingAddress() != null ?
-                    request.getBillingAddress().toFormattedString() :
-                    request.getShippingAddress().toFormattedString())
-            .subtotal(subtotal)
-            .taxAmount(tax)
-            .shippingAmount(shipping)
-            .totalAmount(total)
-            .customerNotes(request.getCustomerNotes())
-            .items(new ArrayList<>())
-            .build();
-
-    for (CartItem cartItem : cart.getItems()) {
-        Product product = cartItem.getProduct();
-        
-        OrderItem orderItem = OrderItem.builder()
-                .order(order)
-                .product(product)
-                .productId(product.getId())
-                .productSku(product.getSku())
-                .quantity(cartItem.getQuantity())
-                .price(product.getPrice())
-                .discountPrice(product.getDiscountPrice())
-                .productName(product.getName())
-                .productDescription(product.getDescription())
-                .productCategory(product.getCategories() != null && !product.getCategories().isEmpty() ?
-                        String.join(", ", product.getCategories()) : null)
-                .productImageUrl(getProductMainImageUrl(product))
-                .build();
-
-        order.getItems().add(orderItem);
-        
-        if (!productService.updateInventory(product.getId(), cartItem.getQuantity())) {
-            throw new BadRequestException("Failed to update inventory for product: " + product.getName());
+        switch (request.getCheckoutType()) {
+            case PRODUCT:
+                return checkoutProduct(user, request, paymentMethod);
+            case PROGRAM:
+                return checkoutProgram(user, request, paymentMethod);
+            case NUTRITION:
+                return checkoutNutrition(user, request, paymentMethod);
+            case SUBSCRIPTION:
+                return checkoutSubscription(user, request, paymentMethod);
+            default:
+                throw new BadRequestException("Invalid checkout type");
         }
     }
 
-    Order savedOrder = orderRepository.save(order);
-    cartService.clearCart(user.getId());
-    
-    try {
-        sendOrderConfirmationEmail(savedOrder.getId());
-    } catch (Exception e) {
-        log.warn("Failed to send order confirmation email", e);
+    private OrderDto checkoutProduct(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
+        Cart cart = cartRepository.findByUserIdWithItems(user.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Cart not found"));
+
+        if (cart.getItems().isEmpty()) {
+            throw new BadRequestException("Cannot checkout with empty cart");
+        }
+
+        BigDecimal subtotal = calculateSubtotal(cart);
+        BigDecimal shipping = calculateShippingAmount(cart, request.getShippingAddress());
+        BigDecimal tax = calculateTaxAmount(subtotal);
+        BigDecimal total = subtotal.add(shipping).add(tax);
+
+        Order order = Order.builder()
+                .user(user)
+                .orderNumber(generateOrderNumber())
+                .status(Order.OrderStatus.PENDING)
+                .paymentStatus(Order.PaymentStatus.PENDING)
+                .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
+                .paymentMethodUsed(paymentMethod)
+                .paymentAccountNumber(request.getPaymentAccountNumber())
+                .paymentReference(request.getPaymentReference())
+                .shippingAddress(request.getShippingAddress().toFormattedString())
+                .billingAddress(request.getBillingAddress() != null ?
+                        request.getBillingAddress().toFormattedString() :
+                        request.getShippingAddress().toFormattedString())
+                .subtotal(subtotal)
+                .taxAmount(tax)
+                .shippingAmount(shipping)
+                .totalAmount(total)
+                .customerNotes(request.getCustomerNotes())
+                .items(new ArrayList<>())
+                .build();
+
+        for (CartItem cartItem : cart.getItems()) {
+            Product product = cartItem.getProduct();
+            
+            OrderItem orderItem = OrderItem.builder()
+                    .order(order)
+                    .product(product)
+                    .productId(product.getId())
+                    .productSku(product.getSku())
+                    .quantity(cartItem.getQuantity())
+                    .price(product.getPrice())
+                    .discountPrice(product.getDiscountPrice())
+                    .productName(product.getName())
+                    .productDescription(product.getDescription())
+                    .productCategory(product.getCategories() != null && !product.getCategories().isEmpty() ?
+                            String.join(", ", product.getCategories()) : null)
+                    .productImageUrl(getProductMainImageUrl(product))
+                    .build();
+
+            order.getItems().add(orderItem);
+            
+            if (!productService.updateInventory(product.getId(), cartItem.getQuantity())) {
+                throw new BadRequestException("Failed to update inventory for product: " + product.getName());
+            }
+        }
+
+        Order savedOrder = orderRepository.save(order);
+        cartService.clearCart(user.getId());
+        
+        try {
+            sendOrderConfirmationEmail(savedOrder.getId());
+        } catch (Exception e) {
+            log.warn("Failed to send order confirmation email", e);
+        }
+
+        return new OrderDto(savedOrder);
     }
 
-    return new OrderDto(savedOrder);
-}
+    private OrderDto checkoutProgram(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
+        // CRITICAL FIX: Actually enroll the user in the program
+        UserGymProgramDto enrollment = gymProgramService.purchaseGymProgram(user.getId(), request.getProgramId());
+        
+        // Get program details for order
+        GymProgramDto program = gymProgramService.getGymProgramById(request.getProgramId());
+        
+        // Create order record
+        Order order = Order.builder()
+                .user(user)
+                .orderNumber(generateOrderNumber())
+                .status(Order.OrderStatus.CONFIRMED)
+                .paymentStatus(Order.PaymentStatus.PENDING)
+                .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
+                .paymentMethodUsed(paymentMethod)
+                .paymentAccountNumber(request.getPaymentAccountNumber())
+                .paymentReference(request.getPaymentReference())
+                .subtotal(program.getPrice())
+                .taxAmount(BigDecimal.ZERO)
+                .shippingAmount(BigDecimal.ZERO)
+                .totalAmount(program.getPrice())
+                .customerNotes(request.getCustomerNotes())
+                .items(new ArrayList<>())
+                .build();
 
-private OrderDto checkoutProgram(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
-    Order order = Order.builder()
-            .user(user)
-            .orderNumber(generateOrderNumber())
-            .status(Order.OrderStatus.CONFIRMED)
-            .paymentStatus(Order.PaymentStatus.PENDING)
-            .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
-            .paymentMethodUsed(paymentMethod)
-            .paymentAccountNumber(request.getPaymentAccountNumber())
-            .paymentReference(request.getPaymentReference())
-            .subtotal(BigDecimal.ZERO)
-            .taxAmount(BigDecimal.ZERO)
-            .shippingAmount(BigDecimal.ZERO)
-            .totalAmount(BigDecimal.ZERO)
-            .customerNotes(request.getCustomerNotes())
-            .items(new ArrayList<>())
-            .build();
+        Order savedOrder = orderRepository.save(order);
+        
+        log.info("Program enrollment order created: {} for user: {} program: {}", 
+                 savedOrder.getOrderNumber(), user.getId(), program.getTitle());
+        
+        return new OrderDto(savedOrder);
+    }
 
-    Order savedOrder = orderRepository.save(order);
-    return new OrderDto(savedOrder);
-}
+    private OrderDto checkoutNutrition(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
+        // CRITICAL FIX: Actually enroll the user in the nutrition plan
+        UserNutritionPlanDto enrollment = nutritionPlanService.purchaseNutritionPlan(user.getId(), request.getNutritionPlanId());
+        
+        // Get plan details for order
+        NutritionPlanDto plan = nutritionPlanService.getNutritionPlanById(request.getNutritionPlanId());
+        
+        // Create order record
+        Order order = Order.builder()
+                .user(user)
+                .orderNumber(generateOrderNumber())
+                .status(Order.OrderStatus.CONFIRMED)
+                .paymentStatus(Order.PaymentStatus.PENDING)
+                .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
+                .paymentMethodUsed(paymentMethod)
+                .paymentAccountNumber(request.getPaymentAccountNumber())
+                .paymentReference(request.getPaymentReference())
+                .subtotal(plan.getPrice())
+                .taxAmount(BigDecimal.ZERO)
+                .shippingAmount(BigDecimal.ZERO)
+                .totalAmount(plan.getPrice())
+                .customerNotes(request.getCustomerNotes())
+                .items(new ArrayList<>())
+                .build();
 
-private OrderDto checkoutNutrition(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
-    Order order = Order.builder()
-            .user(user)
-            .orderNumber(generateOrderNumber())
-            .status(Order.OrderStatus.CONFIRMED)
-            .paymentStatus(Order.PaymentStatus.PENDING)
-            .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
-            .paymentMethodUsed(paymentMethod)
-            .paymentAccountNumber(request.getPaymentAccountNumber())
-            .paymentReference(request.getPaymentReference())
-            .subtotal(BigDecimal.ZERO)
-            .taxAmount(BigDecimal.ZERO)
-            .shippingAmount(BigDecimal.ZERO)
-            .totalAmount(BigDecimal.ZERO)
-            .customerNotes(request.getCustomerNotes())
-            .items(new ArrayList<>())
-            .build();
+        Order savedOrder = orderRepository.save(order);
+        
+        log.info("Nutrition plan enrollment order created: {} for user: {} plan: {}", 
+                 savedOrder.getOrderNumber(), user.getId(), plan.getTitle());
+        
+        return new OrderDto(savedOrder);
+    }
 
-    Order savedOrder = orderRepository.save(order);
-    return new OrderDto(savedOrder);
-}
+    private OrderDto checkoutSubscription(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
+        Order order = Order.builder()
+                .user(user)
+                .orderNumber(generateOrderNumber())
+                .status(Order.OrderStatus.CONFIRMED)
+                .paymentStatus(Order.PaymentStatus.PENDING)
+                .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
+                .paymentMethodUsed(paymentMethod)
+                .paymentAccountNumber(request.getPaymentAccountNumber())
+                .paymentReference(request.getPaymentReference())
+                .subtotal(BigDecimal.ZERO)
+                .taxAmount(BigDecimal.ZERO)
+                .shippingAmount(BigDecimal.ZERO)
+                .totalAmount(BigDecimal.ZERO)
+                .customerNotes(request.getCustomerNotes())
+                .items(new ArrayList<>())
+                .build();
 
-private OrderDto checkoutSubscription(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
-    Order order = Order.builder()
-            .user(user)
-            .orderNumber(generateOrderNumber())
-            .status(Order.OrderStatus.CONFIRMED)
-            .paymentStatus(Order.PaymentStatus.PENDING)
-            .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
-            .paymentMethodUsed(paymentMethod)
-            .paymentAccountNumber(request.getPaymentAccountNumber())
-            .paymentReference(request.getPaymentReference())
-            .subtotal(BigDecimal.ZERO)
-            .taxAmount(BigDecimal.ZERO)
-            .shippingAmount(BigDecimal.ZERO)
-            .totalAmount(BigDecimal.ZERO)
-            .customerNotes(request.getCustomerNotes())
-            .items(new ArrayList<>())
-            .build();
-
-    Order savedOrder = orderRepository.save(order);
-    return new OrderDto(savedOrder);
-}
+        Order savedOrder = orderRepository.save(order);
+        return new OrderDto(savedOrder);
+    }
 }
