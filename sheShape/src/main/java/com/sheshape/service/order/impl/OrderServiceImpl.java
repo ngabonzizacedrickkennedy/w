@@ -40,6 +40,8 @@ import java.nio.charset.StandardCharsets;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
+import com.sheshape.repository.PaymentMethodRepository;
+import com.sheshape.model.PaymentMethod;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
@@ -63,6 +65,8 @@ public class OrderServiceImpl implements OrderService {
     private final UserRepository userRepository;
     private final JavaMailSender mailSender;
     private final ApplicationEventPublisher eventPublisher;
+     private final PaymentMethodRepository paymentMethodRepository;
+
 
     // Use the configured Gmail address as the support email
     @Value("${spring.mail.username}")
@@ -625,12 +629,11 @@ public class OrderServiceImpl implements OrderService {
             case DIGITAL_WALLET -> "Digital Wallet";
         };
     }
-    @Override
+   @Override
 public OrderDto unifiedCheckout(Long userId, UnifiedCheckoutRequestDto request) {
     User user = userRepository.findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-    // Get payment method
     PaymentMethod paymentMethod = paymentMethodRepository.findById(request.getPaymentMethodId())
             .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
 
@@ -638,7 +641,6 @@ public OrderDto unifiedCheckout(Long userId, UnifiedCheckoutRequestDto request) 
         throw new BadRequestException("Selected payment method is not available");
     }
 
-    // Process based on checkout type
     switch (request.getCheckoutType()) {
         case PRODUCT:
             return checkoutProduct(user, request, paymentMethod);
@@ -654,7 +656,6 @@ public OrderDto unifiedCheckout(Long userId, UnifiedCheckoutRequestDto request) 
 }
 
 private OrderDto checkoutProduct(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
-    // Existing product checkout logic
     Cart cart = cartRepository.findByUserIdWithItems(user.getId())
             .orElseThrow(() -> new ResourceNotFoundException("Cart not found"));
 
@@ -672,7 +673,7 @@ private OrderDto checkoutProduct(User user, UnifiedCheckoutRequestDto request, P
             .orderNumber(generateOrderNumber())
             .status(Order.OrderStatus.PENDING)
             .paymentStatus(Order.PaymentStatus.PENDING)
-            .paymentMethod(Order.PaymentMethod.BANK_TRANSFER) // Map accordingly
+            .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
             .paymentMethodUsed(paymentMethod)
             .paymentAccountNumber(request.getPaymentAccountNumber())
             .paymentReference(request.getPaymentReference())
@@ -688,17 +689,19 @@ private OrderDto checkoutProduct(User user, UnifiedCheckoutRequestDto request, P
             .items(new ArrayList<>())
             .build();
 
-    // Add items
     for (CartItem cartItem : cart.getItems()) {
         Product product = cartItem.getProduct();
         
         OrderItem orderItem = OrderItem.builder()
                 .order(order)
+                .product(product)
                 .productId(product.getId())
-                .productName(product.getName())
                 .productSku(product.getSku())
                 .quantity(cartItem.getQuantity())
                 .price(product.getPrice())
+                .discountPrice(product.getDiscountPrice())
+                .productName(product.getName())
+                .productDescription(product.getDescription())
                 .productCategory(product.getCategories() != null && !product.getCategories().isEmpty() ?
                         String.join(", ", product.getCategories()) : null)
                 .productImageUrl(getProductMainImageUrl(product))
@@ -724,7 +727,6 @@ private OrderDto checkoutProduct(User user, UnifiedCheckoutRequestDto request, P
 }
 
 private OrderDto checkoutProgram(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
-    // Create order for program enrollment
     Order order = Order.builder()
             .user(user)
             .orderNumber(generateOrderNumber())
@@ -734,7 +736,7 @@ private OrderDto checkoutProgram(User user, UnifiedCheckoutRequestDto request, P
             .paymentMethodUsed(paymentMethod)
             .paymentAccountNumber(request.getPaymentAccountNumber())
             .paymentReference(request.getPaymentReference())
-            .subtotal(BigDecimal.ZERO) // Will be set from program price
+            .subtotal(BigDecimal.ZERO)
             .taxAmount(BigDecimal.ZERO)
             .shippingAmount(BigDecimal.ZERO)
             .totalAmount(BigDecimal.ZERO)
@@ -747,7 +749,6 @@ private OrderDto checkoutProgram(User user, UnifiedCheckoutRequestDto request, P
 }
 
 private OrderDto checkoutNutrition(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
-    // Similar to program checkout
     Order order = Order.builder()
             .user(user)
             .orderNumber(generateOrderNumber())
@@ -770,7 +771,6 @@ private OrderDto checkoutNutrition(User user, UnifiedCheckoutRequestDto request,
 }
 
 private OrderDto checkoutSubscription(User user, UnifiedCheckoutRequestDto request, PaymentMethod paymentMethod) {
-    // Similar structure for subscription
     Order order = Order.builder()
             .user(user)
             .orderNumber(generateOrderNumber())

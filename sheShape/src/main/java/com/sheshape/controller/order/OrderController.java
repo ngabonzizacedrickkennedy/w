@@ -2,6 +2,7 @@ package com.sheshape.controller.order;
 
 import com.sheshape.dto.order.CheckoutRequestDto;
 import com.sheshape.dto.order.OrderDto;
+import com.sheshape.dto.order.UnifiedCheckoutRequestDto;
 import com.sheshape.model.order.Order;
 import com.sheshape.service.UserService;
 import com.sheshape.service.order.OrderService;
@@ -193,5 +194,11 @@ public class OrderController {
         orderService.sendOrderConfirmationEmail(orderId);
         return ResponseEntity.ok(Map.of("message", "Confirmation email sent successfully"));
     }
+    @PostMapping("/unified-checkout")
+public ResponseEntity<OrderDto> unifiedCheckout(@Valid @RequestBody UnifiedCheckoutRequestDto request) {
+    Long userId = userService.getCurrentUser().getId();
+    OrderDto order = orderService.unifiedCheckout(userId, request);
+    return ResponseEntity.status(HttpStatus.CREATED).body(order);
+}
    
 }

@@ -1,7 +1,5 @@
 package com.sheshape.model.order;
 
-
-
 import com.sheshape.model.Product;
 import jakarta.persistence.*;
 import lombok.*;
@@ -39,7 +37,13 @@ public class OrderItem {
     @Column(name = "discount_price", precision = 10, scale = 2)
     private BigDecimal discountPrice;
 
-    // Store product details at time of purchase (for historical accuracy)
+    // ADD THESE TWO FIELDS
+    @Column(name = "product_id_stored")
+    private Long productId;
+    
+    @Column(name = "product_sku")
+    private String productSku;
+
     @Column(name = "product_name", nullable = false)
     private String productName;
 
@@ -52,7 +56,6 @@ public class OrderItem {
     @Column(name = "product_image_url")
     private String productImageUrl;
 
-    // Helper method to calculate total price for this item
     public BigDecimal getTotalPrice() {
         BigDecimal effectivePrice = discountPrice != null ? discountPrice : price;
         return effectivePrice.multiply(BigDecimal.valueOf(quantity));

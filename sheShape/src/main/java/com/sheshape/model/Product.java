@@ -6,7 +6,6 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 import org.springframework.data.annotation.CreatedDate;
 import org.springframework.data.annotation.LastModifiedDate;
-
 import com.fasterxml.jackson.annotation.JsonProperty;
 
 import java.math.BigDecimal;
@@ -30,6 +29,10 @@ public class Product {
     @Column(nullable = false)
     private String name;
     
+    // ADD THIS FIELD
+    @Column(unique = true)
+    private String sku;
+    
     @Column(columnDefinition = "TEXT")
     private String description;
     
@@ -47,13 +50,12 @@ public class Product {
     private List<ProductImage> images = new ArrayList<>();
 
     @ElementCollection
-    @CollectionTable(name = "product_categories",
-            joinColumns = @JoinColumn(name = "product_id"))
+    @CollectionTable(name = "product_categories", joinColumns = @JoinColumn(name = "product_id"))
     @Column(name = "category")
     private Set<String> categories = new HashSet<>();
     
-     @JsonProperty("active")
-    @Column(name = "is_active", nullable = false,columnDefinition = "BOOLEAN DEFAULT TRUE")
+    @JsonProperty("active")
+    @Column(name = "is_active", nullable = false, columnDefinition = "BOOLEAN DEFAULT TRUE")
     private Boolean isActive = true;
     
     @CreatedDate
@@ -68,8 +70,12 @@ public class Product {
     protected void onCreate() {
         createdAt = LocalDateTime.now();
         updatedAt = LocalDateTime.now();
-         if (isActive == null) {
+        if (isActive == null) {
             isActive = true;
+        }
+        // AUTO-GENERATE SKU IF NOT PROVIDED
+        if (sku == null || sku.isEmpty()) {
+            sku = "PRD-" + System.currentTimeMillis();
         }
     }
     

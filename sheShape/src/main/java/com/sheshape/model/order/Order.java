@@ -13,10 +13,12 @@ import java.util.List;
 
 @Entity
 @Table(name = "orders")
-@Data
+@Getter
+@Setter
 @NoArgsConstructor
 @AllArgsConstructor
 @Builder
+@ToString
 public class Order {
 
     @Id
@@ -89,16 +91,17 @@ public class Order {
     @LastModifiedDate
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
-    // Add to existing Order class
-
+    
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "payment_method_id")
-    private PaymentMethod paymentMethodUsed;
+    @JoinColumn(name = "payment_method_used_id")
+    private com.sheshape.model.PaymentMethod paymentMethodUsed;
 
     @Column(name = "payment_account_number")
     private String paymentAccountNumber; 
+    
     @Column(name = "payment_reference")
-    private String paymentReference; 
+    private String paymentReference;
+
     @PrePersist
     protected void onCreate() {
         createdAt = LocalDateTime.now();
@@ -146,7 +149,6 @@ public class Order {
         DIGITAL_WALLET
     }
 
-    // Helper methods
     public void addItem(OrderItem item) {
         items.add(item);
         item.setOrder(this);
