@@ -7,6 +7,7 @@ import com.sheshape.model.PaymentMethod;
 import com.sheshape.model.User;
 import com.sheshape.repository.PaymentMethodRepository;
 import com.sheshape.repository.UserRepository;
+import com.sheshape.repository.order.OrderRepository;
 import com.sheshape.service.FileStorageService;
 import com.sheshape.service.PaymentMethodService;
 import lombok.RequiredArgsConstructor;
@@ -29,6 +30,7 @@ public class PaymentMethodServiceImpl implements PaymentMethodService {
     private final PaymentMethodRepository paymentMethodRepository;
     private final UserRepository userRepository;
     private final FileStorageService fileStorageService;
+    private final OrderRepository orderRepository;
 
     private User getCurrentUser() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
@@ -94,24 +96,28 @@ public class PaymentMethodServiceImpl implements PaymentMethodService {
         return new PaymentMethodDto(updated);
     }
 
-    @Override
-    public void deletePaymentMethod(Long id) {
-        PaymentMethod paymentMethod = paymentMethodRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
+   @Override
+@Transactional
+public void deletePaymentMethod(Long id) {
+    PaymentMethod paymentMethod = paymentMethodRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
 
-        User currentUser = getCurrentUser();
-        if (!paymentMethod.getOwner().getId().equals(currentUser.getId())) {
-            throw new BadRequestException("You can only delete your own payment methods");
-        }
-
-        // Delete logo from S3
-        if (paymentMethod.getLogoUrl() != null) {
-            fileStorageService.deleteFile(paymentMethod.getLogoUrl());
-        }
-
-        paymentMethodRepository.delete(paymentMethod);
-        log.info("Payment method deleted: {}", paymentMethod.getName());
+    User currentUser = getCurrentUser();
+    if (!paymentMethod.getOwner().getId().equals(currentUser.getId())) {
+        throw new BadRequestException("You can only delete your own payment methods");
     }
+
+    // Set paymentMethodUsed to null in all orders that reference this payment method
+    orderRepository.clearPaymentMethodUsed(id);
+
+    // Delete logo from S3
+    if (paymentMethod.getLogoUrl() != null) {
+        fileStorageService.deleteFile(paymentMethod.getLogoUrl());
+    }
+
+    paymentMethodRepository.delete(paymentMethod);
+    log.info("Payment method deleted: {}", paymentMethod.getName());
+}
 
     @Override
     @Transactional(readOnly = true)
