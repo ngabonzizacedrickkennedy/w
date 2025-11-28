@@ -85,27 +85,22 @@ export function NutritionistSidebar() {
           transition={{ duration: 0.3, ease: "easeInOut" }}
         >
           {/* Logo and collapse button */}
-          <div
-            className={cn(
-              "flex items-center justify-between p-4 border-b dark:border-neutral-800",
-              collapsed && "justify-center"
-            )}
-          >
-            {!collapsed && (
-              <Link href="/nutritionist/dashboard" className="flex items-center gap-2">
-                <div className="relative w-8 h-8">
-                  <Image
-                    src="/logo.svg"
-                    alt="sheShape Logo"
-                    fill
-                    className="object-contain"
-                  />
-                </div>
+          <div className="flex items-center justify-between p-4 border-b dark:border-neutral-800">
+            <Link href="/" className="flex items-center gap-2">
+              <div className="relative w-8 h-8">
+                <Image
+                  src="/logo.svg"
+                  alt="sheShape Logo"
+                  fill
+                  className="object-contain"
+                />
+              </div>
+              {!collapsed && (
                 <span className="text-xl font-bold bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent">
                   sheShape
                 </span>
-              </Link>
-            )}
+              )}
+            </Link>
             <Button
               variant="ghost"
               size="icon"
@@ -122,24 +117,6 @@ export function NutritionistSidebar() {
               )}
             </Button>
           </div>
-
-          {/* User info */}
-          {!collapsed && user && (
-            <div className="p-4 border-b dark:border-neutral-800">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-r from-primary to-accent flex items-center justify-center text-white font-semibold">
-                  {user.username?.charAt(0).toUpperCase() || "N"}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-medium truncate">{user.username}</p>
-                  <p className="text-xs text-neutral-500 flex items-center gap-1">
-                    <Utensils className="h-3 w-3" />
-                    Nutritionist
-                  </p>
-                </div>
-              </div>
-            </div>
-          )}
 
           {/* Navigation */}
           <nav className="flex-1 overflow-y-auto p-4">
