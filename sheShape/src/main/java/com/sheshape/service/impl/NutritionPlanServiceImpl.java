@@ -185,51 +185,52 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
                 .collect(Collectors.toList());
     }
 
-    @Override
-    @Transactional
-    public UserNutritionPlanDto purchaseNutritionPlan(Long userId, Long planId, Long paymentMethodId, String paymentAccountNumber, String paymentReference, String customerNotes) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+   @Override
+@Transactional
+public UserNutritionPlanDto purchaseNutritionPlan(Long userId, Long planId, Long paymentMethodId, String paymentAccountNumber, String paymentReference, String customerNotes) {
+    User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+    
+    NutritionPlan plan = nutritionPlanRepository.findById(planId)
+            .orElseThrow(() -> new ResourceNotFoundException("Nutrition plan not found with id: " + planId));
+    
+    if (!plan.getIsActive()) {
+        throw new BadRequestException("This nutrition plan is not available for purchase");
+    }
+    
+    Optional<UserNutritionPlan> existingPlan = userNutritionPlanRepository.findByUserIdAndPlanId(userId, planId);
+    
+    UserNutritionPlan savedUserPlan;
+    
+    if (existingPlan.isPresent()) {
+        UserNutritionPlan userPlan = existingPlan.get();
         
-        NutritionPlan plan = nutritionPlanRepository.findById(planId)
-                .orElseThrow(() -> new ResourceNotFoundException("Nutrition plan not found with id: " + planId));
-        
-        if (!plan.getIsActive()) {
-            throw new BadRequestException("This nutrition plan is not available for purchase");
+        if (userPlan.getStatus() == UserNutritionPlan.Status.ACTIVE) {
+            throw new BadRequestException("ALREADY_ENROLLED");
         }
         
-        Optional<UserNutritionPlan> existingPlan = userNutritionPlanRepository.findByUserIdAndPlanId(userId, planId);
+        userPlan.setStatus(UserNutritionPlan.Status.ACTIVE);
+        userPlan.setPurchaseDate(LocalDateTime.now());
+        LocalDateTime newExpiryDate = LocalDateTime.now().plusDays(plan.getDurationDays());
+        userPlan.setExpiryDate(newExpiryDate);
         
-        UserNutritionPlan savedUserPlan;
+        savedUserPlan = userNutritionPlanRepository.save(userPlan);
+        log.info("User {} re-enrolled in nutrition plan {}", userId, planId);
+    } else {
+        UserNutritionPlan userNutritionPlan = new UserNutritionPlan();
+        userNutritionPlan.setUser(user);
+        userNutritionPlan.setPlan(plan);
+        userNutritionPlan.setPurchaseDate(LocalDateTime.now());
+        LocalDateTime expiryDate = LocalDateTime.now().plusDays(plan.getDurationDays());
+        userNutritionPlan.setExpiryDate(expiryDate);
+        userNutritionPlan.setStatus(UserNutritionPlan.Status.ACTIVE);
         
-        if (existingPlan.isPresent()) {
-            UserNutritionPlan userPlan = existingPlan.get();
-            
-            if (userPlan.getStatus() == UserNutritionPlan.Status.ACTIVE) {
-                throw new BadRequestException("ALREADY_ENROLLED");
-            }
-            
-            userPlan.setStatus(UserNutritionPlan.Status.ACTIVE);
-            userPlan.setPurchaseDate(LocalDateTime.now());
-            LocalDateTime newExpiryDate = LocalDateTime.now().plusDays(plan.getDurationDays());
-            userPlan.setExpiryDate(newExpiryDate);
-            
-            savedUserPlan = userNutritionPlanRepository.save(userPlan);
-            log.info("User {} re-enrolled in nutrition plan {}", userId, planId);
-        } else {
-            UserNutritionPlan userNutritionPlan = new UserNutritionPlan();
-            userNutritionPlan.setUser(user);
-            userNutritionPlan.setPlan(plan);
-            userNutritionPlan.setPurchaseDate(LocalDateTime.now());
-            LocalDateTime expiryDate = LocalDateTime.now().plusDays(plan.getDurationDays());
-            userNutritionPlan.setExpiryDate(expiryDate);
-            userNutritionPlan.setStatus(UserNutritionPlan.Status.ACTIVE);
-            
-            savedUserPlan = userNutritionPlanRepository.save(userNutritionPlan);
-            log.info("User {} enrolled in nutrition plan {}", userId, planId);
-        }
-        
-        // CREATE ORDER
+        savedUserPlan = userNutritionPlanRepository.save(userNutritionPlan);
+        log.info("User {} enrolled in nutrition plan {}", userId, planId);
+    }
+    
+    // CREATE ORDER ONLY IF PAYMENT METHOD PROVIDED (not subscription)
+    if (paymentMethodId != null) {
         PaymentMethod paymentMethod = paymentMethodRepository.findById(paymentMethodId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
         
@@ -253,10 +254,10 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
         orderRepository.save(order);
         log.info("Nutrition plan enrollment order created: {} for user: {} plan: {}", 
                  order.getOrderNumber(), userId, plan.getTitle());
-        
-        return new UserNutritionPlanDto(savedUserPlan);
     }
-
+    
+    return new UserNutritionPlanDto(savedUserPlan);
+}
     @Override
     @Transactional
     public UserNutritionPlanDto updateUserNutritionPlanStatus(Long userId, Long planId, String status) {

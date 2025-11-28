@@ -324,73 +324,74 @@ public class GymProgramServiceImpl implements GymProgramService {
     }
 
     @Override
-    @Transactional
-    public UserGymProgramDto purchaseGymProgram(Long userId, Long programId, Long paymentMethodId, String paymentAccountNumber, String paymentReference, String customerNotes) {
-        User user = userRepository.findById(userId)
-                .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
+@Transactional
+public UserGymProgramDto purchaseGymProgram(Long userId, Long programId, Long paymentMethodId, String paymentAccountNumber, String paymentReference, String customerNotes) {
+    User user = userRepository.findById(userId)
+            .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
-        GymProgram program = gymProgramRepository.findById(programId)
-                .orElseThrow(() -> new ResourceNotFoundException("Gym program not found with id: " + programId));
+    GymProgram program = gymProgramRepository.findById(programId)
+            .orElseThrow(() -> new ResourceNotFoundException("Gym program not found with id: " + programId));
 
-        if (!program.getIsActive()) {
-            throw new BadRequestException("This gym program is not available for purchase");
+    if (!program.getIsActive()) {
+        throw new BadRequestException("This gym program is not available for purchase");
+    }
+
+    Optional<UserGymProgram> existingProgram = userGymProgramRepository.findByUserIdAndProgramId(userId, programId);
+
+    UserGymProgram savedUserProgram;
+
+    if (existingProgram.isPresent()) {
+        UserGymProgram userProgram = existingProgram.get();
+
+        if (userProgram.getStatus() == UserGymProgram.Status.ACTIVE) {
+            throw new BadRequestException("ALREADY_ENROLLED");
         }
 
-        Optional<UserGymProgram> existingProgram = userGymProgramRepository.findByUserIdAndProgramId(userId, programId);
+        userProgram.setStatus(UserGymProgram.Status.ACTIVE);
+        userProgram.setPurchaseDate(LocalDateTime.now());
+        LocalDateTime newExpiryDate = LocalDateTime.now().plusDays(program.getDurationDays());
+        userProgram.setExpiryDate(newExpiryDate);
 
-        UserGymProgram savedUserProgram;
+        savedUserProgram = userGymProgramRepository.save(userProgram);
+        
+        String userName = user.getProfile() != null ?
+                user.getProfile().getFirstName() + " " + user.getProfile().getLastName() : 
+                user.getEmail();
+        
+        eventPublisher.publishEvent(new UserEnrolledEvent(
+                user.getId(),
+                userName,
+                program.getId(),
+                program.getTitle(),
+                program.getTrainer().getId()
+        ));
+    } else {
+        UserGymProgram userProgram = new UserGymProgram();
+        userProgram.setUser(user);
+        userProgram.setProgram(program);
+        userProgram.setPurchaseDate(LocalDateTime.now());
 
-        if (existingProgram.isPresent()) {
-            UserGymProgram userProgram = existingProgram.get();
+        LocalDateTime expiryDate = LocalDateTime.now().plusDays(program.getDurationDays());
+        userProgram.setExpiryDate(expiryDate);
+        userProgram.setStatus(UserGymProgram.Status.ACTIVE);
 
-            if (userProgram.getStatus() == UserGymProgram.Status.ACTIVE) {
-                throw new BadRequestException("ALREADY_ENROLLED");
-            }
+        savedUserProgram = userGymProgramRepository.save(userProgram);
 
-            userProgram.setStatus(UserGymProgram.Status.ACTIVE);
-            userProgram.setPurchaseDate(LocalDateTime.now());
-            LocalDateTime newExpiryDate = LocalDateTime.now().plusDays(program.getDurationDays());
-            userProgram.setExpiryDate(newExpiryDate);
+        String userName = user.getProfile() != null ? 
+                user.getProfile().getFirstName() + " " + user.getProfile().getLastName() : 
+                user.getEmail();
+        
+        eventPublisher.publishEvent(new UserEnrolledEvent(
+                user.getId(),
+                userName,
+                program.getId(),
+                program.getTitle(),
+                program.getTrainer().getId()
+        ));
+    }
 
-            savedUserProgram = userGymProgramRepository.save(userProgram);
-            
-            String userName = user.getProfile() != null ? 
-                    user.getProfile().getFirstName() + " " + user.getProfile().getLastName() : 
-                    user.getEmail();
-            
-            eventPublisher.publishEvent(new UserEnrolledEvent(
-                    user.getId(),
-                    userName,
-                    program.getId(),
-                    program.getTitle(),
-                    program.getTrainer().getId()
-            ));
-        } else {
-            UserGymProgram userProgram = new UserGymProgram();
-            userProgram.setUser(user);
-            userProgram.setProgram(program);
-            userProgram.setPurchaseDate(LocalDateTime.now());
-
-            LocalDateTime expiryDate = LocalDateTime.now().plusDays(program.getDurationDays());
-            userProgram.setExpiryDate(expiryDate);
-            userProgram.setStatus(UserGymProgram.Status.ACTIVE);
-
-            savedUserProgram = userGymProgramRepository.save(userProgram);
-
-            String userName = user.getProfile() != null ? 
-                    user.getProfile().getFirstName() + " " + user.getProfile().getLastName() : 
-                    user.getEmail();
-            
-            eventPublisher.publishEvent(new UserEnrolledEvent(
-                    user.getId(),
-                    userName,
-                    program.getId(),
-                    program.getTitle(),
-                    program.getTrainer().getId()
-            ));
-        }
-
-        // CREATE ORDER
+    // CREATE ORDER ONLY IF PAYMENT METHOD PROVIDED (not subscription)
+    if (paymentMethodId != null) {
         PaymentMethod paymentMethod = paymentMethodRepository.findById(paymentMethodId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
         
@@ -412,9 +413,10 @@ public class GymProgramServiceImpl implements GymProgramService {
                 .build();
 
         orderRepository.save(order);
-
-        return new UserGymProgramDto(savedUserProgram);
     }
+
+    return new UserGymProgramDto(savedUserProgram);
+}
 
     @Override
     @Transactional
