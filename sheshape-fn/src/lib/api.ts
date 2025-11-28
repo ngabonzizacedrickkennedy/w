@@ -112,6 +112,11 @@ api.interceptors.response.use(
       // Server responded with error status
       const status = error.response.status;
       const url = error.config?.url;
+      const errorData = error.response.data as any;
+      const backendMessage = errorData?.message || errorData?.error || error.message;
+      
+      // ✅ ALWAYS attach backend message to error for components to use
+      (error as any).backendMessage = backendMessage;
       
       // Handle specific status codes with appropriate logging levels
       switch (status) {
@@ -125,7 +130,9 @@ api.interceptors.response.use(
           break;
         case 403:
           console.warn('🚫 Access forbidden - insufficient permissions');
-          logApiError(error, { status, url });
+          if (errorData && Object.keys(errorData).length > 0) {
+            logApiError(error, { status, url });
+          }
           break;
         case 404:
           console.info('📭 Resource not found:', url);
@@ -133,23 +140,19 @@ api.interceptors.response.use(
           break;
         case 500:
           console.error('🔥 Server error - this should be investigated');
-          logApiError(error, { status, url });
+          if (errorData && Object.keys(errorData).length > 0) {
+            logApiError(error, { status, url });
+          }
           break;
         case 400:
-  const errorData = error.response.data as any;
-  const backendMessage = errorData?.message || errorData?.error || error.message;
-  
-  if (errorData && typeof errorData === 'object' && Object.keys(errorData).length > 0) {
-    console.warn(`⚠️ Validation error: ${backendMessage}`);
-    logApiError(error, { status, url });
-  }
-  
-  // Attach backend message to error for components to use
-  (error as any).backendMessage = backendMessage;
-  break;
+          // ✅ FIXED: Only log if we have actual error data
+          if (errorData && typeof errorData === 'object' && Object.keys(errorData).length > 0) {
+            console.warn(`⚠️ Validation error: ${backendMessage}`);
+          }
+          break;
         default:
           // For other errors, only log if we have meaningful data
-          if (status && url) {
+          if (status && url && errorData && Object.keys(errorData).length > 0) {
             console.error(`❌ HTTP ${status} error:`, error.message);
             logApiError(error, { status, url });
           }
