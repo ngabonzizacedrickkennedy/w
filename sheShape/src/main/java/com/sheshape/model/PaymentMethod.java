@@ -42,7 +42,7 @@ public class PaymentMethod {
     @Column(nullable = false)
     private Boolean isActive = true;
 
-    @Column(length = 500)
+    @Column(columnDefinition = "TEXT")
     private String instructions;
 
     @CreationTimestamp
