@@ -54,7 +54,7 @@ const trainerNavigation = [
    { name: "Go Live", href: "/trainer/live", icon: Video },
   { name: "Profile", href: "/profile", icon: User },
   { name: "Settings", href: "/settings", icon: Settings },
-  { name: 'Payment Methods', href: '/payment-methods', icon: CreditCard },
+  { name: 'Payment Methods', href: '/trainer/payment-methods', icon: CreditCard },
   { name: "My Clients", href: "/my-clients", icon: Users },
   { name: "Create Program", href: "/create-program", icon: FilePlus },
 ];

@@ -33,15 +33,13 @@ const nutritionistNavigation = [
   { name: "My Plans", href: "/nutritionist/plans", icon: Utensils },
   { name: "Create Plan", href: "/nutritionist/plans/create", icon: FilePlus },
   { name: "My Clients", href: "/nutritionist/clients", icon: Users },
-   { name: "Client Biography", href: "/nutritionist/client-biography", icon: FileText },
+  { name: "Client Biography", href: "/nutritionist/client-biography", icon: FileText },
   { name: "Meal Library", href: "/nutritionist/meals", icon: Apple },
   { name: "Plan Meals", href: "/nutritionist/plan-meals", icon: CalendarPlus },
   { name: "Manipulate Meals", href: "/nutritionist/manipulate-meals", icon: ClipboardList },
-  { name: 'Payment Methods', href: '/payment-methods', icon: CreditCard },
+  { name: 'Payment Methods', href: '/nutritionist/payment-methods', icon: CreditCard },
   { name: "Analytics", href: "/nutritionist/analytics", icon: TrendingUp },
-  
 ];
-
 export function NutritionistSidebar() {
   const [collapsed, setCollapsed] = useState(false);
   const pathname = usePathname();
