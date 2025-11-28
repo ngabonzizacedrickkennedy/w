@@ -111,42 +111,36 @@ export function AdminHeader() {
                 )}
               </button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-56">
-              <DropdownMenuLabel className="flex flex-col">
-                <span>
-                  {user?.profile?.firstName
-                    ? `${user.profile.firstName} ${user.profile.lastName || ''}`
-                    : user?.username}
-                </span>
-                <span className="text-xs font-normal text-neutral-500 dark:text-neutral-400">
-                  Administrator
-                </span>
-              </DropdownMenuLabel>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem asChild>
-                <Link href="/dashboard">
-                  <User className="mr-2 h-4 w-4" />
-                  <span>User Dashboard</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/admin/settings">
-                  <Settings className="mr-2 h-4 w-4" />
-                  <span>Admin Settings</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/admin/help">
-                  <HelpCircle className="mr-2 h-4 w-4" />
-                  <span>Admin Help</span>
-                </Link>
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem onClick={logout}>
-                <LogOut className="mr-2 h-4 w-4" />
-                <span>Log out</span>
-              </DropdownMenuItem>
-            </DropdownMenuContent>
+           <DropdownMenuContent align="end" className="w-56">
+  <DropdownMenuLabel className="flex flex-col">
+    <span className="font-semibold">
+      {user?.profile?.firstName
+        ? `${user.profile.firstName} ${user.profile.lastName || ''}`
+        : user?.username}
+    </span>
+    <span className="text-xs font-normal text-neutral-500 dark:text-neutral-400">
+      Administrator
+    </span>
+  </DropdownMenuLabel>
+  <DropdownMenuSeparator />
+  <DropdownMenuItem asChild>
+    <Link href="/admin/settings">
+      <Settings className="mr-2 h-4 w-4" />
+      <span>Admin Settings</span>
+    </Link>
+  </DropdownMenuItem>
+  <DropdownMenuItem asChild>
+    <Link href="/admin/messages">
+      <HelpCircle className="mr-2 h-4 w-4" />
+      <span>Admin Help</span>
+    </Link>
+  </DropdownMenuItem>
+  <DropdownMenuSeparator />
+  <DropdownMenuItem onClick={logout}>
+    <LogOut className="mr-2 h-4 w-4" />
+    <span>Log out</span>
+  </DropdownMenuItem>
+</DropdownMenuContent>
           </DropdownMenu>
         </div>
       </div>

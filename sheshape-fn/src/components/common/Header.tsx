@@ -10,7 +10,7 @@ import { EnhancedCartDrawer } from "@/components/cart/EnhancedCartDrawer";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
-import { ShoppingCart, Menu, X, User, LogOut } from "lucide-react";
+import { ShoppingCart, Menu, X, User, LogOut, LayoutDashboard, Settings } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   DropdownMenu,
@@ -41,6 +41,7 @@ export function Header() {
 
   // Check if the user is an admin
   const isAdmin = user?.role === "ADMIN";
+  const isNutritionist = user?.role === "NUTRITIONIST";
 
   // Track scroll position
   useEffect(() => {
@@ -143,35 +144,64 @@ export function Header() {
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end" className="w-56">
-                <DropdownMenuLabel>
-                  {user?.profile?.firstName
-                    ? `${user.profile.firstName} ${user.profile.lastName || ""}`
-                    : user?.username}
-                </DropdownMenuLabel>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem asChild>
-                  <Link href="/dashboard">Dashboard</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/profile">Profile</Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild>
-                  <Link href="/settings">Settings</Link>
-                </DropdownMenuItem>
-                {isAdmin && (
-                  <>
-                    <DropdownMenuSeparator />
-                    <DropdownMenuItem asChild>
-                      <Link href="/admin">Admin Portal</Link>
-                    </DropdownMenuItem>
-                  </>
-                )}
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onClick={logout}>
-                  <LogOut className="mr-2 h-4 w-4" />
-                  <span>Logout</span>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
+  <DropdownMenuLabel>
+    {user?.profile?.firstName
+      ? `${user.profile.firstName} ${user.profile.lastName || ""}`
+      : user?.username}
+  </DropdownMenuLabel>
+  <DropdownMenuSeparator />
+  
+  {/* Admin - Only show Admin Portal and Logout */}
+  {isAdmin ? (
+    <>
+      <DropdownMenuItem asChild>
+        <Link href="/admin">
+          <LayoutDashboard className="mr-2 h-4 w-4" />
+          <span>Admin Portal</span>
+        </Link>
+      </DropdownMenuItem>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onClick={logout}>
+        <LogOut className="mr-2 h-4 w-4" />
+        <span>Logout</span>
+      </DropdownMenuItem>
+    </>
+  ) : (
+    <>
+      {/* Non-Admin Users - Show Dashboard, Profile, Settings */}
+      <DropdownMenuItem asChild>
+        <Link href={isNutritionist ? "/nutritionist/dashboard" : "/dashboard"}>
+          <LayoutDashboard className="mr-2 h-4 w-4" />
+          <span>Dashboard</span>
+        </Link>
+      </DropdownMenuItem>
+      
+      {/* Profile and Settings - Hidden for Nutritionist */}
+      {!isNutritionist && (
+        <>
+          <DropdownMenuItem asChild>
+            <Link href="/profile">
+              <User className="mr-2 h-4 w-4" />
+              <span>Profile</span>
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild>
+            <Link href="/settings">
+              <Settings className="mr-2 h-4 w-4" />
+              <span>Settings</span>
+            </Link>
+          </DropdownMenuItem>
+        </>
+      )}
+      
+      <DropdownMenuSeparator />
+      <DropdownMenuItem onClick={logout}>
+        <LogOut className="mr-2 h-4 w-4" />
+        <span>Logout</span>
+      </DropdownMenuItem>
+    </>
+  )}
+</DropdownMenuContent>
             </DropdownMenu>
           ) : (
             <div className="flex items-center space-x-2">
