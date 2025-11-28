@@ -145,22 +145,20 @@ export default function AdminNutritionPage() {
 
   // Delete a plan
   const deletePlan = async (planId: number) => {
-    if (!window.confirm('Are you sure you want to delete this nutrition plan? This action cannot be undone.')) {
-      return;
-    }
-    
-    try {
-      await api.delete(`/api/nutrition/plans/${planId}`);
-      
-      // Remove the deleted plan from state
-      setPlans(plans.filter(plan => plan.id !== planId));
-      toast.success('Nutrition plan deleted successfully');
-    } catch (err) {
-      console.error('Failed to delete nutrition plan:', err);
-      toast.error('Failed to delete nutrition plan. It may be associated with active users.');
-    }
-  };
-
+  if (!window.confirm('Are you sure you want to delete this nutrition plan? This action cannot be undone.')) {
+    return;
+  }
+  
+  try {
+    await api.delete(`/api/nutrition/plans/${planId}`);
+    setPlans(plans.filter(plan => plan.id !== planId));
+    toast.success('Nutrition plan deleted successfully');
+  } catch (error: any) {
+    const validationMessage = error.response?.data?.message || error.backendMessage || 'Failed to delete nutrition plan';
+    console.warn('Delete validation:', validationMessage);
+    toast.error(validationMessage);
+  }
+};
   // Render loading skeletons
   const renderSkeletons = () => {
     return Array(5).fill(null).map((_, index) => (

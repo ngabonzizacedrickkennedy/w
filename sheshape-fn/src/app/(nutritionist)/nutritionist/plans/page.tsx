@@ -119,20 +119,21 @@ export default function NutritionistPlansPage() {
     }
   };
 
-  const deletePlan = async (planId: number) => {
-    if (!window.confirm('Are you sure you want to delete this nutrition plan? This action cannot be undone.')) {
-      return;
-    }
-    
-    try {
-      await nutritionService.deletePlan(planId);
-      setPlans(plans.filter(plan => plan.id !== planId));
-      toast.success('Nutrition plan deleted successfully');
-    } catch (error: any) {
-      console.error('Failed to delete nutrition plan:', error);
-      toast.error(error.response?.data?.message || 'Failed to delete nutrition plan');
-    }
-  };
+ const deletePlan = async (planId: number) => {
+  if (!window.confirm('Are you sure you want to delete this nutrition plan? This action cannot be undone.')) {
+    return;
+  }
+  
+  try {
+    await nutritionService.deletePlan(planId);
+    setPlans(plans.filter(plan => plan.id !== planId));
+    toast.success('Nutrition plan deleted successfully');
+  } catch (error: any) {
+    const validationMessage = error.response?.data?.message || error.backendMessage || 'Failed to delete nutrition plan';
+    console.warn('Delete validation:', validationMessage);
+    toast.error(validationMessage);
+  }
+};
 
   return (
     <div className="space-y-6">

@@ -39,31 +39,26 @@ const shouldSilenceError = (error: AxiosError): boolean => {
   return false;
 };
 
-// CRITICAL FIX: Improved logApiError function to prevent empty object logging
 const logApiError = (error: AxiosError, context: ApiErrorContext = {}) => {
+  const responseData = error.response?.data;
+  
+  // Don't log if data is empty object
+  if (!responseData || 
+      (typeof responseData === 'object' && Object.keys(responseData).length === 0)) {
+    return;
+  }
+
   const errorInfo = {
     url: error.config?.url || context.url || 'unknown',
     method: (error.config?.method?.toUpperCase() || context.method || 'unknown'),
     status: error.response?.status || context.status || 'unknown',
     message: error.message || context.message || 'No error message',
-    data: error.response?.data || 'No response data',
-    // ADDED: Include the actual error type for better debugging
+    data: responseData,
     errorType: error.response ? 'HTTP_ERROR' : error.request ? 'NETWORK_ERROR' : 'REQUEST_SETUP_ERROR'
   };
 
-  // ✅ IMPROVED: Only log if we have meaningful information AND data is not empty
-  const hasRealData = errorInfo.url !== 'unknown' || 
-                      errorInfo.status !== 'unknown' || 
-                      (errorInfo.data !== 'No response data' && 
-                       errorInfo.data !== null && 
-                       typeof errorInfo.data === 'object' && 
-                       Object.keys(errorInfo.data).length > 0);
-
-  if (hasRealData) {
-    console.error('API Error Details:', errorInfo);
-  }
+  console.error('API Error Details:', errorInfo);
 };
-
 // Request interceptor - add token and logging
 api.interceptors.request.use(
   (config) => {
@@ -141,13 +136,17 @@ api.interceptors.response.use(
           logApiError(error, { status, url });
           break;
         case 400:
-          // ✅ FIXED: Only log 400 errors if they have meaningful data
-          const errorData = error.response.data as any;
-          if (errorData && typeof errorData === 'object' && Object.keys(errorData).length > 0) {
-            console.error(`❌ HTTP ${status} error:`, error.message);
-            logApiError(error, { status, url });
-          }
-          break;
+  const errorData = error.response.data as any;
+  const backendMessage = errorData?.message || errorData?.error || error.message;
+  
+  if (errorData && typeof errorData === 'object' && Object.keys(errorData).length > 0) {
+    console.warn(`⚠️ Validation error: ${backendMessage}`);
+    logApiError(error, { status, url });
+  }
+  
+  // Attach backend message to error for components to use
+  (error as any).backendMessage = backendMessage;
+  break;
         default:
           // For other errors, only log if we have meaningful data
           if (status && url) {
