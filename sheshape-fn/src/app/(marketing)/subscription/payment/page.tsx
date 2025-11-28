@@ -53,7 +53,7 @@ export default function SubscriptionPaymentPage() {
       setIsLoading(true);
       
       // Fetch admin payment methods (for subscription)
-      const admins = await api.get('/api/users?role=ADMIN');
+      const admins = await api.get('/api/users/by-role?role=ADMIN');
       if (admins.data.length > 0) {
         const adminId = admins.data[0].id;
         const methodsRes = await paymentMethodService.getPaymentMethodsByOwner(adminId);

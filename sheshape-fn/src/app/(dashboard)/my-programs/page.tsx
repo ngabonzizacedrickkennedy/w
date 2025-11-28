@@ -126,7 +126,7 @@ export default function MyProgramsPage() {
   } else if (user?.role === "TRAINER") {
     router.push(`/trainer/programs/view/${programId}`);
   } else {
-    router.push(`/programs/${programId}`);
+    router.push(`/programs/${programId}/watch`);
   }
 };
 

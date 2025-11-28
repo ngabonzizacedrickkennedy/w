@@ -7,9 +7,13 @@ import com.sheshape.exception.ResourceNotFoundException;
 import com.sheshape.model.NutritionPlan;
 import com.sheshape.model.User;
 import com.sheshape.model.UserNutritionPlan;
+import com.sheshape.model.PaymentMethod;
+import com.sheshape.model.order.Order;
 import com.sheshape.repository.NutritionPlanRepository;
 import com.sheshape.repository.UserNutritionPlanRepository;
 import com.sheshape.repository.UserRepository;
+import com.sheshape.repository.PaymentMethodRepository;
+import com.sheshape.repository.order.OrderRepository;
 import com.sheshape.service.NutritionPlanService;
 import jakarta.transaction.Transactional;
 import org.springframework.security.access.AccessDeniedException;
@@ -18,29 +22,35 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import java.util.ArrayList;
-import java.util.stream.Collectors;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Optional;
 import java.util.stream.Collectors;
 
 @Service
 public class NutritionPlanServiceImpl implements NutritionPlanService {
-     private static final Logger log = LoggerFactory.getLogger(NutritionPlanServiceImpl.class);
+    private static final Logger log = LoggerFactory.getLogger(NutritionPlanServiceImpl.class);
 
     private final NutritionPlanRepository nutritionPlanRepository;
     private final UserRepository userRepository;
     private final UserNutritionPlanRepository userNutritionPlanRepository;
+    private final OrderRepository orderRepository;
+    private final PaymentMethodRepository paymentMethodRepository;
 
     public NutritionPlanServiceImpl(
             NutritionPlanRepository nutritionPlanRepository,
             UserRepository userRepository,
-            UserNutritionPlanRepository userNutritionPlanRepository) {
+            UserNutritionPlanRepository userNutritionPlanRepository,
+            OrderRepository orderRepository,
+            PaymentMethodRepository paymentMethodRepository) {
         this.nutritionPlanRepository = nutritionPlanRepository;
         this.userRepository = userRepository;
         this.userNutritionPlanRepository = userNutritionPlanRepository;
+        this.orderRepository = orderRepository;
+        this.paymentMethodRepository = paymentMethodRepository;
     }
 
     @Override
@@ -75,17 +85,14 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
     @Override
     @Transactional
     public NutritionPlanDto createNutritionPlan(NutritionPlanDto nutritionPlanDto) {
-        // Get current authenticated user
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User nutritionist = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
-        // Ensure the user is a nutritionist
         if (nutritionist.getRole() != User.Role.NUTRITIONIST && nutritionist.getRole() != User.Role.ADMIN) {
             throw new AccessDeniedException("Only nutritionists can create nutrition plans");
         }
         
-        // Create nutrition plan
         NutritionPlan plan = new NutritionPlan();
         plan.setTitle(nutritionPlanDto.getTitle());
         plan.setDescription(nutritionPlanDto.getDescription());
@@ -105,18 +112,15 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
         NutritionPlan plan = nutritionPlanRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Nutrition plan not found with id: " + id));
         
-        // Get current authenticated user
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currentUser = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
-        // Ensure the user is the nutritionist who created the plan or an admin
         if (!plan.getNutritionist().getId().equals(currentUser.getId()) && 
                 currentUser.getRole() != User.Role.ADMIN) {
             throw new AccessDeniedException("You cannot update this nutrition plan");
         }
         
-        // Update plan
         if (nutritionPlanDto.getTitle() != null) {
             plan.setTitle(nutritionPlanDto.getTitle());
         }
@@ -148,18 +152,15 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
         NutritionPlan plan = nutritionPlanRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Nutrition plan not found with id: " + id));
         
-        // Get current authenticated user
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currentUser = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
-        // Ensure the user is the nutritionist who created the plan or an admin
         if (!plan.getNutritionist().getId().equals(currentUser.getId()) && 
                 currentUser.getRole() != User.Role.ADMIN) {
             throw new AccessDeniedException("You cannot delete this nutrition plan");
         }
         
-        // Check if the plan has any active users
         List<UserNutritionPlan> activeUsers = userNutritionPlanRepository.findByPlanIdAndStatus(
                 id, UserNutritionPlan.Status.ACTIVE);
         
@@ -186,38 +187,72 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
 
     @Override
     @Transactional
-    public UserNutritionPlanDto purchaseNutritionPlan(Long userId, Long planId) {
+    public UserNutritionPlanDto purchaseNutritionPlan(Long userId, Long planId, Long paymentMethodId, String paymentAccountNumber, String paymentReference, String customerNotes) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
         
         NutritionPlan plan = nutritionPlanRepository.findById(planId)
                 .orElseThrow(() -> new ResourceNotFoundException("Nutrition plan not found with id: " + planId));
         
-        // Check if the plan is active
         if (!plan.getIsActive()) {
             throw new BadRequestException("This nutrition plan is not available for purchase");
         }
         
-        // Check if the user already has this plan
-        userNutritionPlanRepository.findByUserIdAndPlanId(userId, planId)
-                .ifPresent(existingPlan -> {
-                    if (existingPlan.getStatus() == UserNutritionPlan.Status.ACTIVE) {
-                        throw new BadRequestException("User already has this nutrition plan");
-                    }
-                });
+        Optional<UserNutritionPlan> existingPlan = userNutritionPlanRepository.findByUserIdAndPlanId(userId, planId);
         
-        // Create user-nutrition plan association
-        UserNutritionPlan userPlan = new UserNutritionPlan();
-        userPlan.setUser(user);
-        userPlan.setPlan(plan);
-        userPlan.setPurchaseDate(LocalDateTime.now());
+        UserNutritionPlan savedUserPlan;
         
-        // Set expiry date based on plan duration
-        userPlan.setExpiryDate(LocalDateTime.now().plusDays(plan.getDurationDays()));
+        if (existingPlan.isPresent()) {
+            UserNutritionPlan userPlan = existingPlan.get();
+            
+            if (userPlan.getStatus() == UserNutritionPlan.Status.ACTIVE) {
+                throw new BadRequestException("ALREADY_ENROLLED");
+            }
+            
+            userPlan.setStatus(UserNutritionPlan.Status.ACTIVE);
+            userPlan.setPurchaseDate(LocalDateTime.now());
+            LocalDateTime newExpiryDate = LocalDateTime.now().plusDays(plan.getDurationDays());
+            userPlan.setExpiryDate(newExpiryDate);
+            
+            savedUserPlan = userNutritionPlanRepository.save(userPlan);
+            log.info("User {} re-enrolled in nutrition plan {}", userId, planId);
+        } else {
+            UserNutritionPlan userNutritionPlan = new UserNutritionPlan();
+            userNutritionPlan.setUser(user);
+            userNutritionPlan.setPlan(plan);
+            userNutritionPlan.setPurchaseDate(LocalDateTime.now());
+            LocalDateTime expiryDate = LocalDateTime.now().plusDays(plan.getDurationDays());
+            userNutritionPlan.setExpiryDate(expiryDate);
+            userNutritionPlan.setStatus(UserNutritionPlan.Status.ACTIVE);
+            
+            savedUserPlan = userNutritionPlanRepository.save(userNutritionPlan);
+            log.info("User {} enrolled in nutrition plan {}", userId, planId);
+        }
         
-        userPlan.setStatus(UserNutritionPlan.Status.ACTIVE);
+        // CREATE ORDER
+        PaymentMethod paymentMethod = paymentMethodRepository.findById(paymentMethodId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
         
-        UserNutritionPlan savedUserPlan = userNutritionPlanRepository.save(userPlan);
+        Order order = Order.builder()
+                .user(user)
+                .orderNumber(generateOrderNumber())
+                .status(Order.OrderStatus.CONFIRMED)
+                .paymentStatus(Order.PaymentStatus.PENDING)
+                .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
+                .paymentMethodUsed(paymentMethod)
+                .paymentAccountNumber(paymentAccountNumber)
+                .paymentReference(paymentReference)
+                .subtotal(plan.getPrice())
+                .taxAmount(BigDecimal.ZERO)
+                .shippingAmount(BigDecimal.ZERO)
+                .totalAmount(plan.getPrice())
+                .customerNotes(customerNotes)
+                .items(new ArrayList<>())
+                .build();
+
+        orderRepository.save(order);
+        log.info("Nutrition plan enrollment order created: {} for user: {} plan: {}", 
+                 order.getOrderNumber(), userId, plan.getTitle());
         
         return new UserNutritionPlanDto(savedUserPlan);
     }
@@ -229,7 +264,6 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "User-nutrition plan association not found for user id: " + userId + " and plan id: " + planId));
         
-        // Update status
         try {
             UserNutritionPlan.Status newStatus = UserNutritionPlan.Status.valueOf(status.toUpperCase());
             userPlan.setStatus(newStatus);
@@ -241,14 +275,13 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
         
         return new UserNutritionPlanDto(updatedUserPlan);
     }
+
     @Override
     public List<UserNutritionPlanDto> getClientsForNutritionist(Long nutritionistId) {
         log.info("Fetching clients for nutritionist {}", nutritionistId);
         
-        // Get all plans by this nutritionist
         List<NutritionPlan> plans = nutritionPlanRepository.findByNutritionistIdAndIsActiveTrue(nutritionistId);
         
-        // Get all users enrolled in these plans
         List<UserNutritionPlan> allClients = new ArrayList<>();
         for (NutritionPlan plan : plans) {
             List<UserNutritionPlan> planUsers = userNutritionPlanRepository.findByPlanId(plan.getId());
@@ -259,27 +292,32 @@ public class NutritionPlanServiceImpl implements NutritionPlanService {
                 .map(this::convertToDto)
                 .collect(Collectors.toList());
     }
+
     private UserNutritionPlanDto convertToDto(UserNutritionPlan userPlan) {
         return new UserNutritionPlanDto(userPlan);
     }
-   @Override
-@Transactional
-public NutritionPlan deactivatePlan(Long id) {
-    NutritionPlan plan = nutritionPlanRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Nutrition plan not found with id: " + id));
-    
-    plan.setIsActive(false);
-    return nutritionPlanRepository.save(plan);
-}
 
-@Override
-@Transactional
-public NutritionPlan activatePlan(Long id) {
-    NutritionPlan plan = nutritionPlanRepository.findById(id)
-            .orElseThrow(() -> new RuntimeException("Nutrition plan not found with id: " + id));
-    
-    plan.setIsActive(true);
-    return nutritionPlanRepository.save(plan);
-}
-    
+    @Override
+    @Transactional
+    public NutritionPlan deactivatePlan(Long id) {
+        NutritionPlan plan = nutritionPlanRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Nutrition plan not found with id: " + id));
+        
+        plan.setIsActive(false);
+        return nutritionPlanRepository.save(plan);
+    }
+
+    @Override
+    @Transactional
+    public NutritionPlan activatePlan(Long id) {
+        NutritionPlan plan = nutritionPlanRepository.findById(id)
+                .orElseThrow(() -> new RuntimeException("Nutrition plan not found with id: " + id));
+        
+        plan.setIsActive(true);
+        return nutritionPlanRepository.save(plan);
+    }
+
+    private String generateOrderNumber() {
+        return "ORD-" + System.currentTimeMillis();
+    }
 }

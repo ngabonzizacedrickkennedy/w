@@ -9,11 +9,16 @@ import com.sheshape.model.GymProgram;
 import com.sheshape.model.GymSession;
 import com.sheshape.model.User;
 import com.sheshape.model.UserGymProgram;
+import com.sheshape.model.PaymentMethod;
+import com.sheshape.model.order.Order;
 import com.sheshape.model.profile.FitnessProfile;
 import com.sheshape.repository.GymProgramRepository;
 import com.sheshape.repository.GymSessionRepository;
 import com.sheshape.repository.UserGymProgramRepository;
 import com.sheshape.repository.UserRepository;
+import com.sheshape.repository.PaymentMethodRepository;
+import com.sheshape.repository.order.OrderRepository;
+import com.sheshape.repository.profile.FitnessProfileRepository;
 import com.sheshape.service.GymProgramService;
 import com.sheshape.event.ProgramCreatedEvent;
 import com.sheshape.event.SessionAddedEvent;
@@ -24,14 +29,11 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
-import com.sheshape.model.profile.FitnessProfile;
-import com.sheshape.repository.profile.FitnessProfileRepository;
-import java.util.ArrayList;
-import java.util.Collections;
 
-
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -39,26 +41,32 @@ import java.util.stream.Collectors;
 @Service
 public class GymProgramServiceImpl implements GymProgramService {
     private final GymProgramRepository gymProgramRepository;
-private final GymSessionRepository gymSessionRepository;
-private final UserRepository userRepository;
-private final UserGymProgramRepository userGymProgramRepository;
-private final ApplicationEventPublisher eventPublisher;
-private final FitnessProfileRepository fitnessProfileRepository;
+    private final GymSessionRepository gymSessionRepository;
+    private final UserRepository userRepository;
+    private final UserGymProgramRepository userGymProgramRepository;
+    private final ApplicationEventPublisher eventPublisher;
+    private final FitnessProfileRepository fitnessProfileRepository;
+    private final OrderRepository orderRepository;
+    private final PaymentMethodRepository paymentMethodRepository;
 
-public GymProgramServiceImpl(
-        GymProgramRepository gymProgramRepository,
-        GymSessionRepository gymSessionRepository,
-        UserRepository userRepository,
-        UserGymProgramRepository userGymProgramRepository,
-        ApplicationEventPublisher eventPublisher,
-        FitnessProfileRepository fitnessProfileRepository) {
-    this.gymProgramRepository = gymProgramRepository;
-    this.gymSessionRepository = gymSessionRepository;
-    this.userRepository = userRepository;
-    this.userGymProgramRepository = userGymProgramRepository;
-    this.eventPublisher = eventPublisher;
-    this.fitnessProfileRepository = fitnessProfileRepository;
-}
+    public GymProgramServiceImpl(
+            GymProgramRepository gymProgramRepository,
+            GymSessionRepository gymSessionRepository,
+            UserRepository userRepository,
+            UserGymProgramRepository userGymProgramRepository,
+            ApplicationEventPublisher eventPublisher,
+            FitnessProfileRepository fitnessProfileRepository,
+            OrderRepository orderRepository,
+            PaymentMethodRepository paymentMethodRepository) {
+        this.gymProgramRepository = gymProgramRepository;
+        this.gymSessionRepository = gymSessionRepository;
+        this.userRepository = userRepository;
+        this.userGymProgramRepository = userGymProgramRepository;
+        this.eventPublisher = eventPublisher;
+        this.fitnessProfileRepository = fitnessProfileRepository;
+        this.orderRepository = orderRepository;
+        this.paymentMethodRepository = paymentMethodRepository;
+    }
 
     @Override
     public List<GymProgramDto> getAllGymPrograms() {
@@ -89,7 +97,6 @@ public GymProgramServiceImpl(
         return programs.stream()
                 .map(program -> {
                     GymProgramDto dto = new GymProgramDto(program);
-                    // Manually set enrolled count to avoid lazy loading issues
                     int enrolledCount = userGymProgramRepository.findByProgramId(program.getId())
                             .stream()
                             .filter(userProgram -> userProgram.getStatus() == UserGymProgram.Status.ACTIVE)
@@ -102,93 +109,90 @@ public GymProgramServiceImpl(
     }
 
     @Override
-@Transactional
-public GymProgramDto createGymProgram(GymProgramDto gymProgramDto) {
-    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-    User trainer = userRepository.findByEmail(authentication.getName())
-            .orElseThrow(() -> new ResourceNotFoundException("Trainer not found"));
+    @Transactional
+    public GymProgramDto createGymProgram(GymProgramDto gymProgramDto) {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User trainer = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("Trainer not found"));
 
-    if (trainer.getRole() != User.Role.TRAINER && trainer.getRole() != User.Role.ADMIN) {
-        throw new AccessDeniedException("Only trainers can create gym programs");
-    }
-
-    GymProgram program = new GymProgram();
-    program.setTitle(gymProgramDto.getTitle());
-    program.setDescription(gymProgramDto.getDescription());
-    program.setImageUrl(gymProgramDto.getImageUrl());
-    program.setTrainer(trainer);
-    program.setDifficultyLevel(GymProgram.DifficultyLevel.valueOf(gymProgramDto.getDifficultyLevel()));
-    program.setDurationDays(gymProgramDto.getDurationDays());
-    program.setPrice(gymProgramDto.getPrice());
-    program.setIsActive(true);
-    
-    // ADD THESE LINES - Set the missing fields
-    if (gymProgramDto.getCategory() != null && !gymProgramDto.getCategory().isEmpty()) {
-        try {
-            program.setCategory(GymProgram.ProgramCategory.valueOf(gymProgramDto.getCategory()));
-        } catch (IllegalArgumentException e) {
-            // If category doesn't match enum, set to null
-            program.setCategory(null);
+        if (trainer.getRole() != User.Role.TRAINER && trainer.getRole() != User.Role.ADMIN) {
+            throw new AccessDeniedException("Only trainers can create gym programs");
         }
-    }
-    
-    program.setTags(gymProgramDto.getTags());
-    program.setTargetGoals(gymProgramDto.getTargetGoals());
-    program.setEquipmentNeeded(gymProgramDto.getEquipmentNeeded());
-    program.setBodyFocus(gymProgramDto.getBodyFocus());
 
-    GymProgram savedProgram = gymProgramRepository.save(program);
-
-    // *** NOTIFICATION EVENT: Publish event to notify users about new program ***
-    eventPublisher.publishEvent(new ProgramCreatedEvent(
-            savedProgram.getId(),
-            savedProgram.getTitle(),
-            trainer.getId()
-    ));
-
-    return new GymProgramDto(savedProgram);
-}
-   @Override
-@Transactional
-public GymProgramDto updateGymProgram(Long id, GymProgramDto gymProgramDto) {
-    GymProgram program = gymProgramRepository.findById(id)
-            .orElseThrow(() -> new ResourceNotFoundException("Gym program not found with id: " + id));
-
-    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-    User currentUser = userRepository.findByEmail(authentication.getName())
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
-
-    if (!program.getTrainer().getId().equals(currentUser.getId()) &&
-            currentUser.getRole() != User.Role.ADMIN) {
-        throw new AccessDeniedException("You cannot update this gym program");
-    }
-
-    program.setTitle(gymProgramDto.getTitle());
-    program.setDescription(gymProgramDto.getDescription());
-    program.setImageUrl(gymProgramDto.getImageUrl());
-    program.setDifficultyLevel(GymProgram.DifficultyLevel.valueOf(gymProgramDto.getDifficultyLevel()));
-    program.setDurationDays(gymProgramDto.getDurationDays());
-    program.setPrice(gymProgramDto.getPrice());
-    program.setIsActive(gymProgramDto.getIsActive());
-    
-    // ADD THESE LINES
-    if (gymProgramDto.getCategory() != null && !gymProgramDto.getCategory().isEmpty()) {
-        try {
-            program.setCategory(GymProgram.ProgramCategory.valueOf(gymProgramDto.getCategory()));
-        } catch (IllegalArgumentException e) {
-            program.setCategory(null);
+        GymProgram program = new GymProgram();
+        program.setTitle(gymProgramDto.getTitle());
+        program.setDescription(gymProgramDto.getDescription());
+        program.setImageUrl(gymProgramDto.getImageUrl());
+        program.setTrainer(trainer);
+        program.setDifficultyLevel(GymProgram.DifficultyLevel.valueOf(gymProgramDto.getDifficultyLevel()));
+        program.setDurationDays(gymProgramDto.getDurationDays());
+        program.setPrice(gymProgramDto.getPrice());
+        program.setIsActive(true);
+        
+        if (gymProgramDto.getCategory() != null && !gymProgramDto.getCategory().isEmpty()) {
+            try {
+                program.setCategory(GymProgram.ProgramCategory.valueOf(gymProgramDto.getCategory()));
+            } catch (IllegalArgumentException e) {
+                program.setCategory(null);
+            }
         }
+        
+        program.setTags(gymProgramDto.getTags());
+        program.setTargetGoals(gymProgramDto.getTargetGoals());
+        program.setEquipmentNeeded(gymProgramDto.getEquipmentNeeded());
+        program.setBodyFocus(gymProgramDto.getBodyFocus());
+
+        GymProgram savedProgram = gymProgramRepository.save(program);
+
+        eventPublisher.publishEvent(new ProgramCreatedEvent(
+                savedProgram.getId(),
+                savedProgram.getTitle(),
+                trainer.getId()
+        ));
+
+        return new GymProgramDto(savedProgram);
     }
-    
-    program.setTags(gymProgramDto.getTags());
-    program.setTargetGoals(gymProgramDto.getTargetGoals());
-    program.setEquipmentNeeded(gymProgramDto.getEquipmentNeeded());
-    program.setBodyFocus(gymProgramDto.getBodyFocus());
 
-    GymProgram updatedProgram = gymProgramRepository.save(program);
+    @Override
+    @Transactional
+    public GymProgramDto updateGymProgram(Long id, GymProgramDto gymProgramDto) {
+        GymProgram program = gymProgramRepository.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Gym program not found with id: " + id));
 
-    return new GymProgramDto(updatedProgram);
-}
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User currentUser = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        if (!program.getTrainer().getId().equals(currentUser.getId()) &&
+                currentUser.getRole() != User.Role.ADMIN) {
+            throw new AccessDeniedException("You cannot update this gym program");
+        }
+
+        program.setTitle(gymProgramDto.getTitle());
+        program.setDescription(gymProgramDto.getDescription());
+        program.setImageUrl(gymProgramDto.getImageUrl());
+        program.setDifficultyLevel(GymProgram.DifficultyLevel.valueOf(gymProgramDto.getDifficultyLevel()));
+        program.setDurationDays(gymProgramDto.getDurationDays());
+        program.setPrice(gymProgramDto.getPrice());
+        program.setIsActive(gymProgramDto.getIsActive());
+        
+        if (gymProgramDto.getCategory() != null && !gymProgramDto.getCategory().isEmpty()) {
+            try {
+                program.setCategory(GymProgram.ProgramCategory.valueOf(gymProgramDto.getCategory()));
+            } catch (IllegalArgumentException e) {
+                program.setCategory(null);
+            }
+        }
+        
+        program.setTags(gymProgramDto.getTags());
+        program.setTargetGoals(gymProgramDto.getTargetGoals());
+        program.setEquipmentNeeded(gymProgramDto.getEquipmentNeeded());
+        program.setBodyFocus(gymProgramDto.getBodyFocus());
+
+        GymProgram updatedProgram = gymProgramRepository.save(program);
+
+        return new GymProgramDto(updatedProgram);
+    }
 
     @Override
     @Transactional
@@ -251,7 +255,6 @@ public GymProgramDto updateGymProgram(Long id, GymProgramDto gymProgramDto) {
 
         GymSession savedSession = gymSessionRepository.save(session);
 
-        // *** NOTIFICATION EVENT: Publish event to notify enrolled users about new session ***
         eventPublisher.publishEvent(new SessionAddedEvent(
                 savedSession.getId(),
                 savedSession.getTitle(),
@@ -322,38 +325,35 @@ public GymProgramDto updateGymProgram(Long id, GymProgramDto gymProgramDto) {
 
     @Override
     @Transactional
-    public UserGymProgramDto purchaseGymProgram(Long userId, Long programId) {
+    public UserGymProgramDto purchaseGymProgram(Long userId, Long programId, Long paymentMethodId, String paymentAccountNumber, String paymentReference, String customerNotes) {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
 
         GymProgram program = gymProgramRepository.findById(programId)
                 .orElseThrow(() -> new ResourceNotFoundException("Gym program not found with id: " + programId));
 
-        // Check if the program is active
         if (!program.getIsActive()) {
             throw new BadRequestException("This gym program is not available for purchase");
         }
 
-        // IMPROVED: Check if the user already has this program (regardless of status)
         Optional<UserGymProgram> existingProgram = userGymProgramRepository.findByUserIdAndProgramId(userId, programId);
+
+        UserGymProgram savedUserProgram;
 
         if (existingProgram.isPresent()) {
             UserGymProgram userProgram = existingProgram.get();
 
-            // If program is active, throw specific error
             if (userProgram.getStatus() == UserGymProgram.Status.ACTIVE) {
                 throw new BadRequestException("ALREADY_ENROLLED");
             }
 
-            // If program was expired or cancelled, allow re-enrollment by reactivating it
             userProgram.setStatus(UserGymProgram.Status.ACTIVE);
             userProgram.setPurchaseDate(LocalDateTime.now());
             LocalDateTime newExpiryDate = LocalDateTime.now().plusDays(program.getDurationDays());
             userProgram.setExpiryDate(newExpiryDate);
 
-            UserGymProgram reactivatedProgram = userGymProgramRepository.save(userProgram);
+            savedUserProgram = userGymProgramRepository.save(userProgram);
             
-            // *** NOTIFICATION EVENT: Publish event to notify trainer about re-enrollment ***
             String userName = user.getProfile() != null ? 
                     user.getProfile().getFirstName() + " " + user.getProfile().getLastName() : 
                     user.getEmail();
@@ -365,35 +365,53 @@ public GymProgramDto updateGymProgram(Long id, GymProgramDto gymProgramDto) {
                     program.getTitle(),
                     program.getTrainer().getId()
             ));
+        } else {
+            UserGymProgram userProgram = new UserGymProgram();
+            userProgram.setUser(user);
+            userProgram.setProgram(program);
+            userProgram.setPurchaseDate(LocalDateTime.now());
+
+            LocalDateTime expiryDate = LocalDateTime.now().plusDays(program.getDurationDays());
+            userProgram.setExpiryDate(expiryDate);
+            userProgram.setStatus(UserGymProgram.Status.ACTIVE);
+
+            savedUserProgram = userGymProgramRepository.save(userProgram);
+
+            String userName = user.getProfile() != null ? 
+                    user.getProfile().getFirstName() + " " + user.getProfile().getLastName() : 
+                    user.getEmail();
             
-            return new UserGymProgramDto(reactivatedProgram);
+            eventPublisher.publishEvent(new UserEnrolledEvent(
+                    user.getId(),
+                    userName,
+                    program.getId(),
+                    program.getTitle(),
+                    program.getTrainer().getId()
+            ));
         }
 
-        // Create new user-program association
-        UserGymProgram userProgram = new UserGymProgram();
-        userProgram.setUser(user);
-        userProgram.setProgram(program);
-        userProgram.setPurchaseDate(LocalDateTime.now());
-
-        // Set expiry date based on program duration
-        LocalDateTime expiryDate = LocalDateTime.now().plusDays(program.getDurationDays());
-        userProgram.setExpiryDate(expiryDate);
-        userProgram.setStatus(UserGymProgram.Status.ACTIVE);
-
-        UserGymProgram savedUserProgram = userGymProgramRepository.save(userProgram);
-
-        // *** NOTIFICATION EVENT: Publish event to notify trainer about enrollment ***
-        String userName = user.getProfile() != null ? 
-                user.getProfile().getFirstName() + " " + user.getProfile().getLastName() : 
-                user.getEmail();
+        // CREATE ORDER
+        PaymentMethod paymentMethod = paymentMethodRepository.findById(paymentMethodId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
         
-        eventPublisher.publishEvent(new UserEnrolledEvent(
-                user.getId(),
-                userName,
-                program.getId(),
-                program.getTitle(),
-                program.getTrainer().getId()
-        ));
+        Order order = Order.builder()
+                .user(user)
+                .orderNumber(generateOrderNumber())
+                .status(Order.OrderStatus.CONFIRMED)
+                .paymentStatus(Order.PaymentStatus.PENDING)
+                .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
+                .paymentMethodUsed(paymentMethod)
+                .paymentAccountNumber(paymentAccountNumber)
+                .paymentReference(paymentReference)
+                .subtotal(program.getPrice())
+                .taxAmount(BigDecimal.ZERO)
+                .shippingAmount(BigDecimal.ZERO)
+                .totalAmount(program.getPrice())
+                .customerNotes(customerNotes)
+                .items(new ArrayList<>())
+                .build();
+
+        orderRepository.save(order);
 
         return new UserGymProgramDto(savedUserProgram);
     }
@@ -423,7 +441,6 @@ public GymProgramDto updateGymProgram(Long id, GymProgramDto gymProgramDto) {
                 .orElseThrow(() -> new ResourceNotFoundException(
                         "User program association not found for user: " + userId + " and program: " + programId));
 
-        // Verify the session belongs to the program
         GymSession session = gymSessionRepository.findById(sessionId)
                 .orElseThrow(() -> new ResourceNotFoundException("Gym session not found with id: " + sessionId));
 
@@ -437,69 +454,68 @@ public GymProgramDto updateGymProgram(Long id, GymProgramDto gymProgramDto) {
 
         return new UserGymProgramDto(updatedUserProgram);
     }
-   @Override
-public List<GymSessionDto> getSuggestedSessionsForUser() {
-    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-    User currentUser = userRepository.findByEmail(authentication.getName())
-            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-    // Get user's fitness profile
-    Optional<FitnessProfile> fitnessProfileOpt = fitnessProfileRepository.findByUserId(currentUser.getId());
-    
-    List<GymProgram> suggestedPrograms = new ArrayList<>();
-    
-    if (fitnessProfileOpt.isPresent()) {
-        FitnessProfile fitnessProfile = fitnessProfileOpt.get();
-        String primaryGoal = fitnessProfile.getPrimaryGoal() != null ? 
-                fitnessProfile.getPrimaryGoal().name() : null;
+    @Override
+    public List<GymSessionDto> getSuggestedSessionsForUser() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        User currentUser = userRepository.findByEmail(authentication.getName())
+                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+
+        Optional<FitnessProfile> fitnessProfileOpt = fitnessProfileRepository.findByUserId(currentUser.getId());
         
-        // Priority 1: Match targetGoals with primaryGoal
-        if (primaryGoal != null) {
-            List<GymProgram> allPrograms = gymProgramRepository.findByIsActiveTrue();
-            suggestedPrograms = allPrograms.stream()
-                    .filter(p -> p.getTargetGoals() != null && 
-                            p.getTargetGoals().contains(primaryGoal))
-                    .collect(Collectors.toList());
-        }
+        List<GymProgram> suggestedPrograms = new ArrayList<>();
         
-        // Priority 2: If no match, use difficulty level
-        if (suggestedPrograms.isEmpty() && fitnessProfile.getFitnessLevel() != null) {
-            GymProgram.DifficultyLevel difficulty;
-            switch (fitnessProfile.getFitnessLevel()) {
-                case BEGINNER:
-                    difficulty = GymProgram.DifficultyLevel.BEGINNER;
-                    break;
-                case INTERMEDIATE:
-                    difficulty = GymProgram.DifficultyLevel.INTERMEDIATE;
-                    break;
-                case ADVANCED:
-                case EXPERT:
-                    difficulty = GymProgram.DifficultyLevel.ADVANCED;
-                    break;
-                default:
-                    difficulty = GymProgram.DifficultyLevel.BEGINNER;
+        if (fitnessProfileOpt.isPresent()) {
+            FitnessProfile fitnessProfile = fitnessProfileOpt.get();
+            String primaryGoal = fitnessProfile.getPrimaryGoal() != null ? 
+                    fitnessProfile.getPrimaryGoal().name() : null;
+            
+            if (primaryGoal != null) {
+                List<GymProgram> allPrograms = gymProgramRepository.findByIsActiveTrue();
+                suggestedPrograms = allPrograms.stream()
+                        .filter(p -> p.getTargetGoals() != null && 
+                                p.getTargetGoals().contains(primaryGoal))
+                        .collect(Collectors.toList());
             }
-            suggestedPrograms = gymProgramRepository.findByDifficultyLevel(difficulty);
+            
+            if (suggestedPrograms.isEmpty() && fitnessProfile.getFitnessLevel() != null) {
+                GymProgram.DifficultyLevel difficulty;
+                switch (fitnessProfile.getFitnessLevel()) {
+                    case BEGINNER:
+                        difficulty = GymProgram.DifficultyLevel.BEGINNER;
+                        break;
+                    case INTERMEDIATE:
+                        difficulty = GymProgram.DifficultyLevel.INTERMEDIATE;
+                        break;
+                    case ADVANCED:
+                    case EXPERT:
+                        difficulty = GymProgram.DifficultyLevel.ADVANCED;
+                        break;
+                    default:
+                        difficulty = GymProgram.DifficultyLevel.BEGINNER;
+                }
+                suggestedPrograms = gymProgramRepository.findByDifficultyLevel(difficulty);
+            }
         }
-    }
-    
-    // Fallback: get all active programs
-    if (suggestedPrograms.isEmpty()) {
-        suggestedPrograms = gymProgramRepository.findByIsActiveTrue();
-    }
-    
-    // Collect sessions from suggested programs
-    List<GymSessionDto> allSessions = new ArrayList<>();
-    for (GymProgram program : suggestedPrograms) {
-        for (GymSession session : program.getSessions()) {
-            GymSessionDto dto = new GymSessionDto(session);
-            dto.setProgramTitle(program.getTitle());
-            allSessions.add(dto);
+        
+        if (suggestedPrograms.isEmpty()) {
+            suggestedPrograms = gymProgramRepository.findByIsActiveTrue();
         }
+        
+        List<GymSessionDto> allSessions = new ArrayList<>();
+        for (GymProgram program : suggestedPrograms) {
+            for (GymSession session : program.getSessions()) {
+                GymSessionDto dto = new GymSessionDto(session);
+                dto.setProgramTitle(program.getTitle());
+                allSessions.add(dto);
+            }
+        }
+        
+        Collections.shuffle(allSessions);
+        return allSessions.stream().limit(6).collect(Collectors.toList());
     }
-    
-    // Shuffle and limit to 6 sessions
-    Collections.shuffle(allSessions);
-    return allSessions.stream().limit(6).collect(Collectors.toList());
-}
+
+    private String generateOrderNumber() {
+        return "ORD-" + System.currentTimeMillis();
+    }
 }

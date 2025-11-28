@@ -8,7 +8,8 @@ import com.sheshape.model.User;
 import com.sheshape.repository.UserRepository;
 import com.sheshape.service.UserService;
 import com.sheshape.event.UserRegisteredEvent;
-import jakarta.transaction.Transactional;
+import org.springframework.transaction.annotation.Transactional;  
+
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -252,4 +253,14 @@ public class UserServiceImpl implements UserService {
     public long getClientCount() {
         return userRepository.countByRole(User.Role.CLIENT);
     }
+    @Override
+@Transactional(readOnly = true)
+public List<UserDto> getAllUsersByRoleString(String role) {
+    try {
+        User.Role userRole = User.Role.valueOf(role.toUpperCase());
+        return getAllUsersByRole(userRole);
+    } catch (IllegalArgumentException e) {
+        throw new BadRequestException("Invalid role: " + role);
+    }
+}
 }

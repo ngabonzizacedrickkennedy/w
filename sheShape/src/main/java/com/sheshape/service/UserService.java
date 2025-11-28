@@ -32,6 +32,7 @@ public interface UserService {
     UserDto toggleUserStatus(Long id, boolean isActive);
     UserDto updateUserRole(Long userId, String newRole);
     long getClientCount();
+    List<UserDto> getAllUsersByRoleString(String role);
     
     
 }

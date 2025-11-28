@@ -99,6 +99,7 @@ public class SecurityConfig {
                         .requestMatchers("/api/nutritionists").permitAll()
                         .requestMatchers("/api/nutritionists/{id}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users/{id}").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/users").authenticated()
 
                         // Public marketing endpoints - Products
                         .requestMatchers("/api/products/**").permitAll()

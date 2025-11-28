@@ -19,23 +19,6 @@ public class SubscriptionController {
     private final SubscriptionService subscriptionService;
     private final UserService userService;
     
-    @PostMapping("/subscribe")
-    @PreAuthorize("hasRole('CLIENT')")
-    public ResponseEntity<UserSubscription> subscribe(@RequestBody Map<String, String> request) {
-        UserDto currentUser = userService.getCurrentUser();
-        
-        String planType = request.get("planType");
-        String paymentMethod = request.getOrDefault("paymentMethod", "CREDIT_CARD");
-        
-        UserSubscription subscription = subscriptionService.createSubscription(
-            currentUser.getId(), 
-            planType, 
-            paymentMethod
-        );
-        
-        return ResponseEntity.ok(subscription);
-    }
-    
     @GetMapping("/my-subscription")
     @PreAuthorize("hasRole('CLIENT')")
     public ResponseEntity<UserSubscription> getMySubscription() {
@@ -59,17 +42,18 @@ public class SubscriptionController {
         subscriptionService.cancelSubscription(currentUser.getId());
         return ResponseEntity.noContent().build();
     }
-    @GetMapping("/can-access-program/{programId}")
-public ResponseEntity<Boolean> canAccessProgram(@PathVariable Long programId) {
-    Long userId = userService.getCurrentUser().getId();
-    boolean canAccess = subscriptionService.canAccessProgram(userId, programId);
-    return ResponseEntity.ok(canAccess);
-}
 
-@GetMapping("/can-access-nutrition/{planId}")
-public ResponseEntity<Boolean> canAccessNutritionPlan(@PathVariable Long planId) {
-    Long userId = userService.getCurrentUser().getId();
-    boolean canAccess = subscriptionService.canAccessNutritionPlan(userId, planId);
-    return ResponseEntity.ok(canAccess);
-}
+    @GetMapping("/can-access-program/{programId}")
+    public ResponseEntity<Boolean> canAccessProgram(@PathVariable Long programId) {
+        Long userId = userService.getCurrentUser().getId();
+        boolean canAccess = subscriptionService.canAccessProgram(userId, programId);
+        return ResponseEntity.ok(canAccess);
+    }
+
+    @GetMapping("/can-access-nutrition/{planId}")
+    public ResponseEntity<Boolean> canAccessNutritionPlan(@PathVariable Long planId) {
+        Long userId = userService.getCurrentUser().getId();
+        boolean canAccess = subscriptionService.canAccessNutritionPlan(userId, planId);
+        return ResponseEntity.ok(canAccess);
+    }
 }

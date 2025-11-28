@@ -23,7 +23,7 @@ public class NutritionPlanController {
     private final UserService userService;
     private final SubscriptionService subscriptionService;
 
-    public NutritionPlanController(NutritionPlanService nutritionPlanService, UserService userService,SubscriptionService subscriptionService) {
+    public NutritionPlanController(NutritionPlanService nutritionPlanService, UserService userService, SubscriptionService subscriptionService) {
         this.nutritionPlanService = nutritionPlanService;
         this.userService = userService;
         this.subscriptionService = subscriptionService;  
@@ -72,10 +72,8 @@ public class NutritionPlanController {
         return ResponseEntity.noContent().build();
     }
     
-    // User nutrition plan endpoints
-    
     @GetMapping("/users/{userId}/plans")
-     @PreAuthorize("hasRole('ADMIN') or hasRole('NUTRITIONIST') or @userSecurity.isCurrentUser(#userId)")
+    @PreAuthorize("hasRole('ADMIN') or hasRole('NUTRITIONIST') or @userSecurity.isCurrentUser(#userId)")
     public ResponseEntity<List<UserNutritionPlanDto>> getUserPlans(@PathVariable Long userId) {
         return ResponseEntity.ok(nutritionPlanService.getUserNutritionPlans(userId));
     }
@@ -84,15 +82,6 @@ public class NutritionPlanController {
     @PreAuthorize("hasRole('NUTRITIONIST') or hasRole('ADMIN')")
     public ResponseEntity<List<UserNutritionPlanDto>> getPlanUsers(@PathVariable Long planId) {
         return ResponseEntity.ok(nutritionPlanService.getUsersForNutritionPlan(planId));
-    }
-    
-    @PostMapping("/users/{userId}/plans/{planId}/purchase")
-    @PreAuthorize("hasRole('ADMIN') or @userSecurity.isCurrentUser(#userId)")
-    public ResponseEntity<UserNutritionPlanDto> purchasePlan(
-            @PathVariable Long userId, 
-            @PathVariable Long planId) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(nutritionPlanService.purchaseNutritionPlan(userId, planId));
     }
     
     @PutMapping("/users/{userId}/plans/{planId}/status")
@@ -104,49 +93,48 @@ public class NutritionPlanController {
         return ResponseEntity.ok(nutritionPlanService.updateUserNutritionPlanStatus(userId, planId, status));
     }
     
-    // Current user endpoints for easier client-side usage
-    
     @GetMapping("/my-plans")
     public ResponseEntity<List<UserNutritionPlanDto>> getCurrentUserPlans() {
         Long userId = userService.getCurrentUser().getId();
         return ResponseEntity.ok(nutritionPlanService.getUserNutritionPlans(userId));
     }
     
-    @PostMapping("/plans/{planId}/purchase")
-    public ResponseEntity<UserNutritionPlanDto> purchasePlanCurrentUser(@PathVariable Long planId) {
-        Long userId = userService.getCurrentUser().getId();
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(nutritionPlanService.purchaseNutritionPlan(userId, planId));
+    @PutMapping("/plans/{id}/deactivate")
+    @PreAuthorize("hasRole('NUTRITIONIST')")
+    public ResponseEntity<NutritionPlan> deactivatePlan(@PathVariable Long id) {
+        NutritionPlan deactivatedPlan = nutritionPlanService.deactivatePlan(id);
+        return ResponseEntity.ok(deactivatedPlan);
     }
-   @PutMapping("/plans/{id}/deactivate")
-@PreAuthorize("hasRole('NUTRITIONIST')")
-public ResponseEntity<NutritionPlan> deactivatePlan(@PathVariable Long id) {
-    NutritionPlan deactivatedPlan = nutritionPlanService.deactivatePlan(id);
-    return ResponseEntity.ok(deactivatedPlan);
-}
 
-@PutMapping("/plans/{id}/activate")
-@PreAuthorize("hasRole('NUTRITIONIST')")
-public ResponseEntity<NutritionPlan> activatePlan(@PathVariable Long id) {
-    NutritionPlan activatedPlan = nutritionPlanService.activatePlan(id);
-    return ResponseEntity.ok(activatedPlan);
-}
-@PostMapping("/plans/{planId}/enroll-with-subscription")
-public ResponseEntity<UserNutritionPlanDto> enrollWithSubscription(@PathVariable Long planId) {
-    Long userId = userService.getCurrentUser().getId();
-    
-    // Check if user has active subscription
-    if (!subscriptionService.hasActiveSubscription(userId)) {
-        return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
+    @PutMapping("/plans/{id}/activate")
+    @PreAuthorize("hasRole('NUTRITIONIST')")
+    public ResponseEntity<NutritionPlan> activatePlan(@PathVariable Long id) {
+        NutritionPlan activatedPlan = nutritionPlanService.activatePlan(id);
+        return ResponseEntity.ok(activatedPlan);
     }
-    
-    // Check if subscription level allows access to this plan
-    if (!subscriptionService.canAccessNutritionPlan(userId, planId)) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
+
+    @PostMapping("/plans/{planId}/enroll-with-subscription")
+    public ResponseEntity<UserNutritionPlanDto> enrollWithSubscription(@PathVariable Long planId) {
+        Long userId = userService.getCurrentUser().getId();
+        
+        if (!subscriptionService.hasActiveSubscription(userId)) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(null);
+        }
+        
+        if (!subscriptionService.canAccessNutritionPlan(userId, planId)) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
+        }
+        
+        // This endpoint bypasses payment - subscription users get free access
+        UserNutritionPlanDto enrollment = nutritionPlanService.purchaseNutritionPlan(
+            userId, 
+            planId,
+            null,  // No payment method needed
+            null,  // No account number needed
+            null,  // No reference needed
+            "Enrolled via active subscription"
+        );
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(enrollment);
     }
-    
-    // Enroll user
-    UserNutritionPlanDto enrollment = nutritionPlanService.purchaseNutritionPlan(userId, planId);
-    return ResponseEntity.status(HttpStatus.CREATED).body(enrollment);
-}
 }

@@ -5,31 +5,40 @@ import com.sheshape.exception.ResourceNotFoundException;
 import com.sheshape.model.NutritionPlan;
 import com.sheshape.model.User;
 import com.sheshape.model.UserSubscription;
+import com.sheshape.model.PaymentMethod;
+import com.sheshape.model.order.Order;
 import com.sheshape.repository.NutritionPlanRepository;
 import com.sheshape.repository.UserRepository;
 import com.sheshape.repository.UserSubscriptionRepository;
+import com.sheshape.repository.PaymentMethodRepository;
+import com.sheshape.repository.order.OrderRepository;
 import com.sheshape.service.subscription.SubscriptionService;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class SubscriptionServiceImpl implements SubscriptionService {
     
     private final UserSubscriptionRepository subscriptionRepository;
     private final UserRepository userRepository;
-        private final NutritionPlanRepository nutritionPlanRepository;
+    private final NutritionPlanRepository nutritionPlanRepository;
+    private final OrderRepository orderRepository;
+    private final PaymentMethodRepository paymentMethodRepository;
+
     @Override
     @Transactional
-    public UserSubscription createSubscription(Long userId, String planType, String paymentMethod) {
+    public UserSubscription createSubscription(Long userId, String planType, Long paymentMethodId, String paymentAccountNumber, String paymentReference, String customerNotes) {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
-        // Check if user already has active subscription
         if (hasActiveSubscription(userId)) {
             throw new BadRequestException("User already has an active subscription");
         }
@@ -39,9 +48,8 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         subscription.setPlanType(UserSubscription.PlanType.valueOf(planType.toUpperCase()));
         subscription.setStatus(UserSubscription.SubscriptionStatus.ACTIVE);
         subscription.setStartDate(LocalDateTime.now());
-        subscription.setPaymentMethod(paymentMethod);
+        subscription.setPaymentMethod("BANK_TRANSFER");
         
-        // Set amount and expiry based on plan type
         if ("MONTHLY".equalsIgnoreCase(planType)) {
             subscription.setAmount(new BigDecimal("19.00"));
             subscription.setExpiryDate(LocalDateTime.now().plusMonths(1));
@@ -52,7 +60,34 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             throw new BadRequestException("Invalid plan type");
         }
         
-        return subscriptionRepository.save(subscription);
+        UserSubscription savedSubscription = subscriptionRepository.save(subscription);
+        
+        // CREATE ORDER
+        PaymentMethod paymentMethod = paymentMethodRepository.findById(paymentMethodId)
+                .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
+        
+        Order order = Order.builder()
+                .user(user)
+                .orderNumber(generateOrderNumber())
+                .status(Order.OrderStatus.CONFIRMED)
+                .paymentStatus(Order.PaymentStatus.PENDING)
+                .paymentMethod(Order.PaymentMethod.BANK_TRANSFER)
+                .paymentMethodUsed(paymentMethod)
+                .paymentAccountNumber(paymentAccountNumber)
+                .paymentReference(paymentReference)
+                .subtotal(subscription.getAmount())
+                .taxAmount(BigDecimal.ZERO)
+                .shippingAmount(BigDecimal.ZERO)
+                .totalAmount(subscription.getAmount())
+                .customerNotes(customerNotes)
+                .items(new ArrayList<>())
+                .build();
+
+        orderRepository.save(order);
+        log.info("Subscription order created: {} for user: {} type: {}", 
+                 order.getOrderNumber(), userId, subscription.getPlanType());
+        
+        return savedSubscription;
     }
     
     @Override
@@ -79,32 +114,31 @@ public class SubscriptionServiceImpl implements SubscriptionService {
             subscriptionRepository.save(subscription);
         }
     }
-    // Location: sheShape/src/main/java/com/sheshape/service/subscription/impl/SubscriptionServiceImpl.java
 
-@Override
-public boolean canAccessProgram(Long userId, Long programId) {
-    return hasActiveSubscription(userId);
-}
+    @Override
+    public boolean canAccessProgram(Long userId, Long programId) {
+        return hasActiveSubscription(userId);
+    }
 
-@Override
-public boolean canAccessNutritionPlan(Long userId, Long planId) {
-    if (!hasActiveSubscription(userId)) {
-        return false;
+    @Override
+    public boolean canAccessNutritionPlan(Long userId, Long planId) {
+        if (!hasActiveSubscription(userId)) {
+            return false;
+        }
+        
+        NutritionPlan plan = nutritionPlanRepository.findById(planId)
+            .orElseThrow(() -> new ResourceNotFoundException("Nutrition plan not found"));
+        
+        UserSubscription subscription = getUserActiveSubscription(userId);
+        
+        if (subscription.getPlanType() == UserSubscription.PlanType.MONTHLY) {
+            return plan.getPrice().compareTo(new BigDecimal("20.00")) < 0;
+        }
+        
+        return subscription.getPlanType() == UserSubscription.PlanType.ANNUAL;
     }
-    
-    // Get the plan
-    NutritionPlan plan = nutritionPlanRepository.findById(planId)
-        .orElseThrow(() -> new ResourceNotFoundException("Nutrition plan not found"));
-    
-    // Check subscription level
-    UserSubscription subscription = getUserActiveSubscription(userId);
-    
-    // Monthly subscribers can access plans under $20
-    if (subscription.getPlanType() == UserSubscription.PlanType.MONTHLY) {
-        return plan.getPrice().compareTo(new BigDecimal("20.00")) < 0;
+
+    private String generateOrderNumber() {
+        return "ORD-" + System.currentTimeMillis();
     }
-    
-    // Annual subscribers can access all plans
-    return subscription.getPlanType() == UserSubscription.PlanType.ANNUAL;
-}
 }

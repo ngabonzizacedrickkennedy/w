@@ -24,29 +24,19 @@ public class UserController {
 
     public UserController(UserService userService, AuthService authService) {
         this.userService = userService;
-//        this.authService = authService;
+
     }
 
-//    @PostMapping("/auth/register")
-//    public ResponseEntity<UserDto> register(@Valid @RequestBody AuthDTO.RegistrationRequest request) {
-//        return ResponseEntity.status(HttpStatus.CREATED)
-//                .body(authService.register(request));
-//    }
 
-//    @PostMapping("/auth/login")
-//    public ResponseEntity<AuthDTO.AuthResponse> login(@Valid @RequestBody AuthDTO.AuthRequest request) {
-//        return ResponseEntity.ok(authService.login(request));
-//    }
-
-//    @GetMapping("/auth/me")
-//    public ResponseEntity<UserDto> getCurrentUser() {
-//        return ResponseEntity.ok(userService.getCurrentUser());
-//    }
 
     @GetMapping("/users")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<UserDto>> getAllUsers() {
         return ResponseEntity.ok(userService.getAllUsers());
+    }
+    @GetMapping("/users/by-role")
+    public ResponseEntity<List<UserDto>> getUsersByRole(@RequestParam String role) {
+        return ResponseEntity.ok(userService.getAllUsersByRoleString(role));
     }
 
     @GetMapping("/users/{id}")

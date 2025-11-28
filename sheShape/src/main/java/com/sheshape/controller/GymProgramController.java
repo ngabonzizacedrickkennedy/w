@@ -28,16 +28,16 @@ public class GymProgramController {
     private final CompletedSessionService completedSessionService;
     private final SubscriptionService subscriptionService;
 
-public GymProgramController(
-        GymProgramService gymProgramService, 
-        UserService userService,
-        CompletedSessionService completedSessionService,
-        SubscriptionService subscriptionService) {
-    this.gymProgramService = gymProgramService;
-    this.userService = userService;
-    this.completedSessionService = completedSessionService;
-    this.subscriptionService = subscriptionService;  // ADD THIS LINE
-}
+    public GymProgramController(
+            GymProgramService gymProgramService, 
+            UserService userService,
+            CompletedSessionService completedSessionService,
+            SubscriptionService subscriptionService) {
+        this.gymProgramService = gymProgramService;
+        this.userService = userService;
+        this.completedSessionService = completedSessionService;
+        this.subscriptionService = subscriptionService;
+    }
 
     @GetMapping("/programs")
     public ResponseEntity<List<GymProgramDto>> getAllActivePrograms() {
@@ -82,8 +82,6 @@ public GymProgramController(
         return ResponseEntity.noContent().build();
     }
     
-    // Session endpoints
-    
     @GetMapping("/programs/{programId}/sessions")
     public ResponseEntity<List<GymSessionDto>> getProgramSessions(@PathVariable Long programId) {
         return ResponseEntity.ok(gymProgramService.getSessionsByProgramId(programId));
@@ -118,14 +116,11 @@ public GymProgramController(
         return ResponseEntity.noContent().build();
     }
     
-    // User gym program endpoints
-    
     @GetMapping("/users/{userId}/programs")
     @PreAuthorize("hasRole('ADMIN') or hasRole('NUTRITIONIST') or hasRole('TRAINER') or @userSecurity.isCurrentUser(#userId)")
     public ResponseEntity<List<UserGymProgramDto>> getUserPrograms(@PathVariable Long userId) {
         List<UserGymProgramDto> programs = gymProgramService.getUserGymPrograms(userId);
         
-        // Add completed sessions and progress to each program
         programs.forEach(program -> {
             List<Long> completedIds = completedSessionService.getCompletedSessionIds(userId, program.getProgramId());
             int progress = completedSessionService.calculateProgressPercentage(userId, program.getProgramId());
@@ -141,15 +136,6 @@ public GymProgramController(
     @PreAuthorize("hasRole('TRAINER') or hasRole('ADMIN')")
     public ResponseEntity<List<UserGymProgramDto>> getProgramUsers(@PathVariable Long programId) {
         return ResponseEntity.ok(gymProgramService.getUsersForGymProgram(programId));
-    }
-    
-    @PostMapping("/users/{userId}/programs/{programId}/purchase")
-    @PreAuthorize("hasRole('ADMIN') or @userSecurity.isCurrentUser(#userId)")
-    public ResponseEntity<UserGymProgramDto> purchaseProgram(
-            @PathVariable Long userId, 
-            @PathVariable Long programId) {
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(gymProgramService.purchaseGymProgram(userId, programId));
     }
     
     @PutMapping("/users/{userId}/programs/{programId}/status")
@@ -170,19 +156,11 @@ public GymProgramController(
         return ResponseEntity.ok(gymProgramService.updateLastWatchedSession(userId, programId, sessionId));
     }
     
-    // ============================================================================
-    // CURRENT USER ENDPOINTS - Enhanced with Completed Sessions Tracking
-    // ============================================================================
-    
-    /**
-     * Get user's enrolled programs with progress and completed sessions (current user)
-     */
     @GetMapping("/my-programs")
     public ResponseEntity<List<UserGymProgramDto>> getCurrentUserPrograms() {
         Long userId = userService.getCurrentUser().getId();
         List<UserGymProgramDto> programs = gymProgramService.getUserGymPrograms(userId);
         
-        // Add completed sessions and progress to each program
         programs.forEach(program -> {
             List<Long> completedIds = completedSessionService.getCompletedSessionIds(userId, program.getProgramId());
             int progress = completedSessionService.calculateProgressPercentage(userId, program.getProgramId());
@@ -194,19 +172,6 @@ public GymProgramController(
         return ResponseEntity.ok(programs);
     }
     
-    /**
-     * Purchase/enroll in a program (current user)
-     */
-    @PostMapping("/programs/{programId}/purchase")
-    public ResponseEntity<UserGymProgramDto> purchaseProgramCurrentUser(@PathVariable Long programId) {
-        Long userId = userService.getCurrentUser().getId();
-        return ResponseEntity.status(HttpStatus.CREATED)
-                .body(gymProgramService.purchaseGymProgram(userId, programId));
-    }
-    
-    /**
-     * Update last watched session (current user)
-     */
     @PutMapping("/programs/{programId}/last-watched")
     public ResponseEntity<UserGymProgramDto> updateLastWatchedSessionCurrentUser(
             @PathVariable Long programId, 
@@ -215,20 +180,14 @@ public GymProgramController(
         return ResponseEntity.ok(gymProgramService.updateLastWatchedSession(userId, programId, sessionId));
     }
     
-    /**
-     * Mark a session as completed (current user)
-     * This is the KEY endpoint that marks sessions as watched permanently
-     */
     @PostMapping("/programs/{programId}/sessions/{sessionId}/complete")
     public ResponseEntity<Map<String, Object>> markSessionCompleted(
             @PathVariable Long programId,
             @PathVariable Long sessionId) {
         Long userId = userService.getCurrentUser().getId();
         
-        // Mark session as completed
         completedSessionService.markSessionCompleted(userId, sessionId);
         
-        // Get updated progress
         int progressPercentage = completedSessionService.calculateProgressPercentage(userId, programId);
         List<Long> completedSessionIds = completedSessionService.getCompletedSessionIds(userId, programId);
         
@@ -239,9 +198,6 @@ public GymProgramController(
         ));
     }
     
-    /**
-     * Get completed session IDs for a program (current user)
-     */
     @GetMapping("/programs/{programId}/completed-sessions")
     public ResponseEntity<List<Long>> getCompletedSessions(@PathVariable Long programId) {
         Long userId = userService.getCurrentUser().getId();
@@ -249,33 +205,38 @@ public GymProgramController(
         return ResponseEntity.ok(completedSessionIds);
     }
     
-    /**
-     * Get progress percentage for a program (current user)
-     */
     @GetMapping("/programs/{programId}/progress")
     public ResponseEntity<Map<String, Integer>> getProgramProgress(@PathVariable Long programId) {
         Long userId = userService.getCurrentUser().getId();
         int progressPercentage = completedSessionService.calculateProgressPercentage(userId, programId);
         return ResponseEntity.ok(Map.of("progressPercentage", progressPercentage));
     }
+
     @GetMapping("/suggested-sessions")
-public ResponseEntity<List<GymSessionDto>> getSuggestedSessions() {
-    return ResponseEntity.ok(gymProgramService.getSuggestedSessionsForUser());
-}
-@PostMapping("/programs/{programId}/enroll-with-subscription")
-@PreAuthorize("hasRole('CLIENT')")
-public ResponseEntity<UserGymProgramDto> enrollWithSubscription(@PathVariable Long programId) {
-    UserDto currentUser = userService.getCurrentUser();
-    
-    if (!subscriptionService.hasActiveSubscription(currentUser.getId())) {
-        throw new BadRequestException("Active subscription required");
+    public ResponseEntity<List<GymSessionDto>> getSuggestedSessions() {
+        return ResponseEntity.ok(gymProgramService.getSuggestedSessionsForUser());
     }
-    
-    UserGymProgramDto enrollment = gymProgramService.purchaseGymProgram(
-        currentUser.getId(), 
-        programId
-    );
-    
-    return ResponseEntity.status(HttpStatus.CREATED).body(enrollment);
-}
+
+    @PostMapping("/programs/{programId}/enroll-with-subscription")
+    @PreAuthorize("hasRole('CLIENT')")
+    public ResponseEntity<UserGymProgramDto> enrollWithSubscription(@PathVariable Long programId) {
+        UserDto currentUser = userService.getCurrentUser();
+        
+        if (!subscriptionService.hasActiveSubscription(currentUser.getId())) {
+            throw new BadRequestException("Active subscription required");
+        }
+        
+        // This endpoint bypasses payment - subscription users get free access
+        // Call the old method signature that doesn't require payment details
+        UserGymProgramDto enrollment = gymProgramService.purchaseGymProgram(
+            currentUser.getId(), 
+            programId,
+            null,  // No payment method needed
+            null,  // No account number needed
+            null,  // No reference needed
+            "Enrolled via active subscription"
+        );
+        
+        return ResponseEntity.status(HttpStatus.CREATED).body(enrollment);
+    }
 }

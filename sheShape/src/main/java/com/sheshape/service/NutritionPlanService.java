@@ -27,10 +27,13 @@ public interface NutritionPlanService {
     
     List<UserNutritionPlanDto> getUsersForNutritionPlan(Long planId);
     
-    UserNutritionPlanDto purchaseNutritionPlan(Long userId, Long planId);
+    UserNutritionPlanDto purchaseNutritionPlan(Long userId, Long planId, Long paymentMethodId, String paymentAccountNumber, String paymentReference, String customerNotes);
     
     UserNutritionPlanDto updateUserNutritionPlanStatus(Long userId, Long planId, String status);
+    
     List<UserNutritionPlanDto> getClientsForNutritionist(Long nutritionistId);
-   NutritionPlan deactivatePlan(Long id);
-NutritionPlan activatePlan(Long id);
+    
+    NutritionPlan deactivatePlan(Long id);
+    
+    NutritionPlan activatePlan(Long id);
 }

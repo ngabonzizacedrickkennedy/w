@@ -39,10 +39,11 @@ public interface GymProgramService {
     
     List<UserGymProgramDto> getUsersForGymProgram(Long programId);
     
-    UserGymProgramDto purchaseGymProgram(Long userId, Long programId);
+    UserGymProgramDto purchaseGymProgram(Long userId, Long programId, Long paymentMethodId, String paymentAccountNumber, String paymentReference, String customerNotes);
     
     UserGymProgramDto updateUserGymProgramStatus(Long userId, Long programId, String status);
     
     UserGymProgramDto updateLastWatchedSession(Long userId, Long programId, Long sessionId);
+    
     List<GymSessionDto> getSuggestedSessionsForUser();
 }
