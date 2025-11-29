@@ -5,13 +5,13 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
-import { useEnhancedCart } from "@/context/EnhancedCartContext";
+
 import { EnhancedCartDrawer } from "@/components/cart/EnhancedCartDrawer";
 import { NotificationDropdown } from "@/components/common/NotificationDropdown";
 import { ThemeToggle } from "@/components/common/ThemeToggle";
 import {
   Search,
-  ShoppingCart,
+
   Menu,
   User,
   LogOut,
@@ -35,8 +35,7 @@ export function NutritionistHeader() {
   const [searchQuery, setSearchQuery] = useState("");
   const pathname = usePathname();
   const { user, logout } = useAuth();
-  const { totalItems } = useEnhancedCart();
-
+ 
   const getPageTitle = () => {
     if (pathname === "/nutritionist/dashboard") return "Nutritionist Dashboard";
     if (pathname === "/nutritionist/plans") return "My Plans";
@@ -90,30 +89,12 @@ export function NutritionistHeader() {
 
           <ThemeToggle />
 
-          <EnhancedCartDrawer>
-            <button
-              className="relative p-2 text-neutral-600 dark:text-neutral-400 hover:text-primary dark:hover:text-primary-400 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800"
-              aria-label="Shopping Cart"
-            >
-              <ShoppingCart className="h-5 w-5" />
-              {totalItems > 0 && (
-                <span className="absolute -top-1 -right-1 flex items-center justify-center w-5 h-5 text-xs font-medium text-white bg-primary rounded-full">
-                  {totalItems}
-                </span>
-              )}
-            </button>
-          </EnhancedCartDrawer>
-
+          
           <NotificationDropdown />
 
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
-              <button
-                className="p-2 text-neutral-600 dark:text-neutral-400 hover:text-primary dark:hover:text-primary-400 rounded-full hover:bg-neutral-100 dark:hover:bg-neutral-800"
-                aria-label="Quick actions"
-              >
-                <Grid className="h-5 w-5" />
-              </button>
+             
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end">
               <DropdownMenuLabel>Quick Actions</DropdownMenuLabel>
@@ -124,12 +105,7 @@ export function NutritionistHeader() {
                   <span>Dashboard</span>
                 </Link>
               </DropdownMenuItem>
-              <DropdownMenuItem asChild>
-                <Link href="/shop" className="flex items-center">
-                  <ShoppingCart className="mr-2 h-4 w-4" />
-                  <span>Shop</span>
-                </Link>
-              </DropdownMenuItem>
+             
               <DropdownMenuItem asChild>
                 <Link href="/settings" className="flex items-center">
                   <Settings className="mr-2 h-4 w-4" />

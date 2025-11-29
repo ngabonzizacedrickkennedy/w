@@ -39,6 +39,7 @@ const nutritionistNavigation = [
   { name: "Manipulate Meals", href: "/nutritionist/manipulate-meals", icon: ClipboardList },
   { name: 'Payment Methods', href: '/nutritionist/payment-methods', icon: CreditCard },
   { name: "Analytics", href: "/nutritionist/analytics", icon: TrendingUp },
+  { name: 'Settings', href: '/nutritionist/settings', icon: Settings },
 ];
 export function NutritionistSidebar() {
   const [collapsed, setCollapsed] = useState(false);
