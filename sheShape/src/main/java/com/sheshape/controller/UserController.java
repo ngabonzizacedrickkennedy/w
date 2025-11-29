@@ -38,6 +38,16 @@ public class UserController {
     public ResponseEntity<List<UserDto>> getUsersByRole(@RequestParam String role) {
         return ResponseEntity.ok(userService.getAllUsersByRoleString(role));
     }
+     @GetMapping("/users/client-count")
+    public ResponseEntity<Map<String, Long>> getClientCount() {
+        long count = userService.getClientCount();
+        return ResponseEntity.ok(Map.of("count", count));
+    }
+    @GetMapping("/users/active-members-count")
+public ResponseEntity<Map<String, Long>> getActiveMembersCount() {
+    long count = userService.getActiveMembersCount();
+    return ResponseEntity.ok(Map.of("count", count));
+}
 
     @GetMapping("/users/{id}")
     public ResponseEntity<UserDto> getUserById(@PathVariable Long id) {
@@ -100,14 +110,5 @@ public class UserController {
     public ResponseEntity<UserDto> getPublicNutritionistById(@PathVariable Long id) {
         return ResponseEntity.ok(userService.getPublicNutritionistById(id));
     }
- @GetMapping("/users/client-count")
-    public ResponseEntity<Map<String, Long>> getClientCount() {
-        long count = userService.getClientCount();
-        return ResponseEntity.ok(Map.of("count", count));
-    }
-    @GetMapping("/users/active-members-count")
-public ResponseEntity<Map<String, Long>> getActiveMembersCount() {
-    long count = userService.getActiveMembersCount();
-    return ResponseEntity.ok(Map.of("count", count));
-}
+
 }

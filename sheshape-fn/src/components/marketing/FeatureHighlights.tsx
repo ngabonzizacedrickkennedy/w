@@ -73,18 +73,16 @@ export function FeatureHighlights() {
   useEffect(() => {
     const fetchStats = async () => {
       try {
-        const [clientCountResponse, programsResponse] = await Promise.all([
+        const [activeMembersResponse, programsResponse] = await Promise.all([
          fetch('http://localhost:8080/api/users/active-members-count'),
           programService.getPrograms({ page: 1, limit: 1 })
         ]);
 
         let activeMembers = '0+';
-        if (clientCountResponse.ok) {
-          const data = await clientCountResponse.json();
-          const clientCount = data.count || 0;
-          activeMembers = clientCount > 0 
-            ? `${Math.floor(clientCount / 10) * 10}+` 
-            : '0+';
+        if (activeMembersResponse.ok) {
+          const data = await activeMembersResponse.json();
+          const count = data.count || 0;
+activeMembers = count > 0 ? `${count}+` : '0+';
         }
         
         const workoutPrograms = programsResponse.totalCount > 0

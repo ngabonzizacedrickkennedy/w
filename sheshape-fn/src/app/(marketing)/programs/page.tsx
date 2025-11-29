@@ -134,24 +134,14 @@ export default function ProgramsPage() {
                 </div>
                 <div className="text-sm text-neutral-600">Programs Available</div>
               </div>
-              <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-secondary">
-                  {isLoadingStats ? '...' : `${Math.floor(stats.totalEnrolled / 1000)}K+`}
-                </div>
-                <div className="text-sm text-neutral-600">Women Transformed</div>
-              </div>
+              
               <div className="text-center">
                 <div className="text-2xl md:text-3xl font-bold text-accent1">
                   {isLoadingStats ? '...' : stats.avgRating.toFixed(1)}
                 </div>
                 <div className="text-sm text-neutral-600">Average Rating</div>
               </div>
-              <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-green-600">
-                  {isLoadingStats ? '...' : `${stats.successRate}%`}
-                </div>
-                <div className="text-sm text-neutral-600">Success Rate</div>
-              </div>
+             
             </div>
           </motion.div>
         </div>
