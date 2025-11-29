@@ -48,16 +48,9 @@ public class DatabaseInitializer implements CommandLineRunner {
     }
 
     private void initializeDefaultUsers() {
+        // ONLY CREATE ADMIN USER
         if (!userRepository.existsByUsername("admin")) {
             createAdminUser();
-        }
-        
-        if (!userRepository.existsByUsername("trainer")) {
-            createTrainerUser();
-        }
-        
-        if (!userRepository.existsByUsername("nutritionist")) {
-            createNutritionistUser();
         }
     }
 
@@ -72,7 +65,7 @@ public class DatabaseInitializer implements CommandLineRunner {
     private void createAdminUser() {
         User adminUser = new User();
         adminUser.setUsername("admin");
-        adminUser.setEmail("admin@sheshape.com");
+        adminUser.setEmail("ninettensabimana16@gmail.com");
         adminUser.setPassword(passwordEncoder.encode("admin123"));
         adminUser.setRole(User.Role.ADMIN);
         adminUser.setIsActive(true);
@@ -87,48 +80,6 @@ public class DatabaseInitializer implements CommandLineRunner {
         profile.setUser(savedUser);
         profile.setFirstName("Admin");
         profile.setLastName("User");
-        profileRepository.save(profile);
-    }
-
-    private void createTrainerUser() {
-        User trainerUser = new User();
-        trainerUser.setUsername("trainer");
-        trainerUser.setEmail("trainer@sheshape.com");
-        trainerUser.setPassword(passwordEncoder.encode("trainer123"));
-        trainerUser.setRole(User.Role.TRAINER);
-        trainerUser.setIsActive(true);
-        
-        Set<Authority> authorities = new HashSet<>();
-        authorities.add(createAuthorityIfNotFound("ROLE_TRAINER"));
-        trainerUser.setAuthorities(authorities);
-        
-        User savedUser = userRepository.save(trainerUser);
-        
-        Profile profile = new Profile();
-        profile.setUser(savedUser);
-        profile.setFirstName("Sarah");
-        profile.setLastName("Johnson");
-        profileRepository.save(profile);
-    }
-
-    private void createNutritionistUser() {
-        User nutritionistUser = new User();
-        nutritionistUser.setUsername("nutritionist");
-        nutritionistUser.setEmail("nutritionist@sheshape.com");
-        nutritionistUser.setPassword(passwordEncoder.encode("nutritionist123"));
-        nutritionistUser.setRole(User.Role.NUTRITIONIST);
-        nutritionistUser.setIsActive(true);
-        
-        Set<Authority> authorities = new HashSet<>();
-        authorities.add(createAuthorityIfNotFound("ROLE_NUTRITIONIST"));
-        nutritionistUser.setAuthorities(authorities);
-        
-        User savedUser = userRepository.save(nutritionistUser);
-        
-        Profile profile = new Profile();
-        profile.setUser(savedUser);
-        profile.setFirstName("Michael");
-        profile.setLastName("Chen");
         profileRepository.save(profile);
     }
 }

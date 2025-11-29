@@ -103,17 +103,25 @@ export function SessionsList({ programId, isTrainer = false }: SessionsListProps
   }
 
   if (sessions.length === 0) {
-    return (
-      <div className="text-center p-8 border rounded bg-neutral-50">
-        <Video className="mx-auto h-8 w-8 text-neutral-400 mb-2" />
-        <h4 className="font-medium mb-2">No Sessions Yet</h4>
-        <p className="text-neutral-500 mb-4">This program doesn&apos;t have any sessions yet.</p>
-        <Button size="sm" onClick={() => router.push(`/admin/programs/${programId}/sessions/create`)}>
-          Add First Session
-        </Button>
-      </div>
-    );
-  }
+  return (
+    <div className="text-center p-8 border rounded bg-neutral-50">
+      <Video className="mx-auto h-8 w-8 text-neutral-400 mb-2" />
+      <h4 className="font-medium mb-2">No Sessions Yet</h4>
+      <p className="text-neutral-500 mb-4">This program doesn&apos;t have any sessions yet.</p>
+      <Button 
+        size="sm" 
+        onClick={() => {
+          const createRoute = isTrainer 
+            ? `/trainer/programs/${programId}/sessions/create`
+            : `/admin/programs/${programId}/sessions/create`;
+          router.push(createRoute);
+        }}
+      >
+        Add First Session
+      </Button>
+    </div>
+  );
+}
 
   return (
     <div className="border rounded-md">

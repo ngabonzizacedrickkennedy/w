@@ -104,11 +104,14 @@ export default function ViewProgramPage({
 
   // FIXED: Dynamic session creation navigation based on user role
   const handleCreateSession = () => {
-    if (!program) return;
+  if (!program) return;
 
-    // Both trainers and admins use the same session creation route
+  if (user?.role === "TRAINER") {
+    router.push(`/trainer/programs/${program.id}/sessions/create`);
+  } else {
     router.push(`/admin/programs/${program.id}/sessions/create`);
-  };
+  }
+};
 
   if (isLoading) {
     return (
