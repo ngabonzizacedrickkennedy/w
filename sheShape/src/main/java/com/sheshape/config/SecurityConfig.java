@@ -76,6 +76,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.PUT, "/api/notifications/**").authenticated()
                         .requestMatchers(HttpMethod.DELETE, "/api/notifications/**").authenticated()
                         .requestMatchers("/api/home-settings/**").permitAll()
+                        .requestMatchers("/api/about").permitAll()
                         .requestMatchers("/api/feedbacks/success-stories").permitAll()
                         .requestMatchers("/api/feedbacks/stats").permitAll()
                         .requestMatchers("/api/faqs/**").permitAll()

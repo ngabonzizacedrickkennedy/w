@@ -17,37 +17,45 @@ import Image from 'next/image';
 export default function BlogPage() {
   const [featuredPosts, setFeaturedPosts] = useState<BlogPost[]>([]);
   const [isLoadingFeatured, setIsLoadingFeatured] = useState(true);
-  const [stats, setStats] = useState({
-    totalPosts: 0,
-    categoriesCount: 8,
-    readersCount: '10K+',
-    expertAuthors: 12
-  });
+ const [stats, setStats] = useState({
+  totalPosts: 0,
+  categoriesCount: 0,
+  readersCount: '0',
+  expertAuthors: 0
+});
 
   const categories = blogService.getCategories();
 
-  // Fetch featured posts for hero section
   useEffect(() => {
-    const fetchFeaturedPosts = async () => {
-      try {
-        setIsLoadingFeatured(true);
-        const posts = await blogService.getFeaturedPosts(3);
-        setFeaturedPosts(posts);
-        
-        // Get total posts count from the first fetch
-        const response = await blogService.getPublishedPosts(0, 1);
-        setStats(prev => ({ ...prev, totalPosts: response.totalElements }));
-      } catch (error) {
-        console.error('Failed to fetch featured posts:', error);
-        toast.error('Failed to load featured posts');
-      } finally {
-        setIsLoadingFeatured(false);
-      }
-    };
+  const fetchFeaturedPosts = async () => {
+    try {
+      setIsLoadingFeatured(true);
+      const posts = await blogService.getFeaturedPosts(3);
+      setFeaturedPosts(posts);
+      
+      // Get total posts count
+      const response = await blogService.getPublishedPosts(0, 1);
+      
+      // Calculate real categories count
+      const realCategoriesCount = blogService.getCategories().length;
+      
+      setStats(prev => ({ 
+        ...prev, 
+        totalPosts: response.totalElements,
+        categoriesCount: realCategoriesCount,
+        readersCount: '0', // Set to 0 or remove this stat
+        expertAuthors: 0    // Set to 0 or remove this stat
+      }));
+    } catch (error) {
+      console.error('Failed to fetch featured posts:', error);
+      toast.error('Failed to load featured posts');
+    } finally {
+      setIsLoadingFeatured(false);
+    }
+  };
 
-    fetchFeaturedPosts();
-  }, []);
-
+  fetchFeaturedPosts();
+}, []);
   const breadcrumbItems = [
     { label: 'Home', href: '/' },
     { label: 'Blog', href: '/blog' }

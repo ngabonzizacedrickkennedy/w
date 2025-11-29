@@ -19,14 +19,48 @@ public class AboutServiceImpl implements AboutService {
     
     private final AboutRepository aboutRepository;
     private final FileStorageService fileStorageService;
-    
+
     @Override
-    @Transactional(readOnly = true)
-    public AboutDto getAboutSettings() {
-        About about = aboutRepository.findFirstByOrderByIdDesc()
-                .orElseGet(this::createDefaultAbout);
-        return new AboutDto(about);
+@Transactional(readOnly = true)
+public AboutDto getAboutSettings() {
+    About about = aboutRepository.findFirstByOrderByIdDesc()
+            .orElse(null);
+    
+    if (about == null) {
+        // Return default DTO without saving to database
+        return createDefaultAboutDto();
     }
+    
+    return new AboutDto(about);
+}
+private AboutDto createDefaultAboutDto() {
+    AboutDto dto = new AboutDto();
+    dto.setTitle("About SheShape");
+    dto.setHeroTitle("Transform Your Body, Transform Your Life");
+    dto.setHeroDescription("Join thousands of women who have achieved their fitness goals with SheShape");
+    dto.setHeroButtonText("Get Started");
+    dto.setHeroButtonLink("/register");
+    dto.setStoryTitle("Our Story");
+    dto.setStoryBadgeTitle("Since 2020");
+    dto.setStoryBadgeSubtitle("Empowering Women");
+    dto.setStoryParagraph1("SheShape was founded with a simple mission: to empower women to achieve their fitness goals.");
+    dto.setStoryParagraph2("We believe every woman deserves access to quality fitness training and nutrition guidance.");
+    dto.setStoryParagraph3("Today, we're proud to serve thousands of women worldwide on their fitness journey.");
+    dto.setMission("To empower women through fitness and nutrition");
+    dto.setVision("A world where every woman has the tools and support to achieve her health goals");
+    dto.setValuesTitle("Our Values");
+    dto.setValuesDescription("Empowerment, Inclusivity, Excellence, Community");
+    dto.setTeamTitle("Meet Our Team");
+    dto.setTeamSectionTitle("Expert Trainers & Nutritionists");
+    dto.setTeamDescription("Our team of certified professionals is here to guide you every step of the way.");
+    dto.setCtaTitle("Ready to Start Your Journey?");
+    dto.setCtaDescription("Join SheShape today and transform your life");
+    dto.setCtaButton1Text("Get Started");
+    dto.setCtaButton1Link("/register");
+    dto.setCtaButton2Text("Learn More");
+    dto.setCtaButton2Link("/programs");
+    return dto;
+}
     
     @Override
     @Transactional
@@ -141,29 +175,31 @@ public class AboutServiceImpl implements AboutService {
     }
     
     private About createDefaultAbout() {
-        About about = new About();
-        about.setHeroTitle("Welcome to SheShape");
-        about.setHeroDescription("Empowering women to achieve their fitness goals");
-        about.setHeroButtonText("Get Started");
-        about.setHeroButtonLink("/programs");
-        about.setMission("To empower women through fitness");
-        about.setVision("A world where every woman feels strong and confident");
-        about.setStoryTitle("Our Story");
-        about.setStoryParagraph1("We started with a simple mission...");
-        about.setStoryParagraph2("Today, we serve thousands of women...");
-        about.setStoryParagraph3("Join us on this journey...");
-        about.setValuesTitle("Our Values");
-        about.setValuesDescription("Empowerment, Community, Excellence");
-        about.setTeamTitle("Meet Our Team");
-        about.setTeamSectionTitle("The People Behind SheShape");
-        about.setTeamDescription("Our team of experts is dedicated to your success");
-        about.setCtaTitle("Ready to Start Your Journey?");
-        about.setCtaDescription("Join thousands of women transforming their lives");
-        about.setCtaButton1Text("View Programs");
-        about.setCtaButton1Link("/programs");
-        about.setCtaButton2Text("Contact Us");
-        about.setCtaButton2Link("/contact");
-        
-        return aboutRepository.save(about);
-    }
+    About about = new About();
+    about.setTitle("About SheShape");
+    about.setHeroTitle("Transform Your Body, Transform Your Life");
+    about.setHeroDescription("Join thousands of women who have achieved their fitness goals with SheShape");
+    about.setHeroButtonText("Get Started");
+    about.setHeroButtonLink("/register");
+    about.setStoryTitle("Our Story");
+    about.setStoryBadgeTitle("Since 2020");
+    about.setStoryBadgeSubtitle("Empowering Women");
+    about.setStoryParagraph1("SheShape was founded with a simple mission: to empower women to achieve their fitness goals.");
+    about.setStoryParagraph2("We believe every woman deserves access to quality fitness training and nutrition guidance.");
+    about.setStoryParagraph3("Today, we're proud to serve thousands of women worldwide on their fitness journey.");
+    about.setMission("To empower women through fitness and nutrition");
+    about.setVision("A world where every woman has the tools and support to achieve her health goals");
+    about.setValuesTitle("Our Values");
+    about.setValuesDescription("Empowerment, Inclusivity, Excellence, Community");
+    about.setTeamTitle("Meet Our Team");
+    about.setTeamSectionTitle("Expert Trainers & Nutritionists");
+    about.setTeamDescription("Our team of certified professionals is here to guide you every step of the way.");
+    about.setCtaTitle("Ready to Start Your Journey?");
+    about.setCtaDescription("Join SheShape today and transform your life");
+    about.setCtaButton1Text("Get Started");
+    about.setCtaButton1Link("/register");
+    about.setCtaButton2Text("Learn More");
+    about.setCtaButton2Link("/programs");
+    return about;
+}
 }
