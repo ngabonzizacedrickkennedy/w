@@ -33,6 +33,6 @@ public interface UserService {
     UserDto updateUserRole(Long userId, String newRole);
     long getClientCount();
     List<UserDto> getAllUsersByRoleString(String role);
-    
+    long getActiveMembersCount();
     
 }

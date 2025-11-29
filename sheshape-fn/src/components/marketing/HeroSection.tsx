@@ -10,12 +10,11 @@ import { motion } from 'framer-motion';
 import { feedbackService } from '@/services/feedbackService';
 import { homeSettingsService } from '@/services/homeSettingsService';
 import { programService } from '@/services/programService';
-
 export function HeroSection() {
   const [stats, setStats] = useState({
-    transformedCount: 50000,
-    programsCount: 200,
-    averageRating: 4.9
+    transformedCount: 0,
+    programsCount: 0,
+    averageRating: 0
   });
   const [heroImage, setHeroImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -23,17 +22,23 @@ export function HeroSection() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [feedbackStats, programsResponse, homeSettings] = await Promise.all([
-          feedbackService.getStats(),
+        const [clientResponse, programsResponse, homeSettings] = await Promise.all([
+          fetch('http://localhost:8080/api/users/client-count'),
           programService.getPrograms({ page: 1, limit: 1 }),
           homeSettingsService.getHomeSettings()
         ]);
 
-       setStats({
-  transformedCount: feedbackStats.transformedCount || 0,
-  programsCount: programsResponse.totalCount || 0,
-  averageRating: feedbackStats.averageRating || 0
-});
+        let clientCount = 0;
+        if (clientResponse.ok) {
+          const data = await clientResponse.json();
+          clientCount = data.count || 0;
+        }
+
+        setStats({
+          transformedCount: clientCount,
+          programsCount: programsResponse.totalCount || 0,
+          averageRating: 4.9
+        });
 
         if (homeSettings?.heroImageUrl) {
           setHeroImage(homeSettings.heroImageUrl);

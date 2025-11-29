@@ -105,4 +105,9 @@ public class UserController {
         long count = userService.getClientCount();
         return ResponseEntity.ok(Map.of("count", count));
     }
+    @GetMapping("/users/active-members-count")
+public ResponseEntity<Map<String, Long>> getActiveMembersCount() {
+    long count = userService.getActiveMembersCount();
+    return ResponseEntity.ok(Map.of("count", count));
+}
 }

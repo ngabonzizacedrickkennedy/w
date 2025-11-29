@@ -5,10 +5,20 @@ import com.sheshape.dto.response.CreateUserRequest;
 import com.sheshape.exception.BadRequestException;
 import com.sheshape.exception.ResourceNotFoundException;
 import com.sheshape.model.User;
+import com.sheshape.model.UserGymProgram;
+import com.sheshape.model.UserNutritionPlan;
+import com.sheshape.repository.UserGymProgramRepository;
 import com.sheshape.repository.UserRepository;
 import com.sheshape.service.UserService;
 import com.sheshape.event.UserRegisteredEvent;
 import org.springframework.transaction.annotation.Transactional;  
+import java.util.Set;
+import java.util.HashSet;
+import java.util.stream.Collectors;
+import com.sheshape.repository.UserGymProgramRepository;
+import com.sheshape.repository.UserNutritionPlanRepository;
+import com.sheshape.model.UserGymProgram;
+import com.sheshape.model.UserNutritionPlan;
 
 import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.core.Authentication;
@@ -17,20 +27,27 @@ import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 public class UserServiceImpl implements UserService {
+    private final UserGymProgramRepository userGymProgramRepository;
+    private final UserNutritionPlanRepository userNutritionPlanRepository;
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final ApplicationEventPublisher eventPublisher;
 
-    public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder, ApplicationEventPublisher eventPublisher) {
+    public UserServiceImpl(UserRepository userRepository, PasswordEncoder passwordEncoder, ApplicationEventPublisher eventPublisher,
+        UserGymProgramRepository userGymProgramRepository,UserNutritionPlanRepository userNutritionPlanRepository
+    ) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.eventPublisher = eventPublisher;
+        this.userGymProgramRepository = userGymProgramRepository;
+        this.userNutritionPlanRepository = userNutritionPlanRepository;
     }
 
     @Override
@@ -262,5 +279,25 @@ public List<UserDto> getAllUsersByRoleString(String role) {
     } catch (IllegalArgumentException e) {
         throw new BadRequestException("Invalid role: " + role);
     }
+}
+@Override
+public long getActiveMembersCount() {
+    Set<Long> uniqueUserIds = new HashSet<>();
+    
+    // Get users enrolled in gym programs
+    List<Long> gymUsers = userGymProgramRepository.findAll()
+        .stream()
+        .map(ugp -> ugp.getUser().getId())
+        .collect(Collectors.toList());
+    uniqueUserIds.addAll(gymUsers);
+    
+    // Get users enrolled in nutrition plans
+    List<Long> nutritionUsers = userNutritionPlanRepository.findAll()
+        .stream()
+        .map(unp -> unp.getUser().getId())
+        .collect(Collectors.toList());
+    uniqueUserIds.addAll(nutritionUsers);
+    
+    return uniqueUserIds.size();
 }
 }
