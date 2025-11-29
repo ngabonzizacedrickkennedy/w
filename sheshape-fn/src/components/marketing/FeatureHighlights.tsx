@@ -60,7 +60,7 @@ const features = [
   },
 ];
 
-export function FeatureHighlights() {
+export function FeatureHighlights() { 
   const [stats, setStats] = useState([
   { number: '0+', label: 'Active Members', icon: Users },
   { number: '0+', label: 'Workout Programs', icon: Dumbbell },
