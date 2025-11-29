@@ -74,7 +74,7 @@ export function FeatureHighlights() {
     const fetchStats = async () => {
       try {
         const [clientCountResponse, programsResponse] = await Promise.all([
-          fetch('http://localhost:8080/api/users/client-count'),
+         fetch('http://localhost:8080/api/users/active-members-count'),
           programService.getPrograms({ page: 1, limit: 1 })
         ]);
 
