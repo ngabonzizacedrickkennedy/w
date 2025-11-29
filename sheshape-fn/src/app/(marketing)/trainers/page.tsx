@@ -43,13 +43,7 @@ function TrainersContent() {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [selectedSpecialization, setSelectedSpecialization] = useState<string>('');
 
-  // Mock data for demonstration - in real app this would come from API
-  const [trainerStats] = useState(new Map([
-    [1, { programCount: 5, studentCount: 120, rating: 4.8 }],
-    [2, { programCount: 3, studentCount: 85, rating: 4.6 }],
-    [3, { programCount: 7, studentCount: 200, rating: 4.9 }],
-  ]));
-
+ 
   const specializations = [
     'All Specializations',
     'Strength Training',
@@ -62,24 +56,48 @@ function TrainersContent() {
   ];
 
   // Fetch trainers
-  useEffect(() => {
-    const fetchTrainers = async () => {
-      try {
-        setIsLoading(true);
-        const data = await trainerService.getAllTrainers();
-        setTrainers(data);
-        setFilteredTrainers(data);
-      } catch (error) {
-        console.error('Error fetching trainers:', error);
-        toast.error('Failed to load trainers');
-      } finally {
-        setIsLoading(false);
+const [trainerStats, setTrainerStats] = useState(new Map());
+const [totalPrograms, setTotalPrograms] = useState(0);
+
+// Fetch trainers
+useEffect(() => {
+  const fetchTrainers = async () => {
+    try {
+      setIsLoading(true);
+      const data = await trainerService.getAllTrainers();
+      setTrainers(data);
+      setFilteredTrainers(data);
+      
+      // Fetch real program counts for each trainer
+      const statsMap = new Map();
+      let programTotal = 0;
+      
+      for (const trainer of data) {
+        try {
+          const programs = await trainerService.getTrainerPrograms(trainer.id);
+          statsMap.set(trainer.id, {
+            programCount: programs.length,
+            studentCount: programs.reduce((sum, p) => sum + (p.enrolledCount || 0), 0),
+            rating: 4.8
+          });
+          programTotal += programs.length;
+        } catch (error) {
+          console.error(`Failed to fetch programs for trainer ${trainer.id}:`, error);
+        }
       }
-    };
+      
+      setTrainerStats(statsMap);
+      setTotalPrograms(programTotal);
+    } catch (error) {
+      console.error('Error fetching trainers:', error);
+      toast.error('Failed to load trainers');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    fetchTrainers();
-  }, []);
-
+  fetchTrainers();
+}, []);
   // Filter and search trainers
   useEffect(() => {
     let filtered = [...trainers];
@@ -153,15 +171,15 @@ function TrainersContent() {
             <p className="text-muted-foreground">Expert Trainers</p>
           </CardContent>
         </Card>
-        <Card>
-          <CardContent className="p-6 text-center">
-            <BookOpen className="h-8 w-8 text-primary mx-auto mb-2" />
-            <div className="text-2xl font-bold">
-              {Array.from(trainerStats.values()).reduce((sum, stats) => sum + stats.programCount, 0)}
-            </div>
-            <p className="text-muted-foreground">Training Programs</p>
-          </CardContent>
-        </Card>
+    <Card>
+  <CardContent className="p-6 text-center">
+    <BookOpen className="h-8 w-8 text-primary mx-auto mb-2" />
+    <div className="text-2xl font-bold">
+      {totalPrograms > 0 ? totalPrograms : 0}
+    </div>
+    <p className="text-muted-foreground">Training Programs</p>
+  </CardContent>
+</Card>
         <Card>
           <CardContent className="p-6 text-center">
             <Star className="h-8 w-8 text-primary mx-auto mb-2" />

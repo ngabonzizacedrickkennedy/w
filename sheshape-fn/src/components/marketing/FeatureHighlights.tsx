@@ -62,11 +62,10 @@ const features = [
 
 export function FeatureHighlights() {
   const [stats, setStats] = useState([
-    { number: '0+', label: 'Active Members', icon: Users },
-    { number: '0+', label: 'Workout Programs', icon: Dumbbell },
-    { number: '95%', label: 'Success Rate', icon: Award },
-    { number: '24/7', label: 'Support Available', icon: Zap },
-  ]);
+  { number: '0+', label: 'Active Members', icon: Users },
+  { number: '0+', label: 'Workout Programs', icon: Dumbbell },
+  { number: '24/7', label: 'Support Available', icon: Zap },
+]);
 
   // Fetch dynamic stats from database
   // Fetch dynamic stats from database
@@ -93,11 +92,10 @@ export function FeatureHighlights() {
           : '0+';
 
         setStats([
-          { number: activeMembers, label: 'Active Members', icon: Users },
-          { number: workoutPrograms, label: 'Workout Programs', icon: Dumbbell },
-          { number: '95%', label: 'Success Rate', icon: Award },
-          { number: '24/7', label: 'Support Available', icon: Zap },
-        ]);
+  { number: activeMembers, label: 'Active Members', icon: Users },
+  { number: workoutPrograms, label: 'Workout Programs', icon: Dumbbell },
+  { number: '24/7', label: 'Support Available', icon: Zap },
+]);
       } catch (error) {
         console.error('Failed to fetch feature stats:', error);
       }
@@ -135,7 +133,7 @@ export function FeatureHighlights() {
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
           transition={{ duration: 0.6, delay: 0.2 }}
-          className="grid grid-cols-2 lg:grid-cols-4 gap-8 mb-20"
+          className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-20"
         >
           {stats.map((stat, index) => (
             <motion.div

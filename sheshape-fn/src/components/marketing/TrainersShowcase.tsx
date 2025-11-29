@@ -33,32 +33,45 @@ export function TrainersShowcase({
   const [currentIndex, setCurrentIndex] = useState(0);
 
   // Mock stats for demonstration
-  const [trainerStats] = useState(new Map([
-    [1, { programCount: 5, studentCount: 120, rating: 4.8 }],
-    [2, { programCount: 3, studentCount: 85, rating: 4.6 }],
-    [3, { programCount: 7, studentCount: 200, rating: 4.9 }],
-    [4, { programCount: 4, studentCount: 95, rating: 4.7 }],
-    [5, { programCount: 6, studentCount: 150, rating: 4.8 }],
-  ]));
-
+  const [trainerStats, setTrainerStats] = useState(new Map());
+  const [totalPrograms, setTotalPrograms] = useState(0);
   useEffect(() => {
-    const fetchTrainers = async () => {
-      try {
-        setIsLoading(true);
-        const data = await trainerService.getAllTrainers();
-        // Limit to maxTrainers for showcase
-        setTrainers(data.slice(0, maxTrainers + 2)); // Get a few extra for carousel
-      } catch (error) {
-        console.error('Error fetching trainers:', error);
-        toast.error('Failed to load trainers');
-      } finally {
-        setIsLoading(false);
+  const fetchTrainers = async () => {
+    try {
+      setIsLoading(true);
+      const data = await trainerService.getAllTrainers();
+      setTrainers(data.slice(0, maxTrainers + 2));
+      
+      // Fetch real program counts
+      const statsMap = new Map();
+      let programTotal = 0;
+      
+      for (const trainer of data.slice(0, maxTrainers + 2)) {
+        try {
+          const programs = await trainerService.getTrainerPrograms(trainer.id);
+          statsMap.set(trainer.id, {
+            programCount: programs.length,
+            studentCount: programs.reduce((sum, p) => sum + (p.enrolledCount || 0), 0),
+            rating: 4.8
+          });
+          programTotal += programs.length;
+        } catch (error) {
+          console.error(`Failed to fetch programs for trainer ${trainer.id}`);
+        }
       }
-    };
+      
+      setTrainerStats(statsMap);
+      setTotalPrograms(programTotal);
+    } catch (error) {
+      console.error('Error fetching trainers:', error);
+      toast.error('Failed to load trainers');
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    fetchTrainers();
-  }, [maxTrainers]);
-
+  fetchTrainers();
+}, [maxTrainers]);
   const nextSlide = () => {
     setCurrentIndex((prev) => 
       prev >= trainers.length - maxTrainers ? 0 : prev + 1
@@ -134,8 +147,8 @@ export function TrainersShowcase({
             <CardContent className="p-6 text-center">
               <BookOpen className="h-8 w-8 text-primary mx-auto mb-3" />
               <div className="text-2xl font-bold mb-1">
-                {Array.from(trainerStats.values()).reduce((sum, stats) => sum + stats.programCount, 0)}+
-              </div>
+  {totalPrograms > 0 ? totalPrograms : 0}
+</div>
               <p className="text-muted-foreground">Training Programs</p>
             </CardContent>
           </Card>

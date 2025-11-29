@@ -133,7 +133,7 @@ export function EnhancedCartDrawer({
 
   if (!isAuthenticated) {
     return (
-      <Sheet open={isCartOpen} onOpenChange={toggleCart}>
+      <Sheet open={isCartOpen} onOpenChange={toggleCart} modal={false}>
         <SheetTrigger asChild>
           {children || (
             <Button variant="outline" size="sm" className="relative">
@@ -166,7 +166,7 @@ export function EnhancedCartDrawer({
 
   return (
     <>
-      <Sheet open={isCartOpen} onOpenChange={toggleCart}>
+      <Sheet open={isCartOpen} onOpenChange={toggleCart} modal={false}>
         <SheetTrigger asChild>
           {children || (
             <Button variant="outline" size="sm" className="relative">

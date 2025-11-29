@@ -29,11 +29,11 @@ export function HeroSection() {
           homeSettingsService.getHomeSettings()
         ]);
 
-        setStats({
-          transformedCount: feedbackStats.transformedCount || 50000,
-          programsCount: programsResponse.totalCount || 200,
-          averageRating: feedbackStats.averageRating || 4.9
-        });
+       setStats({
+  transformedCount: feedbackStats.transformedCount || 0,
+  programsCount: programsResponse.totalCount || 0,
+  averageRating: feedbackStats.averageRating || 0
+});
 
         if (homeSettings?.heroImageUrl) {
           setHeroImage(homeSettings.heroImageUrl);
@@ -107,30 +107,30 @@ export function HeroSection() {
             </motion.p>
 
             <motion.div 
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5, duration: 0.8 }}
-              className="flex flex-wrap justify-center lg:justify-start gap-8 mb-10"
-            >
-              <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-primary">
-                  {formatCount(stats.transformedCount)}
-                </div>
-                <div className="text-sm text-neutral-600">Women Transformed</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-secondary">
-                  {stats.programsCount}+
-                </div>
-                <div className="text-sm text-neutral-600">Workout Programs</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-accent1">
-                  {stats.averageRating.toFixed(1)}
-                </div>
-                <div className="text-sm text-neutral-600">Average Rating</div>
-              </div>
-            </motion.div>
+  initial={{ opacity: 0, y: 20 }}
+  animate={{ opacity: 1, y: 0 }}
+  transition={{ delay: 0.5, duration: 0.8 }}
+  className="flex flex-wrap justify-center lg:justify-start gap-8 mb-10"
+>
+  <div className="text-center">
+    <div className="text-2xl md:text-3xl font-bold text-primary">
+      {stats.transformedCount > 0 ? formatCount(stats.transformedCount) : '0'}
+    </div>
+    <div className="text-sm text-neutral-600">Women Transformed</div>
+  </div>
+  <div className="text-center">
+    <div className="text-2xl md:text-3xl font-bold text-secondary">
+      {stats.programsCount > 0 ? `${stats.programsCount}+` : '0'}
+    </div>
+    <div className="text-sm text-neutral-600">Workout Programs</div>
+  </div>
+  <div className="text-center">
+    <div className="text-2xl md:text-3xl font-bold text-accent1">
+      {stats.averageRating > 0 ? stats.averageRating.toFixed(1) : '0'}
+    </div>
+    <div className="text-sm text-neutral-600">Average Rating</div>
+  </div>
+</motion.div>
 
             <motion.div 
               initial={{ opacity: 0, y: 20 }}

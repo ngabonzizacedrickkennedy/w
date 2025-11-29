@@ -141,19 +141,21 @@ export default function NutritionPlansPage() {
             </p>
 
             <div className="flex flex-wrap justify-center gap-8 mb-12">
-              <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-primary">100+</div>
-                <div className="text-sm text-neutral-600">Nutrition Plans</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-secondary">25K+</div>
-                <div className="text-sm text-neutral-600">Women Transformed</div>
-              </div>
-              <div className="text-center">
-                <div className="text-2xl md:text-3xl font-bold text-accent1">4.8</div>
-                <div className="text-sm text-neutral-600">Average Rating</div>
-              </div>
-            </div>
+  <div className="text-center">
+    <div className="text-2xl md:text-3xl font-bold text-primary">
+      {plans.length > 0 ? `${plans.length}+` : '0'}
+    </div>
+    <div className="text-sm text-neutral-600">Nutrition Plans</div>
+  </div>
+  <div className="text-center">
+    <div className="text-2xl md:text-3xl font-bold text-secondary">0</div>
+    <div className="text-sm text-neutral-600">Women Transformed</div>
+  </div>
+  <div className="text-center">
+    <div className="text-2xl md:text-3xl font-bold text-accent1">0</div>
+    <div className="text-sm text-neutral-600">Average Rating</div>
+  </div>
+</div>
           </motion.div>
         </div>
       </section>
