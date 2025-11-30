@@ -131,6 +131,57 @@ const profileSetupSchema = z.object({
 
 type ProfileSetupFormValues = z.infer<typeof profileSetupSchema>;
 
+// ========== ROLE-BASED LABEL MAPPING FUNCTION ==========
+const getFieldLabel = (fieldName: string, userRole: string | undefined): string => {
+  // CLIENT - keep original labels (or undefined/ADMIN/other roles)
+  if (!userRole || userRole === "CLIENT" || userRole === "ADMIN") {
+    const clientLabels: Record<string, string> = {
+      workoutFrequency: "Workouts per week (1-7)",
+      primaryGoal: "Primary Fitness Goal",
+      workoutDuration: "Workout duration (minutes) (15-180)",
+      healthConditions: "Health Conditions (if any)",
+      medications: "Current Medications (if any)",
+      preferredWorkoutDays: "Preferred Workout Days",
+      dietaryRestrictions: "Dietary Restrictions (if any)",
+      fitnessLevel: "Fitness Level",
+    };
+    return clientLabels[fieldName] || fieldName;
+  }
+
+  // TRAINER - custom labels
+  if (userRole === "TRAINER") {
+    const trainerLabels: Record<string, string> = {
+      workoutFrequency: "Available workout per week",
+      primaryGoal: "Primary Specialism",
+      workoutDuration: "Coaching minutes per week",
+      healthConditions: "Acceptable trainee conditions",
+      medications: "Acceptable medications for trainee",
+      preferredWorkoutDays: "Available workout days",
+      dietaryRestrictions: "Acceptable trainee dietary restrictions",
+      fitnessLevel: "Fitness Level",
+    };
+    return trainerLabels[fieldName] || fieldName;
+  }
+
+  // NUTRITIONIST - custom labels
+  if (userRole === "NUTRITIONIST") {
+    const nutritionistLabels: Record<string, string> = {
+      fitnessLevel: "Nutrition level",
+      workoutFrequency: "Meal plan per week",
+      workoutDuration: "Therapy duration (minutes)",
+      preferredWorkoutDays: "Preferred plan days",
+      dietaryRestrictions: "Acceptable dietary restrictions",
+      primaryGoal: "Primary Fitness Goal",
+      healthConditions: "Health Conditions (if any)",
+      medications: "Current Medications (if any)",
+    };
+    return nutritionistLabels[fieldName] || fieldName;
+  }
+
+  // Fallback
+  return fieldName;
+};
+
 export function ProfileSetupForm() {
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
@@ -277,6 +328,7 @@ export function ProfileSetupForm() {
     setIsLoading(false);
   }
 };
+
   const triggerFileInput = () => {
     fileInputRef.current?.click();
   };
@@ -564,7 +616,7 @@ export function ProfileSetupForm() {
               </div>
             </TabsContent>
 
-            {/* Fitness Information Tab - ENHANCED WITH VALIDATION */}
+            {/* Fitness Information Tab - WITH ROLE-BASED LABELS */}
             <TabsContent value="fitness" className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-2">
@@ -651,8 +703,9 @@ export function ProfileSetupForm() {
                   )}
                 </div>
 
+                {/* ROLE-BASED LABEL: Fitness Level */}
                 <div className="space-y-2">
-                  <Label htmlFor="fitnessLevel">Fitness Level</Label>
+                  <Label htmlFor="fitnessLevel">{getFieldLabel("fitnessLevel", user?.role)}</Label>
                   <Select
                     value={getValues("fitnessLevel")}
                     onValueChange={(value) =>
@@ -671,8 +724,9 @@ export function ProfileSetupForm() {
                   </Select>
                 </div>
 
+                {/* ROLE-BASED LABEL: Primary Goal */}
                 <div className="space-y-2 md:col-span-2">
-                  <Label>Primary Fitness Goal</Label>
+                  <Label>{getFieldLabel("primaryGoal", user?.role)}</Label>
                   <RadioGroup
                     value={watch("primaryGoal")}
                     onValueChange={(value) =>
@@ -732,9 +786,10 @@ export function ProfileSetupForm() {
                   </RadioGroup>
                 </div>
 
+                {/* ROLE-BASED LABEL: Workout Frequency */}
                 <div className="space-y-2">
                   <Label htmlFor="workoutFrequency">
-                    Workouts per week <span className="text-neutral-500 text-xs">(1-7)</span>
+                    {getFieldLabel("workoutFrequency", user?.role)}
                   </Label>
                   <Input
                     id="workoutFrequency"
@@ -757,9 +812,10 @@ export function ProfileSetupForm() {
                   )}
                 </div>
 
+                {/* ROLE-BASED LABEL: Workout Duration */}
                 <div className="space-y-2">
                   <Label htmlFor="workoutDuration">
-                    Workout duration (minutes) <span className="text-neutral-500 text-xs">(15-180)</span>
+                    {getFieldLabel("workoutDuration", user?.role)}
                   </Label>
                   <Input
                     id="workoutDuration"
@@ -793,7 +849,7 @@ export function ProfileSetupForm() {
               </div>
             </TabsContent>
 
-            {/* Health Information Tab - ENHANCED WITH VALIDATION */}
+            {/* Health Information Tab - WITH ROLE-BASED LABELS */}
             <TabsContent value="health" className="space-y-6">
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -844,10 +900,11 @@ export function ProfileSetupForm() {
                   </div>
                 </div>
 
+                {/* ROLE-BASED LABEL: Health Conditions */}
                 <div>
                   <Label className="block mb-3">
                     <Heart className="inline h-4 w-4 mr-1" />
-                    Health Conditions (if any)
+                    {getFieldLabel("healthConditions", user?.role)}
                   </Label>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                     {[
@@ -878,9 +935,10 @@ export function ProfileSetupForm() {
                   </div>
                 </div>
 
+                {/* ROLE-BASED LABEL: Medications */}
                 <div>
                   <Label className="block mb-3">
-                    Current Medications (if any)
+                    {getFieldLabel("medications", user?.role)}
                   </Label>
                   <div className="grid grid-cols-2 md:grid-cols-3 gap-2">
                     {[
@@ -922,7 +980,7 @@ export function ProfileSetupForm() {
               </div>
             </TabsContent>
 
-            {/* Preferences Tab */}
+            {/* Preferences Tab - WITH ROLE-BASED LABELS */}
             <TabsContent value="preferences" className="space-y-6">
               <div className="space-y-6">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
@@ -1010,8 +1068,9 @@ export function ProfileSetupForm() {
                   </RadioGroup>
                 </div>
 
+                {/* ROLE-BASED LABEL: Preferred Workout Days */}
                 <div>
-                  <Label className="block mb-3">Preferred Workout Days</Label>
+                  <Label className="block mb-3">{getFieldLabel("preferredWorkoutDays", user?.role)}</Label>
                   <div className="grid grid-cols-2 md:grid-cols-7 gap-2">
                     {[
                       "Monday",
@@ -1042,9 +1101,10 @@ export function ProfileSetupForm() {
                   </div>
                 </div>
 
+                {/* ROLE-BASED LABEL: Dietary Restrictions */}
                 <div>
                   <Label className="block mb-3">
-                    Dietary Restrictions (if any)
+                    {getFieldLabel("dietaryRestrictions", user?.role)}
                   </Label>
                   <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                     {[
