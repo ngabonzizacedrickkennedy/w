@@ -119,61 +119,68 @@ private AboutDto createDefaultAboutDto() {
     }
     
     @Override
-    @Transactional
-    public AboutDto updateStoryImage(MultipartFile image) {
-        About about = aboutRepository.findFirstByOrderByIdDesc()
-                .orElseThrow(() -> new ResourceNotFoundException("About settings not found"));
-        
-        // Delete old image if exists
-        if (about.getStoryImageKey() != null) {
-            try {
-                fileStorageService.deleteFile(about.getStoryImageKey());
-            } catch (Exception e) {
-                log.warn("Failed to delete old story image: {}", e.getMessage());
-            }
+@Transactional
+public AboutDto updateStoryImage(MultipartFile image) {
+    About about = aboutRepository.findFirstByOrderByIdDesc()
+            .orElseGet(() -> {
+                log.info("No about settings found, creating default settings for story image upload");
+                About defaultAbout = createDefaultAbout();
+                return aboutRepository.save(defaultAbout);
+            });
+    
+    // Delete old image if exists
+    if (about.getStoryImageKey() != null) {
+        try {
+            fileStorageService.deleteFile(about.getStoryImageKey());
+        } catch (Exception e) {
+            log.warn("Failed to delete old story image: {}", e.getMessage());
         }
-        
-        // Upload new image
-        String fileKey = fileStorageService.uploadFile(image, "about/story");
-        String imageUrl = fileStorageService.getFileUrl(fileKey);
-        
-        about.setStoryImageUrl(imageUrl);
-        about.setStoryImageKey(fileKey);
-        
-        About savedAbout = aboutRepository.save(about);
-        log.info("Story image updated successfully");
-        
-        return new AboutDto(savedAbout);
     }
     
-    @Override
-    @Transactional
-    public AboutDto updateHeroImage(MultipartFile image) {
-        About about = aboutRepository.findFirstByOrderByIdDesc()
-                .orElseThrow(() -> new ResourceNotFoundException("About settings not found"));
-        
-        // Delete old image if exists
-        if (about.getHeroImageKey() != null) {
-            try {
-                fileStorageService.deleteFile(about.getHeroImageKey());
-            } catch (Exception e) {
-                log.warn("Failed to delete old hero image: {}", e.getMessage());
-            }
+    // Upload new image
+    String fileKey = fileStorageService.uploadFile(image, "about/story");
+    String imageUrl = fileStorageService.getFileUrl(fileKey);
+    
+    about.setStoryImageUrl(imageUrl);
+    about.setStoryImageKey(fileKey);
+    
+    About savedAbout = aboutRepository.save(about);
+    log.info("Story image updated successfully");
+    
+    return new AboutDto(savedAbout);
+}
+
+@Override
+@Transactional
+public AboutDto updateHeroImage(MultipartFile image) {
+    About about = aboutRepository.findFirstByOrderByIdDesc()
+            .orElseGet(() -> {
+                log.info("No about settings found, creating default settings for hero image upload");
+                About defaultAbout = createDefaultAbout();
+                return aboutRepository.save(defaultAbout);
+            });
+    
+    // Delete old image if exists
+    if (about.getHeroImageKey() != null) {
+        try {
+            fileStorageService.deleteFile(about.getHeroImageKey());
+        } catch (Exception e) {
+            log.warn("Failed to delete old hero image: {}", e.getMessage());
         }
-        
-        // Upload new image
-        String fileKey = fileStorageService.uploadFile(image, "about/hero");
-        String imageUrl = fileStorageService.getFileUrl(fileKey);
-        
-        about.setHeroImageUrl(imageUrl);
-        about.setHeroImageKey(fileKey);
-        
-        About savedAbout = aboutRepository.save(about);
-        log.info("Hero image updated successfully");
-        
-        return new AboutDto(savedAbout);
     }
     
+    // Upload new image
+    String fileKey = fileStorageService.uploadFile(image, "about/hero");
+    String imageUrl = fileStorageService.getFileUrl(fileKey);
+    
+    about.setHeroImageUrl(imageUrl);
+    about.setHeroImageKey(fileKey);
+    
+    About savedAbout = aboutRepository.save(about);
+    log.info("Hero image updated successfully");
+    
+    return new AboutDto(savedAbout);
+}
     private About createDefaultAbout() {
     About about = new About();
     about.setTitle("About SheShape");
