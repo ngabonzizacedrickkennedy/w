@@ -219,7 +219,7 @@ export default function CreateNutritionPlanPage() {
               <motion.div variants={itemVariants} className="space-y-2">
                 <Label htmlFor="price" className="flex items-center gap-2">
                   <DollarSign className="h-4 w-4" />
-                  Price (RWF) *
+                  Price 
                 </Label>
                 <Input
                   id="price"

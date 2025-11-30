@@ -8,6 +8,7 @@ import { motion } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader } from '@/components/ui/card';
+import { NutritionPlanEnrollment } from '@/components/nutrition/NutritionPlanEnrollment';
 import { Skeleton } from '@/components/ui/skeleton';
 import { 
   Clock, 
@@ -64,15 +65,7 @@ export default function NutritionPlansPage() {
   });
 
   // NEW: Handle Start Plan button click
-  const handleStartPlan = (planId: number) => {
-    if (!user) {
-      toast.info('Please log in to start a nutrition plan');
-      router.push('/login');
-      return;
-    }
-    router.push(`/nutrition/${planId}/payment`);
-  };
-
+  
   const getDurationLabel = (days: number) => {
     if (days <= 7) return 'Weekly';
     if (days <= 30) return 'Monthly';
@@ -318,13 +311,15 @@ export default function NutritionPlansPage() {
                               Details
                             </Link>
                           </Button>
-                          <Button 
-                            className="w-full"
-                            onClick={() => handleStartPlan(plan.id)}
-                          >
-                            <Play className="h-4 w-4 mr-2" />
-                            Start Plan
-                          </Button>
+                          <NutritionPlanEnrollment
+  plan={plan}
+  trigger={
+    <Button className="w-full">
+      <Play className="h-4 w-4 mr-2" />
+      Start Plan
+    </Button>
+  }
+/>
                         </div>
                       </div>
                     </CardContent>
