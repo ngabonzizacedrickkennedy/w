@@ -5,6 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useAuth } from "@/context/AuthContext";
+import { Crown } from "lucide-react";
 import { Home } from "lucide-react";
 import { Shield } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -44,6 +45,7 @@ const adminNavigation = [
   { name: "Blog", href: "/admin/blog", icon: FileText },
   { name: "Home Settings", href: "/admin/home-settings", icon: Home },
   { name: 'Payment Methods', href: '/admin/payment-methods', icon: CreditCard },
+  { name: "Subscription Plans", href: "/admin/subscription-plans", icon: Crown },
   { name: "About", href: "/admin/about", icon: FileText },
   { name: "Analytics", href: "/admin/analytics", icon: BarChart },
   { name: "Settings", href: "/admin/settings", icon: Settings },
