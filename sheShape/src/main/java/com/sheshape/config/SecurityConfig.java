@@ -137,8 +137,10 @@ public class SecurityConfig {
                          
                          .requestMatchers(HttpMethod.POST, "/api/nutrition/users/*/plans/*/purchase").authenticated()
                          .requestMatchers(HttpMethod.GET, "/api/company-settings").permitAll()
+                         .requestMatchers(HttpMethod.GET, "/api/subscription-plans").permitAll()
+                         .requestMatchers(HttpMethod.GET, "/api/subscription-plans/{planType}").permitAll()
                          .requestMatchers("/api/subscriptions/subscribe").authenticated()
-.requestMatchers("/api/subscriptions/**").authenticated()
+                         .requestMatchers("/api/subscriptions/**").authenticated()
 
                         // All other endpoints require authentication
                         .anyRequest().authenticated()
