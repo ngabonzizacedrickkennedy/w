@@ -58,6 +58,7 @@ export interface UserGymProgram {
   lastWatchedSessionId?: number;
   completedSessions?: number[];
   progress?: number;
+  program?: GymProgram;
   createdAt: string;
   updatedAt: string;
 }

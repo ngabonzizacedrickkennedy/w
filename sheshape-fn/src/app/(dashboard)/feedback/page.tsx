@@ -8,7 +8,7 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Label } from '@/components/ui/label';
 import { LoadingSpinner } from '@/components/common/LoadingSpinner';
-import { Star, Upload, Check } from 'lucide-react';
+import { Star, Upload, Check, Dumbbell, Clock, User } from 'lucide-react';
 import { feedbackService } from '@/services/feedbackService';
 import { programService } from '@/services/programService';
 import { toast } from 'react-toastify';
@@ -131,22 +131,117 @@ export default function FeedbackPage() {
               )}
             </div>
 
-            {/* Select Program */}
-            <div className="space-y-2">
-              <Label htmlFor="program">Program (Optional)</Label>
-              <select
-                id="program"
-                value={selectedProgram || ''}
-                onChange={(e) => setSelectedProgram(Number(e.target.value) || null)}
-                className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-primary"
-              >
-                <option value="">Select a program</option>
-                {programs.map((program) => (
-                  <option key={program.id} value={program.programId}>
-                    {program.programId}
-                  </option>
-                ))}
-              </select>
+            {/* Select Program - Advanced Version */}
+            <div className="space-y-3">
+              <Label>Select Program (Optional)</Label>
+              {programs.length === 0 ? (
+                <div className="p-6 border border-dashed rounded-lg text-center">
+                  <Dumbbell className="h-10 w-10 text-neutral-300 mx-auto mb-2" />
+                  <p className="text-sm text-neutral-600">
+                    You haven&apos;t enrolled in any programs yet
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 gap-3 max-h-96 overflow-y-auto pr-2">
+                  {programs.map((userProgram) => {
+                    const program = userProgram.program;
+                    if (!program) return null;
+
+                    return (
+                      <div
+                        key={userProgram.id}
+                        onClick={() => setSelectedProgram(
+                          selectedProgram === userProgram.programId ? null : userProgram.programId
+                        )}
+                        className={`
+                          relative p-4 border-2 rounded-lg cursor-pointer transition-all
+                          ${selectedProgram === userProgram.programId
+                            ? 'border-primary bg-primary/5 shadow-md'
+                            : 'border-neutral-200 hover:border-primary/50 hover:shadow-sm'
+                          }
+                        `}
+                      >
+                        <div className="flex items-start gap-4">
+                          {/* Program Image */}
+                          {program.imageUrl && (
+                            <div className="relative w-20 h-20 flex-shrink-0 rounded-md overflow-hidden">
+                              <Image
+                                src={program.imageUrl}
+                                alt={program.title}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          )}
+                          
+                          {/* Program Details */}
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1">
+                                <h4 className="font-semibold text-base line-clamp-1">
+                                  {program.title}
+                                </h4>
+                                {program.description && (
+                                  <p className="text-sm text-neutral-600 line-clamp-2 mt-1">
+                                    {program.description}
+                                  </p>
+                                )}
+                              </div>
+                              {selectedProgram === userProgram.programId && (
+                                <div className="flex-shrink-0">
+                                  <Check className="h-6 w-6 text-primary" />
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Program Meta Info */}
+                            <div className="flex flex-wrap items-center gap-4 mt-3 text-xs text-neutral-500">
+                              {program.trainer?.username && (
+                                <div className="flex items-center gap-1">
+                                  <User className="h-3.5 w-3.5" />
+                                  <span>{program.trainer.username}</span>
+                                </div>
+                              )}
+                              {program.durationDays && (
+                                <div className="flex items-center gap-1">
+                                  <Clock className="h-3.5 w-3.5" />
+                                  <span>{program.durationDays} days</span>
+                                </div>
+                              )}
+                              {program.difficultyLevel && (
+                                <div className="flex items-center gap-1">
+                                  <Dumbbell className="h-3.5 w-3.5" />
+                                  <span className="capitalize">{program.difficultyLevel.toLowerCase()}</span>
+                                </div>
+                              )}
+                            </div>
+
+                            {/* Enrollment Status */}
+                            <div className="mt-2 flex items-center gap-2">
+                              <span className={`
+                                inline-flex items-center px-2 py-1 rounded-full text-xs font-medium
+                                ${userProgram.status === 'ACTIVE' 
+                                  ? 'bg-green-100 text-green-700' 
+                                  : userProgram.status === 'COMPLETED'
+                                  ? 'bg-blue-100 text-blue-700'
+                                  : 'bg-neutral-100 text-neutral-700'
+                                }
+                              `}>
+                                {userProgram.status}
+                              </span>
+                              {userProgram.progress !== undefined && (
+                                <span className="text-xs text-neutral-500">
+                                  {userProgram.progress}% complete
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
             </div>
 
             {/* Rating */}
@@ -158,7 +253,7 @@ export default function FeedbackPage() {
                     key={star}
                     type="button"
                     onClick={() => setRating(star)}
-                    className="focus:outline-none"
+                    className="focus:outline-none transition-transform hover:scale-110"
                   >
                     <Star
                       className={`h-8 w-8 ${
@@ -170,6 +265,11 @@ export default function FeedbackPage() {
                   </button>
                 ))}
               </div>
+              {rating > 0 && (
+                <p className="text-sm text-neutral-600">
+                  You rated: {rating} star{rating > 1 ? 's' : ''}
+                </p>
+              )}
             </div>
 
             {/* Success Story */}
@@ -181,6 +281,7 @@ export default function FeedbackPage() {
                 onChange={(e) => setStory(e.target.value)}
                 placeholder="Share your transformation journey..."
                 rows={5}
+                className="resize-none"
               />
             </div>
 
@@ -190,21 +291,34 @@ export default function FeedbackPage() {
                 <Label htmlFor="before">Before Image (Optional)</Label>
                 <div className="border-2 border-dashed border-neutral-300 rounded-lg p-4 text-center">
                   {beforePreview ? (
-                    <div className="relative aspect-square">
+                    <div className="relative">
                       <Image
                         src={beforePreview}
                         alt="Before"
-                        fill
-                        className="object-cover rounded-lg"
+                        width={200}
+                        height={200}
+                        className="mx-auto rounded-lg object-cover"
                       />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => {
+                          setBeforeImage(null);
+                          setBeforePreview('');
+                        }}
+                        className="mt-2"
+                      >
+                        Remove
+                      </Button>
                     </div>
                   ) : (
                     <label htmlFor="before" className="cursor-pointer block">
-                      <Upload className="h-12 w-12 mx-auto text-neutral-400 mb-2" />
+                      <Upload className="h-10 w-10 text-neutral-400 mx-auto mb-2" />
                       <span className="text-sm text-neutral-600">
-                        Click to upload before image
+                        Click to upload
                       </span>
-                      <input
+                      <Input
                         id="before"
                         type="file"
                         accept="image/*"
@@ -220,21 +334,34 @@ export default function FeedbackPage() {
                 <Label htmlFor="after">After Image (Optional)</Label>
                 <div className="border-2 border-dashed border-neutral-300 rounded-lg p-4 text-center">
                   {afterPreview ? (
-                    <div className="relative aspect-square">
+                    <div className="relative">
                       <Image
                         src={afterPreview}
                         alt="After"
-                        fill
-                        className="object-cover rounded-lg"
+                        width={200}
+                        height={200}
+                        className="mx-auto rounded-lg object-cover"
                       />
+                      <Button
+                        type="button"
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => {
+                          setAfterImage(null);
+                          setAfterPreview('');
+                        }}
+                        className="mt-2"
+                      >
+                        Remove
+                      </Button>
                     </div>
                   ) : (
                     <label htmlFor="after" className="cursor-pointer block">
-                      <Upload className="h-12 w-12 mx-auto text-neutral-400 mb-2" />
+                      <Upload className="h-10 w-10 text-neutral-400 mx-auto mb-2" />
                       <span className="text-sm text-neutral-600">
-                        Click to upload after image
+                        Click to upload
                       </span>
-                      <input
+                      <Input
                         id="after"
                         type="file"
                         accept="image/*"
@@ -247,10 +374,15 @@ export default function FeedbackPage() {
               </div>
             </div>
 
-            <Button type="submit" disabled={isLoading} className="w-full">
+            {/* Submit Button */}
+            <Button
+              type="submit"
+              disabled={isLoading}
+              className="w-full"
+            >
               {isLoading ? (
                 <>
-                  <LoadingSpinner size="sm" className="mr-2" />
+                  <LoadingSpinner className="mr-2" />
                   Submitting...
                 </>
               ) : (
