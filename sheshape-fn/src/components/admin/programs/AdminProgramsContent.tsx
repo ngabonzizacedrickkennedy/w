@@ -137,75 +137,116 @@ function AdminProgramsContent() {
   };
 
   // Handle program deletion
-  const deleteProgram = async (programId: number) => {
-    if (!confirm('Are you sure you want to delete this program? This action cannot be undone.')) {
-      return;
-    }
+  // Handle program deletion
+// Handle program deletion
+const deleteProgram = async (programId: number) => {
+  if (!confirm('Are you sure you want to delete this program? This action cannot be undone.')) {
+    return;
+  }
+  
+  try {
+    await api.delete(`/api/gym/programs/${programId}`);
     
-    try {
-      await api.delete(`/api/gym/programs/${programId}`);
-      
-      // Remove from local state
-      setPrograms(programs.filter(p => p.id !== programId));
-      
-      toast.success('Program deleted successfully');
-    } catch (err) {
-      console.error('Error deleting program:', err);
-      toast.error('Failed to delete program. It may have active users.');
-    }
-  };
-
+    // Remove from local state
+    setPrograms(programs.filter(p => p.id !== programId));
+    
+    toast.success('Program deleted successfully');
+  } catch (err: any) {
+    // Don't log the full error to console since it clutters the console
+    // The error is already handled and shown to the user via toast
+    
+    // Extract error message from response
+    const errorMessage = err.response?.data?.message || 
+                        err.response?.data?.error ||
+                        'Failed to delete program. It may have active users.';
+    
+    toast.error(errorMessage);
+  }
+};
   // Handle bulk actions
-  const handleBulkAction = async (action: 'activate' | 'deactivate' | 'delete') => {
-    if (selectedPrograms.length === 0) {
-      toast.info('No programs selected');
-      return;
-    }
-    
-    if (action === 'delete' && !confirm(`Are you sure you want to delete ${selectedPrograms.length} programs? This action cannot be undone.`)) {
-      return;
-    }
-    
-    setIsLoading(true);
-    
-    try {
-      if (action === 'delete') {
-        // Delete each selected program
-        await Promise.all(selectedPrograms.map(id => api.delete(`/api/gym/programs/${id}`)));
-        setPrograms(programs.filter(p => !selectedPrograms.includes(p.id)));
-        toast.success(`${selectedPrograms.length} programs deleted successfully`);
-      } else {
-        // Activate/deactivate programs
-        const isActive = action === 'activate';
-        await Promise.all(
-          selectedPrograms.map(id => {
-            const program = programs.find(p => p.id === id);
-            if (!program) return Promise.resolve();
-            
-            return api.put(`/api/gym/programs/${id}`, {
-              ...program,
-              isActive
-            });
-          })
-        );
-        
-        // Update local state
-        setPrograms(programs.map(p => 
-          selectedPrograms.includes(p.id) ? { ...p, isActive } : p
-        ));
-        
-        toast.success(`${selectedPrograms.length} programs ${isActive ? 'activated' : 'deactivated'} successfully`);
-      }
+const handleBulkAction = async (action: 'activate' | 'deactivate' | 'delete') => {
+  if (selectedPrograms.length === 0) {
+    toast.info('No programs selected');
+    return;
+  }
+  
+  if (action === 'delete' && !confirm(`Are you sure you want to delete ${selectedPrograms.length} programs? This action cannot be undone.`)) {
+    return;
+  }
+  
+  setIsLoading(true);
+  
+  try {
+    if (action === 'delete') {
+      // Delete each selected program with error handling
+      const results = await Promise.allSettled(
+        selectedPrograms.map(id => api.delete(`/api/gym/programs/${id}`))
+      );
       
-      // Clear selection
+      // Count successes and failures
+      const successful = results.filter(r => r.status === 'fulfilled').length;
+      const failed = results.filter(r => r.status === 'rejected').length;
+      
+      // Remove successfully deleted programs from state
+      if (successful > 0) {
+        const failedIds: number[] = [];
+        results.forEach((result, index) => {
+          if (result.status === 'rejected') {
+            failedIds.push(selectedPrograms[index]);
+          }
+        });
+        
+        setPrograms(programs.filter(p => !selectedPrograms.includes(p.id) || failedIds.includes(p.id)));
+        setSelectedPrograms([]);
+        
+        if (failed > 0) {
+          toast.warning(`${successful} program(s) deleted. ${failed} program(s) could not be deleted (may have active users).`);
+        } else {
+          toast.success(`${successful} program(s) deleted successfully`);
+        }
+      } else {
+        toast.error('Failed to delete programs. They may have active users.');
+      }
+    } else {
+      // Activate/deactivate programs
+      const isActive = action === 'activate';
+      
+      const results = await Promise.allSettled(
+        selectedPrograms.map(id => {
+          const program = programs.find(p => p.id === id);
+          if (!program) return Promise.resolve();
+          
+          return api.put(`/api/gym/programs/${id}`, {
+            ...program,
+            isActive
+          });
+        })
+      );
+      
+      // Count successes
+      const successful = results.filter(r => r.status === 'fulfilled').length;
+      const failed = results.filter(r => r.status === 'rejected').length;
+      
+      // Update local state for successful updates
+      setPrograms(programs.map(p => 
+        selectedPrograms.includes(p.id) ? { ...p, isActive } : p
+      ));
+      
       setSelectedPrograms([]);
-    } catch (err) {
-      console.error(`Error performing bulk ${action}:`, err);
-      toast.error(`Failed to ${action} some programs`);
-    } finally {
-      setIsLoading(false);
+      
+      if (failed > 0) {
+        toast.warning(`${successful} program(s) ${action}d. ${failed} program(s) failed.`);
+      } else {
+        toast.success(`${selectedPrograms.length} programs ${action}d successfully`);
+      }
     }
-  };
+  } catch (err) {
+    console.error('Bulk action error:', err);
+    toast.error(`Failed to ${action} programs`);
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   // Toggle all programs selection
   const toggleSelectAll = () => {

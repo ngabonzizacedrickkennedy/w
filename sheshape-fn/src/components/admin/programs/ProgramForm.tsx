@@ -197,25 +197,28 @@ export function ProgramForm({ mode, programId }: ProgramFormProps) {
   };
 
   // Handle program deletion
-  const handleDelete = async (): Promise<void> => {
-    if (!programId) return;
+const handleDelete = async (): Promise<void> => {
+  if (!programId) return;
 
-    if (
-      confirm(
-        "Are you sure you want to delete this program? This action cannot be undone."
-      )
-    ) {
-      try {
-        await api.delete(`/api/gym/programs/${programId}`);
-        toast.success("Program deleted successfully");
-        router.push(getBackPath());
-      } catch (err: unknown) {
-        console.error("Error deleting program:", err);
-        toast.error("Failed to delete program. It may have active users.");
-      }
+  if (
+    confirm(
+      "Are you sure you want to delete this program? This action cannot be undone."
+    )
+  ) {
+    try {
+      await api.delete(`/api/gym/programs/${programId}`);
+      toast.success("Program deleted successfully");
+      router.push(getBackPath());
+    } catch (err: any) {
+      // Extract error message from response
+      const errorMessage = err.response?.data?.message || 
+                          err.response?.data?.error ||
+                          'Failed to delete program. It may have active users.';
+      
+      toast.error(errorMessage);
     }
-  };
-
+  }
+};
   if (isInitialLoading) {
     return (
       <div className="flex items-center justify-center min-h-screen">

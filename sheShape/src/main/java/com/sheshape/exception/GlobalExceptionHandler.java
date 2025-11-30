@@ -115,4 +115,14 @@ public class GlobalExceptionHandler {
         
         return new ResponseEntity<>(errorDetails, HttpStatus.INTERNAL_SERVER_ERROR);
     }
+    // Handle concurrent modification exception
+@ExceptionHandler(java.util.ConcurrentModificationException.class)
+public ResponseEntity<?> concurrentModificationException(java.util.ConcurrentModificationException ex, WebRequest request) {
+    ErrorDetails errorDetails = new ErrorDetails(
+            new Date(),
+            "Failed to delete program. It may have active users enrolled.",
+            request.getDescription(false));
+    
+    return new ResponseEntity<>(errorDetails, HttpStatus.CONFLICT);
+}
 }

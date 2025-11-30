@@ -195,22 +195,31 @@ public class GymProgramServiceImpl implements GymProgramService {
     }
 
     @Override
-    @Transactional
-    public void deleteGymProgram(Long id) {
-        GymProgram program = gymProgramRepository.findById(id)
-                .orElseThrow(() -> new ResourceNotFoundException("Gym program not found with id: " + id));
+@Transactional
+public void deleteGymProgram(Long id) {
+    GymProgram program = gymProgramRepository.findById(id)
+            .orElseThrow(() -> new ResourceNotFoundException("Gym program not found with id: " + id));
 
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        User currentUser = userRepository.findByEmail(authentication.getName())
-                .orElseThrow(() -> new ResourceNotFoundException("User not found"));
+    Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+    User currentUser = userRepository.findByEmail(authentication.getName())
+            .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        if (!program.getTrainer().getId().equals(currentUser.getId()) &&
-                currentUser.getRole() != User.Role.ADMIN) {
-            throw new AccessDeniedException("You cannot delete this gym program");
-        }
-
-        gymProgramRepository.delete(program);
+    if (!program.getTrainer().getId().equals(currentUser.getId()) &&
+            currentUser.getRole() != User.Role.ADMIN) {
+        throw new AccessDeniedException("You cannot delete this gym program");
     }
+
+    // Check if program has active enrollments BEFORE attempting deletion
+    List<UserGymProgram> activeEnrollments = userGymProgramRepository
+            .findByProgramIdAndStatus(id, UserGymProgram.Status.ACTIVE);
+    
+    if (!activeEnrollments.isEmpty()) {
+        throw new BadRequestException("Failed to delete program. It has " + 
+                activeEnrollments.size() + " active user(s) enrolled.");
+    }
+
+    gymProgramRepository.delete(program);
+}
 
     @Override
     public List<GymSessionDto> getSessionsByProgramId(Long programId) {
