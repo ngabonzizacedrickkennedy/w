@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { motion } from 'framer-motion';
 import { Check } from 'lucide-react';
 import { homeSettingsService } from '@/services/homeSettingsService';
+import { subscriptionPlanService, SubscriptionPlan } from '@/services/subscriptionPlanService';
 import { useAuth } from '@/context/AuthContext';
 
 const benefits = [
@@ -24,32 +25,50 @@ export function CTASection() {
   const { user } = useAuth();
   const [backgroundImage, setBackgroundImage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [monthlyPlan, setMonthlyPlan] = useState<SubscriptionPlan | null>(null);
+  const [annualPlan, setAnnualPlan] = useState<SubscriptionPlan | null>(null);
 
   useEffect(() => {
-    const fetchBackground = async () => {
+    const fetchData = async () => {
       try {
-        const settings = await homeSettingsService.getHomeSettings();
+        const [settings, plans] = await Promise.all([
+          homeSettingsService.getHomeSettings(),
+          subscriptionPlanService.getAll()
+        ]);
+
         if (settings?.ctaBackgroundUrl) {
           setBackgroundImage(settings.ctaBackgroundUrl);
         }
+
+        const monthly = plans.find(p => p.planType === 'MONTHLY');
+        const annual = plans.find(p => p.planType === 'ANNUAL');
+        
+        setMonthlyPlan(monthly || null);
+        setAnnualPlan(annual || null);
       } catch (error) {
-        console.error('Failed to fetch CTA background:', error);
+        console.error('Failed to fetch CTA data:', error);
       } finally {
         setLoading(false);
       }
     };
 
-    fetchBackground();
+    fetchData();
   }, []);
 
   const handlePlanClick = (plan: 'monthly' | 'annual') => {
     if (user) {
       // Logged in user: go to subscription payment page
-      router.push(`/subscription/payment?plan=${plan}`);
+      router.push(`/subscription/payment?type=${plan.toUpperCase()}`);
     } else {
       // Not logged in: go to register with plan parameter
       router.push(`/register?plan=${plan}`);
     }
+  };
+
+  const calculateSavings = () => {
+    if (!monthlyPlan || !annualPlan) return 0;
+    const monthlyYearly = monthlyPlan.price * 12;
+    return Math.round((1 - annualPlan.price / monthlyYearly) * 100);
   };
 
   return (
@@ -150,7 +169,7 @@ export function CTASection() {
                     <p className="text-sm text-neutral-500">Perfect for trying out</p>
                   </div>
                   <div className="text-right">
-                    <span className="text-3xl font-bold text-primary">$19</span>
+                    <span className="text-3xl font-bold text-primary">${monthlyPlan?.price || '19'}</span>
                     <span className="text-neutral-500">/month</span>
                   </div>
                 </div>
@@ -162,7 +181,7 @@ export function CTASection() {
                   </li>
                   <li className="flex items-center">
                     <Check className="h-4 w-4 text-primary mr-2" />
-                    <span className="text-sm">All nutrition plans under $20</span>
+                    <span className="text-sm">All nutrition plans under ${monthlyPlan?.price || '20'}</span>
                   </li>
                   <li className="flex items-center">
                     <Check className="h-4 w-4 text-primary mr-2" />
@@ -187,14 +206,14 @@ export function CTASection() {
                 <div className="flex justify-between items-start mb-4">
                   <div>
                     <h4 className="text-lg font-semibold">Annual Plan</h4>
-                    <p className="text-sm text-neutral-500">Save 33% with yearly billing</p>
+                    <p className="text-sm text-neutral-500">Save {calculateSavings()}% with yearly billing</p>
                   </div>
                   <div className="text-right">
                     <div>
-                      <span className="text-3xl font-bold text-primary">$149</span>
+                      <span className="text-3xl font-bold text-primary">${annualPlan?.price || '149'}</span>
                       <span className="text-neutral-500">/year</span>
                     </div>
-                    <div className="text-sm text-neutral-500 line-through">$228</div>
+                    <div className="text-sm text-neutral-500 line-through">${monthlyPlan && annualPlan ? (monthlyPlan.price * 12).toFixed(0) : '228'}</div>
                   </div>
                 </div>
                 

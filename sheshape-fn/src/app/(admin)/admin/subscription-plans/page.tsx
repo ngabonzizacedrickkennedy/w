@@ -30,18 +30,11 @@ export default function SubscriptionPlansPage() {
     try {
       setIsLoading(true);
       const data = await subscriptionPlanService.getAll();
-      
-      if (data.length === 0) {
-        await subscriptionPlanService.initialize();
-        const initializedData = await subscriptionPlanService.getAll();
-        setPlans(initializedData);
-        populateForm(initializedData);
-      } else {
-        setPlans(data);
-        populateForm(data);
-      }
+      setPlans(data);
+      populateForm(data);
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Failed to load subscription plans");
+      console.error("Failed to load subscription plans:", error);
+      toast.error("Failed to load subscription plans. Please try again.");
     } finally {
       setIsLoading(false);
     }
@@ -72,21 +65,24 @@ export default function SubscriptionPlansPage() {
       if (monthly) {
         await subscriptionPlanService.update(monthly.id, {
           price: parseFloat(monthlyPrice),
-          description: monthlyDescription
+          description: monthlyDescription,
+          isActive: true
         });
       }
       
       if (annual) {
         await subscriptionPlanService.update(annual.id, {
           price: parseFloat(annualPrice),
-          description: annualDescription
+          description: annualDescription,
+          isActive: true
         });
       }
       
-      toast.success("Subscription plans updated successfully! 🎉");
+      toast.success("Subscription plans updated successfully!");
       await loadPlans();
     } catch (error: any) {
-      toast.error(error?.response?.data?.message || "Failed to update subscription plans");
+      console.error("Failed to update plans:", error);
+      toast.error("Failed to update subscription plans. Please try again.");
     } finally {
       setIsSaving(false);
     }
@@ -94,178 +90,172 @@ export default function SubscriptionPlansPage() {
 
   if (isLoading) {
     return (
-      <div className="flex items-center justify-center min-h-[400px]">
+      <div className="flex items-center justify-center min-h-screen">
         <LoadingSpinner size="lg" />
       </div>
     );
   }
 
   return (
-    <div className="container-custom py-8">
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold mb-2">Subscription Plans Management</h1>
-        <p className="text-neutral-600">
-          Manage pricing and details for monthly and annual subscription plans
-        </p>
-      </div>
+    <div className="container mx-auto py-8 px-4 max-w-6xl">
+      <motion.div
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.5 }}
+      >
+        <div className="mb-8">
+          <h1 className="text-4xl font-bold mb-2">Subscription Plans</h1>
+          <p className="text-muted-foreground">
+            Manage pricing and details for Monthly and Annual subscriptions
+          </p>
+        </div>
 
-      <div className="grid md:grid-cols-2 gap-6 mb-8">
-        {/* Monthly Plan Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3 }}
-        >
-          <Card className="border-2 border-primary/20">
-            <CardHeader className="bg-primary/5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Calendar className="h-5 w-5 text-primary" />
-                  <CardTitle>Monthly Plan</CardTitle>
-                </div>
-                <Crown className="h-6 w-6 text-primary" />
+        <div className="grid md:grid-cols-2 gap-6 mb-8">
+          <Card className="border-2 hover:border-primary/50 transition-colors">
+            <CardHeader className="space-y-1 pb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Calendar className="h-5 w-5 text-primary" />
+                <CardTitle className="text-2xl">Monthly Plan</CardTitle>
               </div>
-              <CardDescription>Basic access to programs and nutrition</CardDescription>
+              <CardDescription>
+                Basic access plan billed monthly
+              </CardDescription>
             </CardHeader>
-            <CardContent className="pt-6 space-y-4">
-              <div>
-                <Label htmlFor="monthlyPrice">Price (USD)</Label>
-                <div className="relative mt-1">
-                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-500" />
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="monthlyPrice">Price ($)</Label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="monthlyPrice"
                     type="number"
                     step="0.01"
-                    min="0"
                     value={monthlyPrice}
                     onChange={(e) => setMonthlyPrice(e.target.value)}
-                    className="pl-10"
+                    className="pl-9"
                     placeholder="19.00"
                   />
                 </div>
               </div>
-
-              <div>
+              
+              <div className="space-y-2">
                 <Label htmlFor="monthlyDescription">Description</Label>
                 <Textarea
                   id="monthlyDescription"
                   value={monthlyDescription}
                   onChange={(e) => setMonthlyDescription(e.target.value)}
-                  rows={3}
-                  placeholder="Describe what's included in the monthly plan..."
+                  placeholder="Access to basic programs and nutrition plans..."
+                  rows={4}
                 />
               </div>
 
               <div className="pt-4 border-t">
-                <p className="text-sm font-medium mb-2">Current Features:</p>
-                <ul className="space-y-1 text-sm text-neutral-600">
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-primary" />
-                    <span>Access to basic gym programs</span>
+                <h4 className="font-semibold mb-3 text-sm">Plan Features:</h4>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    <span>Access to programs under ${monthlyPrice || '19.00'}</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-primary" />
-                    <span>Nutrition plans under $20</span>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    <span>Access to nutrition plans under ${monthlyPrice || '19.00'}</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-primary" />
-                    <span>Monthly billing</span>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    <span>Monthly billing cycle</span>
                   </li>
                 </ul>
               </div>
             </CardContent>
           </Card>
-        </motion.div>
 
-        {/* Annual Plan Card */}
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.3, delay: 0.1 }}
-        >
-          <Card className="border-2 border-primary">
-            <CardHeader className="bg-primary/10">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <Crown className="h-5 w-5 text-primary" />
-                  <CardTitle>Annual Plan</CardTitle>
-                </div>
-                <span className="text-xs font-semibold text-primary px-2 py-1 bg-primary/20 rounded-full">
-                  BEST VALUE
-                </span>
+          <Card className="border-2 border-primary/20 hover:border-primary/50 transition-colors">
+            <CardHeader className="space-y-1 pb-4">
+              <div className="flex items-center gap-2 mb-2">
+                <Crown className="h-5 w-5 text-primary" />
+                <CardTitle className="text-2xl">Annual Plan</CardTitle>
               </div>
-              <CardDescription>Full access to all premium content</CardDescription>
+              <CardDescription>
+                Premium full access plan billed annually
+              </CardDescription>
             </CardHeader>
-            <CardContent className="pt-6 space-y-4">
-              <div>
-                <Label htmlFor="annualPrice">Price (USD)</Label>
-                <div className="relative mt-1">
-                  <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-neutral-500" />
+            <CardContent className="space-y-4">
+              <div className="space-y-2">
+                <Label htmlFor="annualPrice">Price ($)</Label>
+                <div className="relative">
+                  <DollarSign className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
                   <Input
                     id="annualPrice"
                     type="number"
                     step="0.01"
-                    min="0"
                     value={annualPrice}
                     onChange={(e) => setAnnualPrice(e.target.value)}
-                    className="pl-10"
+                    className="pl-9"
                     placeholder="149.00"
                   />
                 </div>
               </div>
-
-              <div>
+              
+              <div className="space-y-2">
                 <Label htmlFor="annualDescription">Description</Label>
                 <Textarea
                   id="annualDescription"
                   value={annualDescription}
                   onChange={(e) => setAnnualDescription(e.target.value)}
-                  rows={3}
-                  placeholder="Describe what's included in the annual plan..."
+                  placeholder="Full access to all programs, nutrition plans..."
+                  rows={4}
                 />
               </div>
 
               <div className="pt-4 border-t">
-                <p className="text-sm font-medium mb-2">Current Features:</p>
-                <ul className="space-y-1 text-sm text-neutral-600">
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-primary" />
-                    <span>All gym programs (no limits)</span>
+                <h4 className="font-semibold mb-3 text-sm">Plan Features:</h4>
+                <ul className="space-y-2 text-sm text-muted-foreground">
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    <span>Unlimited access to all programs</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-primary" />
-                    <span>All nutrition plans (no limits)</span>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    <span>Unlimited access to all nutrition plans</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-primary" />
-                    <span>Premium content access</span>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    <span>Premium content and features</span>
                   </li>
-                  <li className="flex items-center gap-2">
-                    <Check className="h-3 w-3 text-primary" />
-                    <span>Annual billing (save 34%)</span>
+                  <li className="flex items-start gap-2">
+                    <Check className="h-4 w-4 text-green-500 mt-0.5 flex-shrink-0" />
+                    <span>Annual billing (save {monthlyPrice && annualPrice ? Math.round((1 - parseFloat(annualPrice) / (parseFloat(monthlyPrice) * 12)) * 100) : '0'}%)</span>
                   </li>
                 </ul>
               </div>
             </CardContent>
           </Card>
-        </motion.div>
-      </div>
+        </div>
 
-      <div className="flex justify-end gap-4">
-        <Button variant="outline" onClick={loadPlans} disabled={isSaving}>
-          Reset Changes
-        </Button>
-        <Button onClick={handleSave} disabled={isSaving}>
-          {isSaving ? (
-            <>
-              <LoadingSpinner size="sm" className="mr-2" />
-              Saving...
-            </>
-          ) : (
-            "Save Changes"
-          )}
-        </Button>
-      </div>
+        <div className="flex justify-end gap-4">
+          <Button
+            variant="outline"
+            onClick={loadPlans}
+            disabled={isSaving}
+          >
+            Reset
+          </Button>
+          <Button
+            onClick={handleSave}
+            disabled={isSaving || !monthlyPrice || !annualPrice}
+            className="min-w-32"
+          >
+            {isSaving ? (
+              <>
+                <LoadingSpinner size="sm" className="mr-2" />
+                Saving...
+              </>
+            ) : (
+              "Save Changes"
+            )}
+          </Button>
+        </div>
+      </motion.div>
     </div>
   );
 }
