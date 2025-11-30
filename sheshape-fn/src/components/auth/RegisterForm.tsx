@@ -61,24 +61,26 @@ export function RegisterForm() {
 
   // Watch the termsAccepted value to use in the checkbox
   const termsAccepted = watch('termsAccepted');
-
-  const onSubmit = async (data: RegisterFormValues) => {
-    setError(null);
-    setIsLoading(true);
+const onSubmit = async (data: RegisterFormValues) => {
+  setError(null);
+  setIsLoading(true);
+  
+  try {
+    await registerUser(data.username, data.email, data.password);
+    // Successful registration will redirect in the auth context
+  } catch (err: any) {
+    // Don't log to console - just extract and display the error
+    const errorMessage = err.message || 
+                        err.response?.data?.message || 
+                        err.response?.data?.error ||
+                        'Registration failed. Please try again.';
     
-    try {
-      await registerUser(data.username, data.email, data.password);
-      // Successful registration will redirect in the auth context
-    } catch (err: unknown) {
-      console.error('Registration error:', err);
-      const errorMessage = err instanceof Error && 'response' in err 
-        ? (err as { response?: { data?: { message?: string } } }).response?.data?.message 
-        : 'Registration failed. Please try again.';
-      setError(errorMessage || 'Registration failed. Please try again.');
-    } finally {
-      setIsLoading(false);
-    }
-  };
+    setError(errorMessage);
+    // Don't re-throw - just handle it here
+  } finally {
+    setIsLoading(false);
+  }
+};
 
   return (
     <Card className="w-full max-w-md mx-auto">

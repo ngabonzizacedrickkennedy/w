@@ -44,10 +44,24 @@ export const authService = {
   },
   
   // Register new user
-  async register(data: RegisterRequest): Promise<User> {
+async register(data: RegisterRequest): Promise<User> {
+  try {
     const response = await api.post<User>('/api/auth/register', data);
     return response.data;
-  },
+  } catch (error: any) {
+    // Extract and throw a proper error with the backend message
+    const errorMessage = error.response?.data?.message || 
+                        error.response?.data?.error ||
+                        error.message || 
+                        'Registration failed';
+    
+    // Create a new error with the extracted message
+    const enhancedError = new Error(errorMessage);
+    // Preserve the original response for further handling if needed
+    (enhancedError as any).response = error.response;
+    throw enhancedError;
+  }
+},
   
   // Get current user
   async getCurrentUser(): Promise<User> {

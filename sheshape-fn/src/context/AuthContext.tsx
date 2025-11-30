@@ -242,6 +242,7 @@ const login = async (email: string, password: string) => {
 };
   // Register function
   // Register function
+// Register function
 const register = async (
   username: string,
   email: string,
@@ -252,9 +253,15 @@ const register = async (
     await authService.register({ username, email, password });
     toast.success("Registration successful! Please log in.");
     router.push("/login");
-  } catch (error) {
-    console.error("Registration failed:", error);
-    toast.error("Registration failed. Please try again.");
+  } catch (error: any) {
+    // Don't log to console - just extract and show toast
+    const errorMessage = error.message || 
+                        error.response?.data?.message || 
+                        error.response?.data?.error ||
+                        "Registration failed. Please try again.";
+    
+    toast.error(errorMessage);
+    // Re-throw so RegisterForm can also handle it
     throw error;
   } finally {
     setIsLoading(false);

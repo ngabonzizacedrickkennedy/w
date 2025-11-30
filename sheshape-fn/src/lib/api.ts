@@ -242,23 +242,36 @@ export const apiHelpers = {
     );
   },
 
-  // Extract error message from API response
-  getErrorMessage(error: unknown, fallback = 'An unexpected error occurred'): string {
-    const axiosError = error as AxiosError;
+ // Extract error message from API response
+getErrorMessage(error: unknown, fallback = 'An unexpected error occurred'): string {
+  const axiosError = error as AxiosError;
+  
+  // Try to get message from response data (handles ErrorDetails structure)
+  if (axiosError.response?.data) {
+    const data = axiosError.response.data as any;
     
-    // Try to get message from response data
-    if (axiosError.response?.data) {
-      const data = axiosError.response.data as any;
-      if (data.message) return data.message;
-      if (data.error) return data.error;
-      if (typeof data === 'string') return data;
+    // Check for ErrorDetails structure (from GlobalExceptionHandler)
+    if (data.message) return data.message;
+    
+    // Check for validation errors map
+    if (typeof data === 'object' && !Array.isArray(data)) {
+      // For validation errors, return first error message
+      const firstError = Object.values(data)[0];
+      if (typeof firstError === 'string') return firstError;
     }
     
-    // Fallback to axios error message
-    if (axiosError.message) return axiosError.message;
+    // Check for direct error field
+    if (data.error) return data.error;
     
-    return fallback;
+    // If data is a string, return it
+    if (typeof data === 'string') return data;
   }
+  
+  // Fallback to axios error message
+  if (axiosError.message) return axiosError.message;
+  
+  return fallback;
+}
 };
 
 export default api;
