@@ -22,24 +22,17 @@ export function HeroSection() {
   useEffect(() => {
     const fetchData = async () => {
       try {
-        const [clientResponse, programsResponse, homeSettings] = await Promise.all([
-          fetch('http://localhost:8080/api/users/client-count'),
-          programService.getPrograms({ page: 1, limit: 1 }),
-          homeSettingsService.getHomeSettings()
-        ]);
+       const [feedbackStats, programsResponse, homeSettings] = await Promise.all([
+ feedbackService.getStats(),
+  programService.getPrograms({ page: 1, limit: 1 }),
+  homeSettingsService.getHomeSettings()
+]);
 
-        let clientCount = 0;
-        if (clientResponse.ok) {
-          const data = await clientResponse.json();
-          clientCount = data.count || 0;
-        }
-
-        setStats({
-          transformedCount: clientCount,
-          programsCount: programsResponse.totalCount || 0,
-          averageRating: 4.9
-        });
-
+setStats({
+  transformedCount: feedbackStats.transformedCount || 0,
+  programsCount: programsResponse.totalCount || 0,
+  averageRating: feedbackStats.averageRating || 4.9
+});
         if (homeSettings?.heroImageUrl) {
           setHeroImage(homeSettings.heroImageUrl);
         }
