@@ -40,7 +40,7 @@ public class CartServiceImpl implements CartService {
 
     @Override
     public CartDto addToCart(Long userId, AddToCartRequestDto request) {
-        // Validate product
+      
         Product product = productRepository.findById(request.getProductId())
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + request.getProductId()));
 
@@ -52,10 +52,10 @@ public class CartServiceImpl implements CartService {
             throw new BadRequestException("Not enough inventory available. Available: " + product.getInventoryCount());
         }
 
-        // Get or create cart
+       
         Cart cart = getOrCreateCart(userId);
 
-        // Check if item with same product AND same variant already exists
+       
         Optional<CartItem> existingItem = cartItemRepository.findByCartIdAndProductIdAndSelectedImageId(
             cart.getId(), 
             request.getProductId(),
@@ -63,7 +63,7 @@ public class CartServiceImpl implements CartService {
         );
 
         if (existingItem.isPresent()) {
-            // Update quantity for existing variant
+         
             CartItem item = existingItem.get();
             int newQuantity = item.getQuantity() + request.getQuantity();
 
@@ -76,7 +76,7 @@ public class CartServiceImpl implements CartService {
             log.info("Updated cart item quantity for user: {} product: {} color: {} new quantity: {}", 
                 userId, request.getProductId(), request.getSelectedColor(), newQuantity);
         } else {
-            // Create new cart item with variant info
+           
             CartItem cartItem = CartItem.builder()
                     .cart(cart)
                     .product(product)

@@ -17,10 +17,10 @@ import java.util.List;
 @Builder
 public class ProfileResponseDTO {
 
-    // Profile ID for response
+  
     private Long id;
 
-    // Basic Profile Information
+  
     private String firstName;
     private String lastName;
     private LocalDate dateOfBirth;
@@ -28,16 +28,16 @@ public class ProfileResponseDTO {
     private String phoneNumber;
     private String profilePictureUrl;
 
-    // Physical Attributes
+
     private Integer heightCm;
     private Double currentWeightKg;
     private Double targetWeightKg;
 
-    // Fitness Information
+  
     private FitnessLevel fitnessLevel;
     private FitnessGoal primaryGoal;
 
-    // Updated to match frontend expectations
+  
     private List<String> secondaryGoals;
     private List<String> preferredActivityTypes;
     private Integer workoutFrequency;
@@ -45,24 +45,22 @@ public class ProfileResponseDTO {
     private List<String> preferredWorkoutDays;
     private List<String> preferredWorkoutTimes;
 
-    // Health Information - Updated to List
     private List<String> dietaryRestrictions;
     private List<String> healthConditions;
     private List<String> medications;
     private String emergencyContactName;
     private String emergencyContactPhone;
 
-    // Preferences
+   
     private String timezone;
     private String language;
     private Boolean emailNotifications;
     private Boolean pushNotifications;
     private PrivacyLevel privacyLevel;
 
-    // Profile completion status
     private Boolean profileCompleted;
 
-    // Metadata
+ 
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 }

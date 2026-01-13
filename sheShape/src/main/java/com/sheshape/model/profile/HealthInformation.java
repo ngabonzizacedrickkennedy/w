@@ -23,7 +23,7 @@ public class HealthInformation {
     @Column(name = "user_id", nullable = false, unique = true)
     private Long userId;
 
-    // Store as comma-separated values in a single column but expose as List
+   
     @Column(name = "dietary_restrictions", length = 1000)
     private String dietaryRestrictionsRaw;
 
@@ -47,7 +47,7 @@ public class HealthInformation {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    // Helper methods to convert between List and String storage
+   
     @Transient
     public List<String> getDietaryRestrictions() {
         if (dietaryRestrictionsRaw == null || dietaryRestrictionsRaw.trim().isEmpty()) {

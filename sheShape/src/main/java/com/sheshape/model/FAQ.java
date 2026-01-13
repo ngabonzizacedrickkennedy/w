@@ -1,4 +1,4 @@
-// sheShape/src/main/java/com/sheshape/model/FAQ.java
+
 package com.sheshape.model;
 
 import jakarta.persistence.*;

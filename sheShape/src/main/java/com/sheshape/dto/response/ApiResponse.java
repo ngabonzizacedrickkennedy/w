@@ -1,4 +1,4 @@
-// dto/response/ApiResponse.java - Generic API Response Wrapper
+
 package com.sheshape.dto.response;
 
 import lombok.AllArgsConstructor;
@@ -24,7 +24,6 @@ public class ApiResponse<T> {
     @Builder.Default
     private LocalDateTime timestamp = LocalDateTime.now();
     
-    // Static factory methods for convenience
     public static <T> ApiResponse<T> success(T data) {
         return ApiResponse.<T>builder()
                 .success(true)

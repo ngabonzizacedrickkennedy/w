@@ -22,7 +22,7 @@ public interface NutritionPlanService {
     
     void deleteNutritionPlan(Long id);
     
-    // Methods for user-nutrition plan association
+   
     List<UserNutritionPlanDto> getUserNutritionPlans(Long userId);
     
     List<UserNutritionPlanDto> getUsersForNutritionPlan(Long planId);

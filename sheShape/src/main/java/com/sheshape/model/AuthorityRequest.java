@@ -32,21 +32,21 @@ public class AuthorityRequest {
     @Column(nullable = false)
     private RequestStatus status = RequestStatus.PENDING;
     
-    // Common fields
+ 
     @Column(columnDefinition = "TEXT")
     private String experience;
     
     @Column
     private String certificateUrl;
     
-    // Trainer specific fields
+   
     @Column
     private String fitnessImageUrl;
     
     @Column
     private String workoutVideoUrl;
     
-    // Nutritionist specific fields
+  
     @Column(columnDefinition = "TEXT")
     private String workLinks;
     

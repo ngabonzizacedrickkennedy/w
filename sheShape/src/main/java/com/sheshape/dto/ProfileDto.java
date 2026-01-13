@@ -31,7 +31,7 @@ public class ProfileDto {
 
     private LocalDateTime updatedAt;
 
-    // Constructor from Profile entity
+  
     public ProfileDto(Profile profile) {
         this.id = profile.getId();
         this.userId = profile.getUser().getId();

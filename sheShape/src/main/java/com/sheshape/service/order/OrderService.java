@@ -14,7 +14,6 @@ public interface OrderService {
 
     OrderDto checkout(Long userId, CheckoutRequestDto checkoutRequest);
     
-    // ADD THIS METHOD
     OrderDto unifiedCheckout(Long userId, UnifiedCheckoutRequestDto requestDto);
 
     OrderDto getOrderById(Long orderId);

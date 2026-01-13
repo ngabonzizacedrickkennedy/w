@@ -32,19 +32,19 @@ public class UserNutritionProfile {
     
     @Enumerated(EnumType.STRING)
     @Column(name = "nutrition_goal", nullable = false)
-    private NutritionGoal nutritionGoal; // WEIGHT_LOSS, MUSCLE_GAIN, MAINTENANCE, ATHLETIC_PERFORMANCE
+    private NutritionGoal nutritionGoal; 
     
     @Column(name = "daily_calorie_target", nullable = false)
     private Integer dailyCalorieTarget;
     
     @Column(name = "daily_protein_target")
-    private Double dailyProteinTarget; // in grams
+    private Double dailyProteinTarget; 
     
     @Column(name = "daily_carbs_target")
-    private Double dailyCarbsTarget; // in grams
+    private Double dailyCarbsTarget; 
     
     @Column(name = "daily_fats_target")
-    private Double dailyFatsTarget; // in grams
+    private Double dailyFatsTarget; 
     
     @ElementCollection
     @CollectionTable(name = "user_allergens", joinColumns = @JoinColumn(name = "profile_id"))
@@ -57,7 +57,7 @@ public class UserNutritionProfile {
     private List<String> foodDislikes = new ArrayList<>();
     
     @Column(name = "meals_per_day")
-    private Integer mealsPerDay = 3; // Default to 3 meals
+    private Integer mealsPerDay = 3;
     
     @Column(name = "include_snacks")
     private Boolean includeSnacks = false;
@@ -93,7 +93,7 @@ public class UserNutritionProfile {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
     
-    // Enums
+   
     public enum NutritionGoal {
         WEIGHT_LOSS, MUSCLE_GAIN, MAINTENANCE, ATHLETIC_PERFORMANCE
     }

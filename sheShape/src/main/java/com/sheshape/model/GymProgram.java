@@ -46,7 +46,7 @@ public class GymProgram {
     @Column(name = "is_active", nullable = false)
     private Boolean isActive = true;
 
-    // NEW FIELDS FOR CATEGORIES AND TAGS
+    
     @Enumerated(EnumType.STRING)
     @Column(name = "category")
     private ProgramCategory category;
@@ -63,7 +63,7 @@ public class GymProgram {
     @Column(name = "body_focus", length = 300)
     private String bodyFocusRaw;
 
-    // ✅ NEW: Featured image URL (stored in S3)
+   
     @Column(name = "image_url", length = 500)
     private String imageUrl;
 
@@ -96,7 +96,7 @@ public class GymProgram {
         updatedAt = LocalDateTime.now();
     }
 
-    // ENUMS
+    
     public enum DifficultyLevel {
         BEGINNER,
         INTERMEDIATE,
@@ -128,7 +128,7 @@ public class GymProgram {
         }
     }
 
-    // HELPER METHODS FOR TAGS
+    
     @Transient
     public List<String> getTags() {
         if (tagsRaw == null || tagsRaw.trim().isEmpty()) {
@@ -149,7 +149,7 @@ public class GymProgram {
         }
     }
 
-    // HELPER METHODS FOR TARGET GOALS
+   
     @Transient
     public List<String> getTargetGoals() {
         if (targetGoalsRaw == null || targetGoalsRaw.trim().isEmpty()) {
@@ -170,7 +170,7 @@ public class GymProgram {
         }
     }
 
-    // HELPER METHODS FOR EQUIPMENT NEEDED
+   
     @Transient
     public List<String> getEquipmentNeeded() {
         if (equipmentNeededRaw == null || equipmentNeededRaw.trim().isEmpty()) {
@@ -191,7 +191,7 @@ public class GymProgram {
         }
     }
 
-    // HELPER METHODS FOR BODY FOCUS
+   
     @Transient
     public List<String> getBodyFocus() {
         if (bodyFocusRaw == null || bodyFocusRaw.trim().isEmpty()) {
@@ -212,25 +212,25 @@ public class GymProgram {
         }
     }
 
-    // Helper method to add session
+   
     public void addSession(GymSession session) {
         sessions.add(session);
         session.setProgram(this);
     }
 
-    // Helper method to remove session
+   
     public void removeSession(GymSession session) {
         sessions.remove(session);
         session.setProgram(null);
     }
 
-    // Helper method to check if program matches fitness goals
+   
     public boolean matchesFitnessGoal(String fitnessGoal) {
         return getTargetGoals().contains(fitnessGoal) ||
                 (category != null && category.name().equalsIgnoreCase(fitnessGoal));
     }
 
-    // Helper method to check if program matches activity type
+    
     public boolean matchesActivityType(String activityType) {
         return getTags().stream().anyMatch(tag -> tag.equalsIgnoreCase(activityType)) ||
                 (category != null && category.name().equalsIgnoreCase(activityType));

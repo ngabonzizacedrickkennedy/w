@@ -22,10 +22,7 @@ public class NotificationService {
     
     private final NotificationRepository notificationRepository;
     private final UserRepository userRepository;
-    
-    /**
-     * Create a notification for a specific user
-     */
+
     @Transactional
     public NotificationDto createNotification(Long userId, String title, String message, 
                                              Notification.NotificationType type,
@@ -46,9 +43,7 @@ public class NotificationService {
         return NotificationDto.fromEntity(saved);
     }
     
-    /**
-     * Create notifications for multiple users (bulk)
-     */
+  
     @Transactional
     public List<NotificationDto> createBulkNotifications(List<Long> userIds, String title, String message,
                                                         Notification.NotificationType type,
@@ -75,9 +70,7 @@ public class NotificationService {
                 .collect(Collectors.toList());
     }
     
-    /**
-     * Get all notifications for a user
-     */
+   
     @Transactional(readOnly = true)
     public List<NotificationDto> getUserNotifications(Long userId) {
         User user = userRepository.findById(userId)
@@ -89,9 +82,7 @@ public class NotificationService {
                 .collect(Collectors.toList());
     }
     
-    /**
-     * Get unread notifications for a user
-     */
+ 
     @Transactional(readOnly = true)
     public List<NotificationDto> getUnreadNotifications(Long userId) {
         User user = userRepository.findById(userId)
@@ -103,9 +94,7 @@ public class NotificationService {
                 .collect(Collectors.toList());
     }
     
-    /**
-     * Get notifications with pagination
-     */
+  
     @Transactional(readOnly = true)
     public Page<NotificationDto> getUserNotificationsPaginated(Long userId, int page, int size) {
         User user = userRepository.findById(userId)
@@ -117,9 +106,7 @@ public class NotificationService {
         return notifications.map(NotificationDto::fromEntity);
     }
     
-    /**
-     * Count unread notifications for a user
-     */
+   
     @Transactional(readOnly = true)
     public Long countUnreadNotifications(Long userId) {
         User user = userRepository.findById(userId)
@@ -128,9 +115,7 @@ public class NotificationService {
         return notificationRepository.countByUserAndIsReadFalse(user);
     }
     
-    /**
-     * Mark a notification as read
-     */
+   
     @Transactional
     public NotificationDto markAsRead(Long notificationId) {
         Notification notification = notificationRepository.findById(notificationId)
@@ -141,9 +126,7 @@ public class NotificationService {
         return NotificationDto.fromEntity(updated);
     }
     
-    /**
-     * Mark all notifications as read for a user
-     */
+   
     @Transactional
     public int markAllAsRead(Long userId) {
         User user = userRepository.findById(userId)
@@ -152,17 +135,12 @@ public class NotificationService {
         return notificationRepository.markAllAsReadForUser(user, LocalDateTime.now());
     }
     
-    /**
-     * Delete a notification
-     */
+   
     @Transactional
     public void deleteNotification(Long notificationId) {
         notificationRepository.deleteById(notificationId);
     }
-    
-    /**
-     * Delete old read notifications (older than 30 days)
-     */
+  
     @Transactional
     public int cleanupOldNotifications(Long userId) {
         User user = userRepository.findById(userId)
@@ -171,12 +149,7 @@ public class NotificationService {
         LocalDateTime cutoffDate = LocalDateTime.now().minusDays(30);
         return notificationRepository.deleteOldReadNotifications(user, cutoffDate);
     }
-    
-    // ========== SPECIFIC NOTIFICATION CREATORS ==========
-    
-    /**
-     * Notify users when a new program is created
-     */
+
     @Transactional
     public void notifyNewProgramCreated(Long programId, String programTitle, List<Long> subscribedUserIds) {
         createBulkNotifications(
@@ -189,9 +162,7 @@ public class NotificationService {
         );
     }
     
-    /**
-     * Notify users when a new session is added to a program they enrolled in
-     */
+   
     @Transactional
     public void notifySessionAdded(Long programId, String programTitle, Long sessionId, 
                                    String sessionTitle, List<Long> enrolledUserIds) {
@@ -205,9 +176,7 @@ public class NotificationService {
         );
     }
     
-    /**
-     * Notify trainer when a user enrolls in their program
-     */
+   
     @Transactional
     public void notifyUserEnrolled(Long trainerId, String userName, String programTitle, Long programId) {
         createNotification(
@@ -219,10 +188,7 @@ public class NotificationService {
                 "PROGRAM"
         );
     }
-    
-    /**
-     * Notify admin when a new user registers
-     */
+   
     @Transactional
     public void notifyAdminNewUser(List<Long> adminIds, String userName, Long userId) {
         createBulkNotifications(
@@ -235,9 +201,7 @@ public class NotificationService {
         );
     }
     
-    /**
-     * Notify admin when an order is placed
-     */
+    
     @Transactional
     public void notifyAdminNewOrder(List<Long> adminIds, String orderNumber, Long orderId, String userName) {
         createBulkNotifications(

@@ -13,18 +13,14 @@ public class OrderSecurity {
     private final OrderRepository orderRepository;
     private final UserRepository userRepository;
 
-    /**
-     * Check if the authenticated user owns the order
-     */
+    
     public boolean isOrderOwner(Long orderId, String userEmail) {
         return orderRepository.findById(orderId)
                 .map(order -> order.getUser().getEmail().equals(userEmail))
                 .orElse(false);
     }
 
-    /**
-     * Check if the authenticated user owns the order by order number
-     */
+   
     public boolean isOrderOwnerByNumber(String orderNumber, String userEmail) {
         return orderRepository.findByOrderNumber(orderNumber)
                 .map(order -> order.getUser().getEmail().equals(userEmail))

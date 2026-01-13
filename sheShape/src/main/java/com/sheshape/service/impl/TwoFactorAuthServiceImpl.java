@@ -32,13 +32,12 @@ public class TwoFactorAuthServiceImpl implements TwoFactorAuthService {
         User user = userRepository.findByEmail(email)
             .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
-        // Invalidate old codes
         invalidateUserCodes(user.getId());
         
-        // Generate 6-digit code
+      
         String code = String.format("%06d", new Random().nextInt(999999));
         
-        // Save to database
+    
         TwoFactorAuth twoFactorAuth = new TwoFactorAuth();
         twoFactorAuth.setUser(user);
         twoFactorAuth.setCode(code);
@@ -46,7 +45,7 @@ public class TwoFactorAuthServiceImpl implements TwoFactorAuthService {
         twoFactorAuth.setIsUsed(false);
         twoFactorAuthRepository.save(twoFactorAuth);
         
-        // Send email
+      
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setTo(email);
@@ -76,11 +75,11 @@ public class TwoFactorAuthServiceImpl implements TwoFactorAuthService {
             return false;
         }
         
-        // Mark as used
+      
         twoFactorAuth.setIsUsed(true);
         twoFactorAuthRepository.save(twoFactorAuth);
         
-        // Update user
+      
         user.setTwoFactorVerified(true);
         userRepository.save(user);
         

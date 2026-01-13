@@ -71,7 +71,7 @@ public class ProductServiceImpl implements ProductService {
     @Override
     @Transactional
     public ProductDto createProduct(ProductDto productDto) {
-        // Create the product with basic fields
+      
         Product product = new Product();
         product.setName(productDto.getName());
         product.setDescription(productDto.getDescription());
@@ -80,23 +80,23 @@ public class ProductServiceImpl implements ProductService {
         product.setInventoryCount(productDto.getInventoryCount());
         product.setIsActive(productDto.getIsActive() != null ? productDto.getIsActive() : true);
 
-        // Add categories
+    
         if (productDto.getCategories() != null && !productDto.getCategories().isEmpty()) {
             product.setCategories(productDto.getCategories());
         }
 
-        // Save the product first to get an ID
+        
         Product savedProduct = productRepository.save(product);
 
-        // Add images if provided
+       
         if (productDto.getImages() != null && !productDto.getImages().isEmpty()) {
             List<ProductImage> productImages = new ArrayList<>();
 
-            // Flag to ensure at least one image is main
+          
             boolean hasMainImage = productDto.getImages().stream()
                     .anyMatch(ProductImageDto::isMain);
 
-            // If no image is marked as main, make the first one main
+           
             boolean makeFirstMain = !hasMainImage && !productDto.getImages().isEmpty();
 
             for (int i = 0; i < productDto.getImages().size(); i++) {
@@ -126,7 +126,7 @@ public class ProductServiceImpl implements ProductService {
         Product product = productRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
 
-        // Update basic fields
+      
         if (productDto.getName() != null) {
             product.setName(productDto.getName());
         }
@@ -151,21 +151,21 @@ public class ProductServiceImpl implements ProductService {
             product.setIsActive(productDto.getIsActive());
         }
 
-        // Update categories
+        
         if (productDto.getCategories() != null) {
             product.setCategories(productDto.getCategories());
         }
 
-        // Handle image updates if provided
+      
         if (productDto.getImages() != null) {
-            // First clear existing images if we're setting new ones
+            
             product.getImages().clear();
 
-            // Flag to ensure at least one image is main
+           
             boolean hasMainImage = productDto.getImages().stream()
                     .anyMatch(ProductImageDto::isMain);
 
-            // If no image is marked as main, make the first one main
+            
             boolean makeFirstMain = !hasMainImage && !productDto.getImages().isEmpty();
 
             for (int i = 0; i < productDto.getImages().size(); i++) {
@@ -173,7 +173,7 @@ public class ProductServiceImpl implements ProductService {
 
                 ProductImage image = new ProductImage();
                 if (imageDto.getId() != null) {
-                    // This is an existing image
+                   
                     image = productImageRepository.findById(imageDto.getId())
                             .orElse(new ProductImage());
                 }
@@ -233,7 +233,7 @@ public class ProductServiceImpl implements ProductService {
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + id));
         
         if (product.getInventoryCount() < quantity) {
-            return false; // Not enough inventory
+            return false; 
         }
         
         product.setInventoryCount(product.getInventoryCount() - quantity);
@@ -254,10 +254,9 @@ public class ProductServiceImpl implements ProductService {
         dto.setCreatedAt(product.getCreatedAt());
         dto.setUpdatedAt(product.getUpdatedAt());
 
-        // Convert categories
+       
         dto.setCategories(product.getCategories());
 
-        // Convert images
         if (product.getImages() != null && !product.getImages().isEmpty()) {
             List<ProductImageDto> imageDtos = product.getImages().stream()
                     .map(image -> {

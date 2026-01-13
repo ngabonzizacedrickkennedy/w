@@ -1,4 +1,4 @@
-// src/app/(admin)/admin/nutrition/edit/[id]/page.tsx
+
 'use client';
 
 import { use, useState, useEffect } from 'react';
@@ -25,7 +25,7 @@ import { ArrowLeft, Save } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 
-// Form schema
+
 const nutritionPlanSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().min(1, 'Description is required'),
@@ -41,7 +41,7 @@ export default function EditNutritionPlanPage({
 }: { 
   params: Promise<{ id: string }> 
 }) {
-  // Use React's `use` hook to unwrap the Promise
+ 
   const { id } = use(params);
   const router = useRouter();
   const [isLoading, setIsLoading] = useState(true);
@@ -64,7 +64,7 @@ export default function EditNutritionPlanPage({
     },
   });
 
-  // Fetch plan details
+
   useEffect(() => {
     const fetchPlanDetails = async () => {
       setIsLoading(true);

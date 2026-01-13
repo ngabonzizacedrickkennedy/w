@@ -41,7 +41,7 @@ public class AddressDto {
     @Size(max = 50, message = "Country must not exceed 50 characters")
     private String country;
 
-    // Helper method to convert to formatted address string
+   
     public String toFormattedString() {
         StringBuilder sb = new StringBuilder();
         if (firstName != null && lastName != null) {
@@ -62,14 +62,14 @@ public class AddressDto {
         return sb.toString().trim();
     }
 
-    // Helper method to create from formatted string (for reverse operation if needed)
+   
     public static AddressDto fromFormattedString(String formattedAddress) {
-        // This is a basic implementation - you might want to make it more robust
+       
         AddressDto dto = new AddressDto();
         if (formattedAddress != null && !formattedAddress.trim().isEmpty()) {
             String[] lines = formattedAddress.split("\n");
             if (lines.length > 0) {
-                // First line might contain name
+                
                 String[] nameParts = lines[0].split(" ", 2);
                 if (nameParts.length == 2) {
                     dto.setFirstName(nameParts[0]);
@@ -80,7 +80,7 @@ public class AddressDto {
                 dto.setStreet(lines[1]);
             }
             if (lines.length > 2) {
-                // Parse city, state, zip
+                
                 String cityStateZip = lines[2];
                 String[] parts = cityStateZip.split(",");
                 if (parts.length >= 2) {

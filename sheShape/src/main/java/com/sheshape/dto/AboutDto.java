@@ -11,10 +11,8 @@ import lombok.NoArgsConstructor;
 public class AboutDto {
     private Long id;
     
-    // Main Title
     private String title;
-    
-    // Hero Section
+   
     private String heroTitle;
     private String heroDescription;
     private String heroButtonText;
@@ -22,11 +20,10 @@ public class AboutDto {
     private String heroImageUrl;
     private String heroImageKey;
     
-    // Mission & Vision Section
+   
     private String mission;
     private String vision;
-    
-    // Story Section
+
     private String storyTitle;
     private String story;
     private String storyParagraph1;
@@ -37,16 +34,15 @@ public class AboutDto {
     private String storyBadgeTitle;
     private String storyBadgeSubtitle;
     
-    // Values Section
+  
     private String valuesTitle;
     private String valuesDescription;
-    
-    // Team Section
+ 
     private String teamTitle;
     private String teamSectionTitle;
     private String teamDescription;
     
-    // CTA Section
+
     private String ctaTitle;
     private String ctaDescription;
     private String ctaButton1Text;

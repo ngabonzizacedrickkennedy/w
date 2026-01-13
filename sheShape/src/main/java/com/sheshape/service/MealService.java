@@ -10,7 +10,7 @@ import java.util.List;
 
 public interface MealService {
     
-    // Meal CRUD operations
+ 
     Meal createMeal(Meal meal, Long nutritionistId);
     
     Meal updateMeal(Long mealId, Meal meal);
@@ -31,14 +31,12 @@ public interface MealService {
     
     List<Meal> searchMeals(String name, Meal.DietType dietType, Meal.MealType mealType);
     
-    // User Nutrition Profile operations
     UserNutritionProfile createOrUpdateNutritionProfile(UserNutritionProfile profile, Long userId);
     
     UserNutritionProfile getNutritionProfileByUserId(Long userId);
     
     boolean hasNutritionProfile(Long userId);
-    
-    // Daily Meal Plan generation and management
+  
     List<DailyMealPlan> generateDailyMealPlan(Long userId, LocalDate startDate, LocalDate endDate, Long nutritionPlanId);
     
     List<DailyMealPlan> getDailyMealPlan(Long userId, LocalDate date);
@@ -49,7 +47,7 @@ public interface MealService {
     
     void regenerateDailyMealPlan(Long userId, LocalDate startDate, LocalDate endDate);
     
-    // Meal Log operations
+  
     MealLog logMeal(Long userId, Long mealId, Double servings, Integer rating, String notes);
     
     MealLog logMealFromPlan(Long userId, Long dailyMealPlanId, Integer rating, String notes);
@@ -60,7 +58,7 @@ public interface MealService {
     
     List<MealLog> getTodaysMealLogs(Long userId);
     
-    // Statistics and analytics
+ 
     Integer getTodayCaloriesConsumed(Long userId);
     
     Long getCompletedMealsCount(Long userId, LocalDate startDate, LocalDate endDate);

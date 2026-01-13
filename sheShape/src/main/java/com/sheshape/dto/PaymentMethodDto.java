@@ -29,7 +29,7 @@ public class PaymentMethodDto {
         this.id = paymentMethod.getId();
         this.name = paymentMethod.getName();
         this.accountNumber = paymentMethod.getAccountNumber();
-        // Convert fileKey to full S3 URL
+   
         this.logoUrl = convertToFullUrl(paymentMethod.getLogoUrl());
         this.type = paymentMethod.getType();
         this.isActive = paymentMethod.getIsActive();
@@ -43,11 +43,11 @@ public class PaymentMethodDto {
         if (fileKey == null || fileKey.isEmpty()) {
             return null;
         }
-        // If already a full URL, return as is
+    
         if (fileKey.startsWith("http://") || fileKey.startsWith("https://")) {
             return fileKey;
         }
-        // Convert fileKey to full S3 URL (matching your S3FileStorageServiceImpl.getFileUrl())
+
         return "https://sheshape-gym.s3.eu-north-1.amazonaws.com/" + fileKey;
     }
 }

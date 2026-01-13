@@ -1,4 +1,4 @@
-// com.sheshape.dto.ProductImageDto.java
+
 package com.sheshape.dto;
 
 import com.fasterxml.jackson.annotation.JsonProperty;

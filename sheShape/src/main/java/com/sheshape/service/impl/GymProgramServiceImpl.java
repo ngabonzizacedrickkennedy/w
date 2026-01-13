@@ -209,7 +209,7 @@ public void deleteGymProgram(Long id) {
         throw new AccessDeniedException("You cannot delete this gym program");
     }
 
-    // Check if program has active enrollments BEFORE attempting deletion
+   
     List<UserGymProgram> activeEnrollments = userGymProgramRepository
             .findByProgramIdAndStatus(id, UserGymProgram.Status.ACTIVE);
     
@@ -399,7 +399,7 @@ public UserGymProgramDto purchaseGymProgram(Long userId, Long programId, Long pa
         ));
     }
 
-    // CREATE ORDER ONLY IF PAYMENT METHOD PROVIDED (not subscription)
+   
     if (paymentMethodId != null) {
         PaymentMethod paymentMethod = paymentMethodRepository.findById(paymentMethodId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));

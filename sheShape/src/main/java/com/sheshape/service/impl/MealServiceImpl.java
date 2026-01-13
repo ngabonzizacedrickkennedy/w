@@ -27,7 +27,7 @@ public class MealServiceImpl implements MealService {
     private final UserRepository userRepository;
     private final NutritionPlanRepository nutritionPlanRepository;
     
-    // ========== MEAL CRUD OPERATIONS ==========
+   
     
     @Override
     @Transactional
@@ -116,7 +116,7 @@ public class MealServiceImpl implements MealService {
         return mealRepository.searchMeals(name, dietType, mealType);
     }
     
-    // ========== USER NUTRITION PROFILE OPERATIONS ==========
+   
     
     @Override
     @Transactional
@@ -167,14 +167,13 @@ public class MealServiceImpl implements MealService {
         return nutritionProfileRepository.existsByUser_Id(userId);
     }
     
-    // ========== DAILY MEAL PLAN GENERATION ==========
     
     @Override
     @Transactional
     public List<DailyMealPlan> generateDailyMealPlan(Long userId, LocalDate startDate, LocalDate endDate, Long nutritionPlanId) {
         log.info("Generating daily meal plan for user {} from {} to {}", userId, startDate, endDate);
         
-        // Get user's nutrition profile
+     
         UserNutritionProfile profile = getNutritionProfileByUserId(userId);
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new RuntimeException("User not found"));
@@ -185,18 +184,18 @@ public class MealServiceImpl implements MealService {
                 .orElseThrow(() -> new RuntimeException("Nutrition plan not found"));
         }
         
-        // Delete existing meal plans in this date range to avoid duplicates
+       
         dailyMealPlanRepository.deleteByUser_IdAndPlanDateBetween(userId, startDate, endDate);
         
         List<DailyMealPlan> generatedPlans = new ArrayList<>();
         
-        // Calculate calorie distribution per meal
+        
         int mealsPerDay = profile.getMealsPerDay();
         int dailyCalories = profile.getDailyCalorieTarget();
         
         Map<Meal.MealType, Integer> calorieDistribution = calculateCalorieDistribution(mealsPerDay, dailyCalories, profile.getIncludeSnacks());
         
-        // Generate plan for each day
+        
         LocalDate currentDate = startDate;
         while (!currentDate.isAfter(endDate)) {
             List<DailyMealPlan> dayPlans = generateSingleDayPlan(
@@ -228,8 +227,8 @@ public class MealServiceImpl implements MealService {
             Meal.MealType mealType = entry.getKey();
             Integer targetCalories = entry.getValue();
             
-            // Find compatible meals
-            int minCalories = (int) (targetCalories * 0.8); // 20% tolerance
+          
+            int minCalories = (int) (targetCalories * 0.8); 
             int maxCalories = (int) (targetCalories * 1.2);
             
             List<Meal> compatibleMeals = mealRepository.findCompatibleMeals(
@@ -245,10 +244,10 @@ public class MealServiceImpl implements MealService {
                 continue;
             }
             
-            // Randomly select a meal (you can implement more sophisticated selection logic)
+           
             Meal selectedMeal = compatibleMeals.get(new Random().nextInt(compatibleMeals.size()));
             
-            // Create daily meal plan entry
+            
             DailyMealPlan plan = new DailyMealPlan();
             plan.setUser(user);
             plan.setMeal(selectedMeal);
@@ -271,18 +270,18 @@ public class MealServiceImpl implements MealService {
         Map<Meal.MealType, Integer> distribution = new LinkedHashMap<>();
         
         if (mealsPerDay == 3) {
-            // Traditional 3 meals: Breakfast 25%, Lunch 35%, Dinner 40%
+           
             distribution.put(Meal.MealType.BREAKFAST, (int) (dailyCalories * 0.25));
             distribution.put(Meal.MealType.LUNCH, (int) (dailyCalories * 0.35));
             distribution.put(Meal.MealType.DINNER, (int) (dailyCalories * 0.40));
         } else if (mealsPerDay == 4) {
-            // 4 meals including snack
+         
             distribution.put(Meal.MealType.BREAKFAST, (int) (dailyCalories * 0.25));
             distribution.put(Meal.MealType.LUNCH, (int) (dailyCalories * 0.30));
             distribution.put(Meal.MealType.SNACK, (int) (dailyCalories * 0.15));
             distribution.put(Meal.MealType.DINNER, (int) (dailyCalories * 0.30));
         } else {
-            // Default equal distribution
+          
             int caloriesPerMeal = dailyCalories / mealsPerDay;
             distribution.put(Meal.MealType.BREAKFAST, caloriesPerMeal);
             distribution.put(Meal.MealType.LUNCH, caloriesPerMeal);
@@ -299,7 +298,7 @@ public class MealServiceImpl implements MealService {
     private Double calculateMacroTarget(Double dailyTarget, Meal.MealType mealType, int totalMeals) {
         if (dailyTarget == null) return null;
         
-        // Simple equal distribution - can be made more sophisticated
+
         return dailyTarget / totalMeals;
     }
     
@@ -316,11 +315,11 @@ public class MealServiceImpl implements MealService {
         if (plans.isEmpty()) {
             log.warn("NO PLANS FOUND! Debugging...");
             
-            // Check if user exists
+           
             boolean userExists = userRepository.existsById(userId);
             log.warn("User {} exists: {}", userId, userExists);
             
-            // Check all plans for this user
+           
             List<DailyMealPlan> allUserPlans = dailyMealPlanRepository.findByUser_IdAndPlanDateBetween(
                 userId, date.minusDays(30), date.plusDays(30)
             );
@@ -333,7 +332,7 @@ public class MealServiceImpl implements MealService {
                     p.getMeal() != null ? p.getMeal().getName() : "NULL"));
             }
             
-            // Check if ANY plans exist for the requested date (any user)
+       
             List<DailyMealPlan> allPlansForDate = dailyMealPlanRepository.findAll().stream()
                 .filter(p -> p.getPlanDate().equals(date))
                 .collect(Collectors.toList());
@@ -370,14 +369,11 @@ public class MealServiceImpl implements MealService {
     public void regenerateDailyMealPlan(Long userId, LocalDate startDate, LocalDate endDate) {
         log.info("Regenerating meal plan for user {} from {} to {}", userId, startDate, endDate);
         
-        // Delete existing plans
         dailyMealPlanRepository.deleteByUser_IdAndPlanDateBetween(userId, startDate, endDate);
-        
-        // Generate new plans
+   
         generateDailyMealPlan(userId, startDate, endDate, null);
     }
     
-    // ========== MEAL LOG OPERATIONS ==========
     
     @Override
     @Transactional
@@ -412,12 +408,11 @@ public class MealServiceImpl implements MealService {
             throw new RuntimeException("Unauthorized: This meal plan belongs to another user");
         }
         
-        // Mark plan as completed
+      
         plan.setIsCompleted(true);
         plan.setCompletedAt(LocalDateTime.now());
         dailyMealPlanRepository.save(plan);
-        
-        // Create meal log
+       
         Meal meal = plan.getMeal();
         User user = plan.getUser();
         
@@ -454,7 +449,7 @@ public class MealServiceImpl implements MealService {
         return mealLogRepository.findTodaysMealLogs(userId);
     }
     
-    // ========== STATISTICS AND ANALYTICS ==========
+   
     
     @Override
     public Integer getTodayCaloriesConsumed(Long userId) {
@@ -488,12 +483,12 @@ public DailyMealPlan assignMealToUser(Long userId, Long mealId, LocalDate planDa
     NutritionPlan nutritionPlan = nutritionPlanRepository.findById(nutritionPlanId)
         .orElseThrow(() -> new RuntimeException("Nutrition plan not found"));
     
-    // Check if meal already assigned for this date and meal type
+
     List<DailyMealPlan> existing = dailyMealPlanRepository
         .findByUser_IdAndPlanDateAndMealType(userId, planDate, mealType);
     
     if (!existing.isEmpty()) {
-        // Update existing
+        
         DailyMealPlan existingPlan = existing.get(0);
         existingPlan.setMeal(meal);
         existingPlan.setCaloriesTarget(meal.getCalories());
@@ -504,12 +499,12 @@ public DailyMealPlan assignMealToUser(Long userId, Long mealId, LocalDate planDa
         return dailyMealPlanRepository.save(existingPlan);
     }
     
-    // Create new
+ 
     DailyMealPlan dailyPlan = new DailyMealPlan();
     dailyPlan.setUser(user);
     dailyPlan.setMeal(meal);
     dailyPlan.setPlanDate(planDate);
-    dailyPlan.setMealType(mealType); // ✅ Use the selected meal type from UI
+    dailyPlan.setMealType(mealType); 
     dailyPlan.setNutritionPlan(nutritionPlan);
     dailyPlan.setIsCompleted(false);
     dailyPlan.setCaloriesTarget(meal.getCalories());

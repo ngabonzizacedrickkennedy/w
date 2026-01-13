@@ -1,4 +1,4 @@
-// src/app/(admin)/admin/nutrition/[id]/users/page.tsx
+
 'use client';
 
 import { use, useState, useEffect } from 'react';
@@ -29,7 +29,7 @@ import Link from 'next/link';
 import { toast } from 'react-toastify';
 import { formatDate, getInitials } from '@/lib/utils';
 
-// Interface for the nutrition plan details
+
 interface NutritionPlan {
   id: number;
   title: string;
@@ -46,7 +46,7 @@ interface NutritionPlan {
   };
 }
 
-// Interface for user subscription to a nutrition plan
+
 interface UserNutritionPlan {
   id: number;
   userId: number;
@@ -71,7 +71,7 @@ export default function NutritionPlanUsersPage({
 }: { 
   params: Promise<{ id: string }> 
 }) {
-  // Use React's `use` hook to unwrap the Promise
+ 
   const { id } = use(params);
   const router = useRouter();
   const [plan, setPlan] = useState<NutritionPlan | null>(null);
@@ -79,17 +79,17 @@ export default function NutritionPlanUsersPage({
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch plan details and subscribers
+ 
   useEffect(() => {
     const fetchData = async () => {
       setIsLoading(true);
       setError(null);
       try {
-        // Fetch nutrition plan details
+        
         const planResponse = await api.get(`/api/nutrition/plans/${id}`);
         setPlan(planResponse.data);
         
-        // Fetch subscribers
+      
         const subscribersResponse = await api.get(`/api/nutrition/plans/${id}/users`);
         setSubscribers(subscribersResponse.data);
       } catch (err) {
@@ -103,7 +103,7 @@ export default function NutritionPlanUsersPage({
     fetchData();
   }, [id]);
 
-  // Update user subscription status
+ 
   const updateSubscriptionStatus = async (userId: number, currentStatus: string) => {
     const newStatus = currentStatus === 'ACTIVE' ? 'CANCELLED' : 'ACTIVE';
     
@@ -112,7 +112,7 @@ export default function NutritionPlanUsersPage({
         params: { status: newStatus }
       });
       
-      // Update local state
+     
       setSubscribers(subscribers.map(sub => 
         sub.userId === userId 
           ? { ...sub, status: newStatus }
@@ -126,7 +126,7 @@ export default function NutritionPlanUsersPage({
     }
   };
 
-  // Render loading view
+ 
   if (isLoading) {
     return (
       <div className="space-y-6">
@@ -154,7 +154,6 @@ export default function NutritionPlanUsersPage({
     );
   }
 
-  // Render error view
   if (error || !plan) {
     return (
       <div className="space-y-6">

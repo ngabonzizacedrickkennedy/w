@@ -229,7 +229,7 @@ public UserNutritionPlanDto purchaseNutritionPlan(Long userId, Long planId, Long
         log.info("User {} enrolled in nutrition plan {}", userId, planId);
     }
     
-    // CREATE ORDER ONLY IF PAYMENT METHOD PROVIDED (not subscription)
+    
     if (paymentMethodId != null) {
         PaymentMethod paymentMethod = paymentMethodRepository.findById(paymentMethodId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));

@@ -1,4 +1,4 @@
-// src/app/(admin)/admin/nutrition/page.tsx
+
 'use client';
 
 import { useState, useEffect } from 'react';
@@ -44,7 +44,7 @@ import {
 import { formatPrice } from '@/lib/utils';
 import { toast } from 'react-toastify';
 
-// Define the nutrition plan interface
+
 interface NutritionPlan {
   id: number;
   title: string;
@@ -72,7 +72,7 @@ export default function AdminNutritionPage() {
   const [activeTab, setActiveTab] = useState('all');
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch all nutrition plans
+  
   const fetchNutritionPlans = async () => {
     setIsLoading(true);
     setError(null);
@@ -88,16 +88,16 @@ export default function AdminNutritionPage() {
     }
   };
 
-  // Load plans on component mount
+
   useEffect(() => {
     fetchNutritionPlans();
   }, []);
 
-  // Filter plans based on search query and active tab
+ 
   useEffect(() => {
     let result = [...plans];
     
-    // Filter by search query
+   
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
       result = result.filter(
@@ -110,7 +110,7 @@ export default function AdminNutritionPage() {
       );
     }
     
-    // Filter by active status
+   
     if (activeTab === 'active') {
       result = result.filter(plan => plan.isActive);
     } else if (activeTab === 'inactive') {
@@ -120,7 +120,6 @@ export default function AdminNutritionPage() {
     setFilteredPlans(result);
   }, [plans, searchQuery, activeTab]);
 
-  // Toggle plan active status
   const togglePlanStatus = async (planId: number, currentStatus: boolean) => {
     try {
       const endpoint = currentStatus 
@@ -129,7 +128,7 @@ export default function AdminNutritionPage() {
       
       await api.put(endpoint);
       
-      // Update local state to reflect the change
+ 
       setPlans(plans.map(plan => 
         plan.id === planId 
           ? { ...plan, isActive: !currentStatus } 
@@ -143,7 +142,7 @@ export default function AdminNutritionPage() {
     }
   };
 
-  // Delete a plan
+ 
   const deletePlan = async (planId: number) => {
   if (!window.confirm('Are you sure you want to delete this nutrition plan? This action cannot be undone.')) {
     return;
@@ -159,7 +158,7 @@ export default function AdminNutritionPage() {
     toast.error(validationMessage);
   }
 };
-  // Render loading skeletons
+
   const renderSkeletons = () => {
     return Array(5).fill(null).map((_, index) => (
       <TableRow key={`skeleton-${index}`}>

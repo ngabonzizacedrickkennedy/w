@@ -82,7 +82,7 @@ public class Meal {
     @Column(name = "tag")
     private List<String> tags = new ArrayList<>();
     
-    // FIXED: Added @JsonIgnoreProperties to prevent infinite recursion during serialization
+   
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "created_by")
     @JsonIgnoreProperties({"enrolledPrograms", "favoritedPrograms", "purchasedProducts", "orders", 
@@ -102,7 +102,7 @@ public class Meal {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
     
-    // Enums
+   
     public enum MealType {
         BREAKFAST, LUNCH, DINNER, SNACK
     }

@@ -20,19 +20,14 @@ public class NotificationController {
     private final NotificationService notificationService;
     private final UserService userService;
     
-    /**
-     * Get all notifications for the current user
-     */
+
     @GetMapping
     public ResponseEntity<List<NotificationDto>> getCurrentUserNotifications() {
         Long userId = userService.getCurrentUser().getId();
         List<NotificationDto> notifications = notificationService.getUserNotifications(userId);
         return ResponseEntity.ok(notifications);
     }
-    
-    /**
-     * Get unread notifications for the current user
-     */
+   
     @GetMapping("/unread")
     public ResponseEntity<List<NotificationDto>> getUnreadNotifications() {
         Long userId = userService.getCurrentUser().getId();
@@ -40,9 +35,7 @@ public class NotificationController {
         return ResponseEntity.ok(notifications);
     }
     
-    /**
-     * Get notifications with pagination
-     */
+  
     @GetMapping("/paginated")
     public ResponseEntity<Page<NotificationDto>> getNotificationsPaginated(
             @RequestParam(defaultValue = "0") int page,
@@ -52,9 +45,7 @@ public class NotificationController {
         return ResponseEntity.ok(notifications);
     }
     
-    /**
-     * Count unread notifications
-     */
+    
     @GetMapping("/unread/count")
     public ResponseEntity<Map<String, Long>> countUnreadNotifications() {
         Long userId = userService.getCurrentUser().getId();
@@ -62,18 +53,13 @@ public class NotificationController {
         return ResponseEntity.ok(Map.of("unreadCount", count));
     }
     
-    /**
-     * Mark a specific notification as read
-     */
+   
     @PutMapping("/{id}/read")
     public ResponseEntity<NotificationDto> markAsRead(@PathVariable Long id) {
         NotificationDto notification = notificationService.markAsRead(id);
         return ResponseEntity.ok(notification);
     }
-    
-    /**
-     * Mark all notifications as read for current user
-     */
+  
     @PutMapping("/mark-all-read")
     public ResponseEntity<Map<String, Object>> markAllAsRead() {
         Long userId = userService.getCurrentUser().getId();
@@ -84,18 +70,14 @@ public class NotificationController {
         ));
     }
     
-    /**
-     * Delete a notification
-     */
+   
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> deleteNotification(@PathVariable Long id) {
         notificationService.deleteNotification(id);
         return ResponseEntity.noContent().build();
     }
     
-    /**
-     * Cleanup old read notifications (30+ days old)
-     */
+   
     @DeleteMapping("/cleanup")
     public ResponseEntity<Map<String, Object>> cleanupOldNotifications() {
         Long userId = userService.getCurrentUser().getId();
@@ -106,9 +88,7 @@ public class NotificationController {
         ));
     }
     
-    /**
-     * Admin endpoint: Get notifications for any user
-     */
+    
     @GetMapping("/user/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<NotificationDto>> getUserNotifications(@PathVariable Long userId) {

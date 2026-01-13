@@ -28,8 +28,7 @@ public class Product {
     
     @Column(nullable = false)
     private String name;
-    
-    // ADD THIS FIELD
+ 
     @Column(unique = true)
     private String sku;
     
@@ -73,7 +72,7 @@ public class Product {
         if (isActive == null) {
             isActive = true;
         }
-        // AUTO-GENERATE SKU IF NOT PROVIDED
+        
         if (sku == null || sku.isEmpty()) {
             sku = "PRD-" + System.currentTimeMillis();
         }

@@ -38,7 +38,7 @@ public class GymSessionDto {
     private LocalDateTime updatedAt;
     private String programTitle;
     
-    // Constructor from GymSession entity
+    
     public GymSessionDto(GymSession session) {
         this.id = session.getId();
         this.title = session.getTitle();

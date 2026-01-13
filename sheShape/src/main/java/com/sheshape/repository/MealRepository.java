@@ -19,7 +19,7 @@ public interface MealRepository extends JpaRepository<Meal, Long> {
     
     List<Meal> findByIsActiveTrue();
     
-    // FIXED: Simplified query and added LEFT JOIN FETCH for createdBy to avoid N+1 problem
+   
     @Query("SELECT m FROM Meal m LEFT JOIN FETCH m.createdBy WHERE m.createdBy.id = :nutritionistId AND m.isActive = true")
     List<Meal> findByCreatedBy_IdAndIsActiveTrue(@Param("nutritionistId") Long nutritionistId);
     

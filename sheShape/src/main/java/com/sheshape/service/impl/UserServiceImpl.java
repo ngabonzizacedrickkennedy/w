@@ -100,7 +100,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + id));
         
-        // Update fields
+       
         if (userDto.getUsername() != null) {
             user.setUsername(userDto.getUsername());
         }
@@ -113,7 +113,7 @@ public class UserServiceImpl implements UserService {
             user.setIsActive(userDto.getIsActive());
         }
         
-        // Save updated user
+        
         User updatedUser = userRepository.save(user);
         
         return new UserDto(updatedUser);
@@ -152,33 +152,33 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserDto createUser(CreateUserRequest request) {
-        // Check if username is already taken
+       
         if (userRepository.existsByUsername(request.getUsername())) {
             throw new BadRequestException("Username is already taken");
         }
 
-        // Check if email is already in use
+    
         if (userRepository.existsByEmail(request.getEmail())) {
             throw new BadRequestException("Email is already in use");
         }
 
-        // Create new user
+       
         User user = new User();
         user.setUsername(request.getUsername());
         user.setEmail(request.getEmail());
 
-        // Set password - if not provided, generate a default one or require it
+       
         if (request.getPassword() != null && !request.getPassword().trim().isEmpty()) {
             user.setPassword(passwordEncoder.encode(request.getPassword()));
         } else {
-            // You might want to generate a temporary password or require it
+           
             throw new BadRequestException("Password is required");
         }
 
         user.setIsActive(true);
         user.setProfileCompleted(false);
 
-        // Set role based on request
+      
         try {
             User.Role role = User.Role.valueOf(request.getRole().toUpperCase());
             user.setRole(role);
@@ -186,10 +186,9 @@ public class UserServiceImpl implements UserService {
             throw new BadRequestException("Invalid role: " + request.getRole());
         }
 
-        // Save user
         User savedUser = userRepository.save(user);
 
-        // *** NOTIFICATION EVENT: Publish event to notify admins about new user registration ***
+        
         String userName = savedUser.getProfile() != null ? 
                 savedUser.getProfile().getFirstName() + " " + savedUser.getProfile().getLastName() :
                 savedUser.getUsername();
@@ -254,7 +253,7 @@ public class UserServiceImpl implements UserService {
         User user = userRepository.findById(userId)
                 .orElseThrow(() -> new ResourceNotFoundException("User not found with id: " + userId));
         
-        // Validate the role
+        
         try {
             User.Role role = User.Role.valueOf(newRole.toUpperCase());
             user.setRole(role);
@@ -284,14 +283,14 @@ public List<UserDto> getAllUsersByRoleString(String role) {
 public long getActiveMembersCount() {
     Set<Long> uniqueUserIds = new HashSet<>();
     
-    // Get users enrolled in gym programs
+ 
     List<Long> gymUsers = userGymProgramRepository.findAll()
         .stream()
         .map(ugp -> ugp.getUser().getId())
         .collect(Collectors.toList());
     uniqueUserIds.addAll(gymUsers);
     
-    // Get users enrolled in nutrition plans
+    
     List<Long> nutritionUsers = userNutritionPlanRepository.findAll()
         .stream()
         .map(unp -> unp.getUser().getId())

@@ -4,7 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
-// Event for when a program is created
+
 @Data
 @AllArgsConstructor
 @NoArgsConstructor

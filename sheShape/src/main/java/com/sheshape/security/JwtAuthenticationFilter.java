@@ -57,15 +57,14 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         UserDetails userDetails = (UserDetails) authResult.getPrincipal();
         String token = jwtUtil.generateToken(userDetails);
         
-        // Get user authorities (roles)
+     
         String authorities = userDetails.getAuthorities().stream()
                 .map(GrantedAuthority::getAuthority)
                 .collect(Collectors.joining(","));
         
-        // Create auth response
-        AuthDTO.AuthResponse authResponse = new AuthDTO.AuthResponse(token, authorities);
         
-        // Write response
+        AuthDTO.AuthResponse authResponse = new AuthDTO.AuthResponse(token, authorities);
+    
         response.setContentType("application/json");
         response.getWriter().write(new ObjectMapper().writeValueAsString(authResponse));
     }
@@ -77,12 +76,11 @@ public class JwtAuthenticationFilter extends UsernamePasswordAuthenticationFilte
         
         response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
         response.setContentType("application/json");
-        
-        // Create error response
+       
         Map<String, String> errorDetails = new HashMap<>();
         errorDetails.put("message", "Authentication failed: " + failed.getMessage());
         
-        // Write response
+ 
         response.getWriter().write(new ObjectMapper().writeValueAsString(errorDetails));
     }
 }

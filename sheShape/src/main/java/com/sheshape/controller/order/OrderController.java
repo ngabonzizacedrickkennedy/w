@@ -28,9 +28,7 @@ public class OrderController {
     private final OrderService orderService;
     private final UserService userService;
 
-    /**
-     * Checkout - Create order from cart
-     */
+   
     @PostMapping("/checkout")
     public ResponseEntity<OrderDto> checkout(@Valid @RequestBody CheckoutRequestDto checkoutRequest) {
         Long userId = userService.getCurrentUser().getId();
@@ -38,9 +36,7 @@ public class OrderController {
         return ResponseEntity.status(HttpStatus.CREATED).body(order);
     }
 
-    /**
-     * Get current user's orders
-     */
+  
     @GetMapping("/my-orders")
     public ResponseEntity<Page<OrderDto>> getMyOrders(
             @RequestParam(defaultValue = "0") int page,
@@ -57,9 +53,7 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
-    /**
-     * Get current user's recent orders
-     */
+   
     @GetMapping("/my-orders/recent")
     public ResponseEntity<List<OrderDto>> getMyRecentOrders(
             @RequestParam(defaultValue = "5") int limit) {
@@ -68,9 +62,7 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
-    /**
-     * Get order by ID (user can only access their own orders)
-     */
+   
     @GetMapping("/{orderId}")
     @PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOrderOwner(#orderId, authentication.name)")
     public ResponseEntity<OrderDto> getOrderById(@PathVariable Long orderId) {
@@ -78,9 +70,6 @@ public class OrderController {
         return ResponseEntity.ok(order);
     }
 
-    /**
-     * Get order by order number
-     */
     @GetMapping("/number/{orderNumber}")
     @PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOrderOwnerByNumber(#orderNumber, authentication.name)")
     public ResponseEntity<OrderDto> getOrderByNumber(@PathVariable String orderNumber) {
@@ -88,9 +77,6 @@ public class OrderController {
         return ResponseEntity.ok(order);
     }
 
-    /**
-     * Cancel order (user can only cancel their own orders)
-     */
     @PutMapping("/{orderId}/cancel")
     @PreAuthorize("hasRole('ADMIN') or @orderSecurity.isOrderOwner(#orderId, authentication.name)")
     public ResponseEntity<OrderDto> cancelOrder(
@@ -100,11 +86,7 @@ public class OrderController {
         return ResponseEntity.ok(order);
     }
 
-    // Admin-only endpoints
-
-    /**
-     * Get all orders (admin only)
-     */
+   
     @GetMapping("/all")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<OrderDto>> getAllOrders(
@@ -121,9 +103,7 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
-    /**
-     * Get orders by status (admin only)
-     */
+  
     @GetMapping("/status/{status}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<OrderDto>> getOrdersByStatus(
@@ -136,9 +116,7 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
-    /**
-     * Get user's orders by user ID (admin only)
-     */
+  
     @GetMapping("/user/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Page<OrderDto>> getUserOrders(
@@ -151,9 +129,7 @@ public class OrderController {
         return ResponseEntity.ok(orders);
     }
 
-    /**
-     * Update order status (admin only)
-     */
+   
     @PutMapping("/{orderId}/status")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<OrderDto> updateOrderStatus(
@@ -163,9 +139,7 @@ public class OrderController {
         return ResponseEntity.ok(order);
     }
 
-    /**
-     * Update payment status (admin only)
-     */
+ 
     @PutMapping("/{orderId}/payment-status")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<OrderDto> updatePaymentStatus(
@@ -175,9 +149,7 @@ public class OrderController {
         return ResponseEntity.ok(order);
     }
 
-    /**
-     * Cancel order (admin can cancel any order)
-     */
+    
     @PutMapping("/{orderId}/admin-cancel")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<OrderDto> adminCancelOrder(

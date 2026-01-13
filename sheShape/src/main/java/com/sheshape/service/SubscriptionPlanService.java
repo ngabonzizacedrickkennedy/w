@@ -42,7 +42,7 @@ public class SubscriptionPlanService {
             return plan.getPrice();
         }
         
-        // Fallback to hardcoded prices if not found in DB
+        
         return "MONTHLY".equalsIgnoreCase(planType) 
                 ? new BigDecimal("19.00") 
                 : new BigDecimal("149.00");
@@ -65,7 +65,7 @@ public class SubscriptionPlanService {
     
     @Transactional
     public void initializePlans() {
-        // Initialize MONTHLY plan if not exists
+       
         if (subscriptionPlanRepository.findByPlanType(SubscriptionPlan.PlanType.MONTHLY).isEmpty()) {
             SubscriptionPlan monthly = new SubscriptionPlan();
             monthly.setPlanType(SubscriptionPlan.PlanType.MONTHLY);
@@ -76,7 +76,7 @@ public class SubscriptionPlanService {
             log.info("Initialized MONTHLY subscription plan");
         }
         
-        // Initialize ANNUAL plan if not exists
+      
         if (subscriptionPlanRepository.findByPlanType(SubscriptionPlan.PlanType.ANNUAL).isEmpty()) {
             SubscriptionPlan annual = new SubscriptionPlan();
             annual.setPlanType(SubscriptionPlan.PlanType.ANNUAL);

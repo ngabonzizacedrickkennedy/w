@@ -41,7 +41,7 @@ public class ProductDto {
 
     private Set<String> categories = new HashSet<>();
 
-    // Instead of single imageUrl, use List of images
+  
     private List<ProductImageDto> images = new ArrayList<>();
 
      @JsonProperty("active")
@@ -51,7 +51,7 @@ public class ProductDto {
     
     private LocalDateTime updatedAt;
 
-    // Constructor from Product entity
+    
     public ProductDto(Product product) {
         this.id = product.getId();
         this.name = product.getName();
@@ -63,12 +63,12 @@ public class ProductDto {
         this.createdAt = product.getCreatedAt();
         this.updatedAt = product.getUpdatedAt();
 
-        // Convert categories
+       
         if (product.getCategories() != null) {
             this.categories = new HashSet<>(product.getCategories());
         }
 
-        // Convert images
+       
         if (product.getImages() != null && !product.getImages().isEmpty()) {
             this.images = product.getImages().stream()
                     .map(image -> {

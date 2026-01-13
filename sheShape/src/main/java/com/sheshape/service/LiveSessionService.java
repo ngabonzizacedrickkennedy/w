@@ -62,7 +62,7 @@ public class LiveSessionService {
         session.setStatus(LiveSession.SessionStatus.ENDED);
         session.setEndTime(LocalDateTime.now());
         
-        // Mark all viewers as left
+      
         List<LiveSessionViewer> activeViewers = viewerRepository.findActiveViewersBySessionId(sessionId);
         activeViewers.forEach(viewer -> viewer.setLeftAt(LocalDateTime.now()));
         viewerRepository.saveAll(activeViewers);
@@ -109,7 +109,7 @@ public class LiveSessionService {
         LiveSession session = liveSessionRepository.findById(sessionId)
             .orElseThrow(() -> new RuntimeException("Live session not found"));
         
-        // Check if already viewing
+      
         if (viewerRepository.findActiveViewerBySessionAndUser(sessionId, user.getId()).isEmpty()) {
             LiveSessionViewer viewer = new LiveSessionViewer();
             viewer.setSession(session);

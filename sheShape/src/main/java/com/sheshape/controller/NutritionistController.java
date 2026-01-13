@@ -39,17 +39,17 @@ public class NutritionistController {
     public ResponseEntity<List<UserNutritionPlanDto>> getNutritionistClients() {
         Long nutritionistId = userService.getCurrentUser().getId();
         
-        // Get all plans by this nutritionist
+      
         var plans = nutritionPlanService.getNutritionPlansByNutritionist(nutritionistId);
         
-        // Collect all clients from all plans
+        
         List<UserNutritionPlanDto> allClients = new ArrayList<>();
         for (var plan : plans) {
             List<UserNutritionPlanDto> planClients = nutritionPlanService.getUsersForNutritionPlan(plan.getId());
             allClients.addAll(planClients);
         }
         
-        // Remove duplicates based on userId and sort by purchase date
+
         Map<Long, UserNutritionPlanDto> uniqueClients = new LinkedHashMap<>();
         allClients.stream()
                 .sorted(Comparator.comparing(UserNutritionPlanDto::getPurchaseDate).reversed())
@@ -62,17 +62,17 @@ public class NutritionistController {
     public ResponseEntity<Map<String, Object>> getNutritionistAnalytics() {
         Long nutritionistId = userService.getCurrentUser().getId();
         
-        // Get all plans by this nutritionist
+        
         var plans = nutritionPlanService.getNutritionPlansByNutritionist(nutritionistId);
         
-        // Initialize analytics data
+       
         Map<String, Object> analytics = new HashMap<>();
         
-        // Basic stats
+      
         int totalPlans = plans.size();
         int activePlans = (int) plans.stream().filter(p -> p.getIsActive()).count();
         
-        // Get all clients across all plans
+       
         List<UserNutritionPlanDto> allClients = new ArrayList<>();
         BigDecimal totalRevenue = BigDecimal.ZERO;
         int activeSubscribers = 0;
@@ -81,7 +81,7 @@ public class NutritionistController {
             List<UserNutritionPlanDto> planClients = nutritionPlanService.getUsersForNutritionPlan(plan.getId());
             allClients.addAll(planClients);
             
-            // Calculate revenue from active subscriptions
+           
             long activeClientsForPlan = planClients.stream()
                     .filter(c -> "ACTIVE".equals(c.getStatus()))
                     .count();
@@ -92,23 +92,21 @@ public class NutritionistController {
             );
         }
         
-        // Get total meals created
+       
         int totalMeals = mealService.getMealsByNutritionist(nutritionistId).size();
         
-        // Calculate growth trends (last 6 months)
+       
         List<Map<String, Object>> monthlyGrowth = calculateMonthlyGrowth(allClients);
         
-        // Plan performance
+    
         List<Map<String, Object>> planPerformance = calculatePlanPerformance(plans);
         
-        // Client status distribution
         Map<String, Long> clientStatusDistribution = allClients.stream()
                 .collect(Collectors.groupingBy(
                         UserNutritionPlanDto::getStatus,
                         Collectors.counting()
                 ));
-        
-        // Populate analytics response
+   
         analytics.put("totalPlans", totalPlans);
         analytics.put("activePlans", activePlans);
         analytics.put("totalSubscribers", activeSubscribers);
@@ -124,7 +122,7 @@ public class NutritionistController {
     private List<Map<String, Object>> calculateMonthlyGrowth(List<UserNutritionPlanDto> clients) {
         List<Map<String, Object>> monthlyGrowth = new ArrayList<>();
         
-        // Get last 6 months
+        
         LocalDate now = LocalDate.now();
         for (int i = 5; i >= 0; i--) {
             YearMonth month = YearMonth.from(now.minusMonths(i));
@@ -170,7 +168,7 @@ public class NutritionistController {
             performance.add(planData);
         }
         
-        // Sort by subscribers descending
+     
         performance.sort((a, b) -> 
                 Long.compare((Long) b.get("subscribers"), (Long) a.get("subscribers"))
         );

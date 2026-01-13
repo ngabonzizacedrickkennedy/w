@@ -34,7 +34,7 @@ public class Cart {
     private List<CartItem> items = new ArrayList<>();
 
     @Column(name = "session_id")
-    private String sessionId; // For guest users
+    private String sessionId; 
 
     @CreatedDate
     @Column(name = "created_at", updatable = false)
@@ -55,7 +55,7 @@ public class Cart {
         updatedAt = LocalDateTime.now();
     }
 
-    // Helper methods
+    
     public void addItem(CartItem item) {
         items.add(item);
         item.setCart(this);

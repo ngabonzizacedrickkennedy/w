@@ -33,7 +33,7 @@ public class MealLog {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "daily_meal_plan_id")
     @JsonIgnoreProperties({"user", "meal", "nutritionPlan", "hibernateLazyInitializer", "handler"})
-    private DailyMealPlan dailyMealPlan; // Reference to the planned meal if it was from a plan
+    private DailyMealPlan dailyMealPlan;
     
     @CreationTimestamp
     @Column(name = "consumed_at", nullable = false)
@@ -55,7 +55,7 @@ public class MealLog {
     private Double fatsConsumed;
     
     @Column(name = "rating")
-    private Integer rating; // 1-5 stars
+    private Integer rating; 
     
     @Column(columnDefinition = "TEXT")
     private String notes;

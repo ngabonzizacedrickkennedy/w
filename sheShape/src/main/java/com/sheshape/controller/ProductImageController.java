@@ -30,9 +30,6 @@ public class ProductImageController {
         this.fileStorageService = fileStorageService;
     }
 
-    /**
-     * Get all images for a product
-     */
     @GetMapping("/{productId}/images")
     public ResponseEntity<List<ProductImageDto>> getProductImages(@PathVariable Long productId) {
         List<ProductImage> images = productImageService.getProductImages(productId);
@@ -43,41 +40,37 @@ public class ProductImageController {
         return ResponseEntity.ok(imageDtos);
     }
 
-    /**
-     * Add a new image to a product
-     */
+    
     @PostMapping("/{productId}/images")
     public ResponseEntity<ProductImageDto> addProductImage(
             @PathVariable Long productId,
             @RequestParam("image") MultipartFile file,
             @RequestParam(value = "isMain", defaultValue = "false") boolean isMain) {
         
-        // Validate file
+       
         if (file.isEmpty()) {
             return ResponseEntity.badRequest().build();
         }
         
-        // Validate file type
+       
         String contentType = file.getContentType();
         if (contentType == null || !contentType.startsWith("image/")) {
             return ResponseEntity.badRequest().build();
         }
         
-        // Upload file to S3
+      
         String fileKey = fileStorageService.uploadFile(file, PRODUCT_IMAGES_DIRECTORY);
         
-        // Get the file URL
+     
         String imageUrl = fileStorageService.getFileUrl(fileKey);
         
-        // Add image to product
+     
         ProductImage productImage = productImageService.addProductImage(productId, imageUrl, fileKey, isMain);
         
         return ResponseEntity.ok(convertToDto(productImage));
     }
 
-    /**
-     * Update image properties
-     */
+   
     @PutMapping("/images/{imageId}")
     public ResponseEntity<ProductImageDto> updateProductImage(
             @PathVariable Long imageId,
@@ -91,18 +84,13 @@ public class ProductImageController {
         return ResponseEntity.ok(convertToDto(updatedImage));
     }
 
-    /**
-     * Set an image as the main image
-     */
+   
     @PutMapping("/images/{imageId}/main")
     public ResponseEntity<ProductImageDto> setMainImage(@PathVariable Long imageId) {
         ProductImage mainImage = productImageService.setMainImage(imageId);
         return ResponseEntity.ok(convertToDto(mainImage));
     }
 
-    /**
-     * Update the order of images
-     */
     @PutMapping("/{productId}/images/reorder")
     public ResponseEntity<Map<String, String>> reorderImages(
             @PathVariable Long productId,
@@ -126,18 +114,14 @@ public class ProductImageController {
         return ResponseEntity.ok(response);
     }
 
-    /**
-     * Delete an image
-     */
+  
     @DeleteMapping("/images/{imageId}")
     public ResponseEntity<Void> deleteProductImage(@PathVariable Long imageId) {
         productImageService.deleteProductImage(imageId);
         return ResponseEntity.noContent().build();
     }
 
-    /**
-     * Convert entity to DTO
-     */
+   
     private ProductImageDto convertToDto(ProductImage image) {
         ProductImageDto dto = new ProductImageDto();
         dto.setId(image.getId());

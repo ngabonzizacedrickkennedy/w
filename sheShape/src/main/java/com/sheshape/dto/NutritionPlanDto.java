@@ -41,7 +41,7 @@ public class NutritionPlanDto {
     
     private LocalDateTime updatedAt;
     
-    // Constructor from NutritionPlan entity
+
     public NutritionPlanDto(NutritionPlan plan) {
         this.id = plan.getId();
         this.title = plan.getTitle();

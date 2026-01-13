@@ -20,11 +20,11 @@ public class About {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    // Main Title
+   
     @Column(columnDefinition = "TEXT")
     private String title;
     
-    // Hero Section
+   
     @Column(nullable = false)
     private String heroTitle;
     
@@ -43,14 +43,14 @@ public class About {
     @Column(name = "hero_image_key")
     private String heroImageKey;
     
-    // Mission & Vision Section
+   
     @Column(columnDefinition = "TEXT")
     private String mission;
     
     @Column(columnDefinition = "TEXT")
     private String vision;
     
-    // Our Story Section
+    
     @Column(name = "story_title")
     private String storyTitle;
     
@@ -78,14 +78,14 @@ public class About {
     @Column(name = "story_badge_subtitle")
     private String storyBadgeSubtitle;
     
-    // Values Section
+  
     @Column(name = "values_title")
     private String valuesTitle;
     
     @Column(name = "values_description")
     private String valuesDescription;
     
-    // Team Section
+   
     @Column(name = "team_title")
     private String teamTitle;
     
@@ -95,7 +95,7 @@ public class About {
     @Column(name = "team_description")
     private String teamDescription;
     
-    // CTA Section
+  
     @Column(name = "cta_title")
     private String ctaTitle;
     

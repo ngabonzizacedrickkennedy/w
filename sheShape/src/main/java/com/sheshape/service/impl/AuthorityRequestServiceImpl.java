@@ -37,13 +37,13 @@ public class AuthorityRequestServiceImpl implements AuthorityRequestService {
         User user = userRepository.findById(userId)
             .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
-        // Check if user already has pending request
+        
         authorityRequestRepository.findByUserIdAndStatus(userId, AuthorityRequest.RequestStatus.PENDING)
             .ifPresent(req -> {
                 throw new BadRequestException("You already have a pending authority request");
             });
         
-        // Validate requested role
+        
         AuthorityRequest.RequestedRole requestedRole;
         try {
             requestedRole = AuthorityRequest.RequestedRole.valueOf(dto.getRequestedRole().toUpperCase());
@@ -51,7 +51,7 @@ public class AuthorityRequestServiceImpl implements AuthorityRequestService {
             throw new BadRequestException("Invalid role: " + dto.getRequestedRole());
         }
         
-        // Validate required fields based on role
+       
         if (requestedRole == AuthorityRequest.RequestedRole.NUTRITIONIST) {
             if (dto.getCertificateUrl() == null || dto.getCertificateUrl().isEmpty()) {
                 throw new BadRequestException("Certificate is mandatory for nutritionist role");
@@ -70,7 +70,7 @@ public class AuthorityRequestServiceImpl implements AuthorityRequestService {
         
         AuthorityRequest saved = authorityRequestRepository.save(request);
         
-        // Update user flag
+        
         user.setAuthorityRequestSubmitted(true);
         userRepository.save(user);
         
@@ -107,14 +107,14 @@ public class AuthorityRequestServiceImpl implements AuthorityRequestService {
         
         User user = request.getUser();
         
-        // Update user role
+        
         User.Role newRole = request.getRequestedRole() == AuthorityRequest.RequestedRole.TRAINER 
             ? User.Role.TRAINER 
             : User.Role.NUTRITIONIST;
         
         user.setRole(newRole);
         
-        // Update authorities
+       
         Set<Authority> authorities = new HashSet<>();
         String roleName = "ROLE_" + newRole.name();
         
@@ -129,7 +129,7 @@ public class AuthorityRequestServiceImpl implements AuthorityRequestService {
         
         userRepository.save(user);
         
-        // Update request status
+  
         request.setStatus(AuthorityRequest.RequestStatus.APPROVED);
         request.setReviewedAt(LocalDateTime.now());
         request.setReviewedBy(adminId);
@@ -156,7 +156,7 @@ public class AuthorityRequestServiceImpl implements AuthorityRequestService {
         request.setReviewedBy(adminId);
         request.setAdminComment(comment);
         
-        // Reset user flag
+       
         User user = request.getUser();
         user.setAuthorityRequestSubmitted(false);
         userRepository.save(user);

@@ -1,4 +1,4 @@
-// com.sheshape.service.FileStorageService.java
+
 package com.sheshape.service;
 
 import org.springframework.web.multipart.MultipartFile;

@@ -1,4 +1,4 @@
-// src/app/(admin)/admin/analytics/page.tsx
+
 'use client';
 
 import { useState, useEffect, JSX } from 'react';
@@ -16,7 +16,7 @@ import { DateRangePicker } from '@/components/admin/analytics/DateRangePicker';
 import { DateRange } from 'react-day-picker';
 import { generateMockAnalyticsData } from '@/services/analyticsMockServices';
 
-// Extended interface to match what the mock service actually returns
+
 interface ExtendedAnalyticsData {
   userMetrics: {
     totalUsers: number;
@@ -83,9 +83,9 @@ export default function AnalyticsDashboard(): JSX.Element {
     to: new Date() 
   });
   
-  // Handle date range changes safely
+ 
   const handleDateRangeChange = (range: DateRange): void => {
-    // Ensure we always have from/to dates by using defaults when undefined
+    
     setDateRange({
       from: range.from || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
       to: range.to || new Date()
@@ -96,16 +96,15 @@ export default function AnalyticsDashboard(): JSX.Element {
     const fetchAnalytics = async (): Promise<void> => {
       setIsLoading(true);
       try {
-        // In a real app, this would be an API call
-        // For now, using our mock service to generate data
+      
         setTimeout(() => {
-          // Ensure we have defined dates before calling the function
+          
           const from = dateRange.from || new Date(Date.now() - 30 * 24 * 60 * 60 * 1000);
           const to = dateRange.to || new Date();
           const data = generateMockAnalyticsData(from, to) as ExtendedAnalyticsData;
           setAnalyticsData(data);
           setIsLoading(false);
-        }, 800); // Simulate API delay
+        }, 800); 
       } catch (error: unknown) {
         console.error('Failed to fetch analytics data:', error);
         setIsLoading(false);

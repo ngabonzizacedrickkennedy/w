@@ -40,7 +40,7 @@ public class ProductImage {
     @Column(name = "created_at", updatable = false)
     private LocalDateTime createdAt;
     
-    // Getters and setters...
+    
     
     @PrePersist
     protected void onCreate() {

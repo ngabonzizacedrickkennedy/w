@@ -26,11 +26,11 @@ public interface FitnessProfileRepository extends JpaRepository<FitnessProfile, 
     @Query("SELECT fp FROM FitnessProfile fp WHERE fp.primaryGoal = :goal")
     List<FitnessProfile> findByPrimaryGoal(@Param("goal") FitnessGoal goal);
 
-    // Fixed query to use the correct field name
+  
     @Query("SELECT fp FROM FitnessProfile fp WHERE fp.workoutFrequency >= :minFrequency")
     List<FitnessProfile> findByMinWorkoutFrequency(@Param("minFrequency") Integer minFrequency);
 
-    // Additional queries using the new field names
+ 
     @Query("SELECT fp FROM FitnessProfile fp WHERE fp.workoutDuration >= :minDuration")
     List<FitnessProfile> findByMinWorkoutDuration(@Param("minDuration") Integer minDuration);
 

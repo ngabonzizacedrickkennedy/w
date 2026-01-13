@@ -26,7 +26,7 @@ export default function BlogEditPage({
 }: { 
   params: Promise<{ action: string; id: string }> 
 }) {
-  // Use React's `use` hook to unwrap the Promise
+ 
   const { action, id } = use(params);
   const isEditing = action === 'edit';
   const postId = isEditing ? parseInt(id) : null;
@@ -45,7 +45,7 @@ export default function BlogEditPage({
   
   const router = useRouter();
 
-  // Fetch blog post if editing
+  
   useEffect(() => {
     const fetchBlogPost = async () => {
       if (!isEditing) return;
@@ -66,17 +66,17 @@ export default function BlogEditPage({
     fetchBlogPost();
   }, [isEditing, postId, router]);
 
-  // Handle form input changes
+ 
   const handleInputChange = (field: keyof BlogPost, value: string | boolean) => {
     setBlogPost((prev) => ({ ...prev, [field]: value }));
   };
 
-  // Handle image upload
+  
   const handleImageUpload = (imageUrl: string) => {
     handleInputChange('imageUrl', imageUrl);
   };
 
-  // Save blog post
+
   const saveBlogPost = async (publish: boolean = false) => {
     if (!blogPost.title || !blogPost.content) {
       toast.error('Title and content are required');
@@ -86,7 +86,7 @@ export default function BlogEditPage({
     try {
       setIsSaving(true);
       
-      // Set publish status if requested
+     
       if (publish) {
         blogPost.isPublished = true;
       }
@@ -101,13 +101,13 @@ export default function BlogEditPage({
       
       toast.success(`Blog post ${isEditing ? 'updated' : 'created'} successfully`);
       
-      // Publish if needed (for existing posts)
+     
       if (publish && isEditing && !blogPost.isPublished) {
         await api.put(`/api/blog/posts/${postId}/publish`);
         toast.success('Blog post published');
       }
       
-      // Redirect to blog listing
+     
       router.push('/admin/blog');
     } catch (error) {
       console.error('Failed to save blog post:', error);
@@ -117,10 +117,9 @@ export default function BlogEditPage({
     }
   };
 
-  // Preview blog post
+ 
   const previewBlogPost = () => {
-    // For a real implementation, this might save a draft and then open a preview page
-    // For now, we'll just show a toast message
+ 
     toast.info('Preview functionality will be available soon');
   };
 

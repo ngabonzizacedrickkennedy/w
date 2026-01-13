@@ -20,9 +20,7 @@ public class CartController {
     private final CartService cartService;
     private final UserService userService;
 
-    /**
-     * Get current user's cart
-     */
+  
     @GetMapping
     public ResponseEntity<CartDto> getUserCart() {
         Long userId = userService.getCurrentUser().getId();
@@ -30,9 +28,7 @@ public class CartController {
         return ResponseEntity.ok(cart);
     }
 
-    /**
-     * Add item to cart (requires authentication)
-     */
+    
     @PostMapping("/add")
     public ResponseEntity<CartDto> addToCart(@Valid @RequestBody AddToCartRequestDto request) {
         Long userId = userService.getCurrentUser().getId();
@@ -40,9 +36,7 @@ public class CartController {
         return ResponseEntity.ok(cart);
     }
 
-    /**
-     * Update item quantity in cart
-     */
+   
     @PutMapping("/items/{productId}")
     public ResponseEntity<CartDto> updateCartItemQuantity(
             @PathVariable Long productId,
@@ -52,9 +46,6 @@ public class CartController {
         return ResponseEntity.ok(cart);
     }
 
-    /**
-     * Remove item from cart
-     */
     @DeleteMapping("/items/{productId}")
     public ResponseEntity<CartDto> removeFromCart(@PathVariable Long productId) {
         Long userId = userService.getCurrentUser().getId();
@@ -62,9 +53,7 @@ public class CartController {
         return ResponseEntity.ok(cart);
     }
 
-    /**
-     * Clear entire cart
-     */
+    
     @DeleteMapping("/clear")
     public ResponseEntity<Map<String, String>> clearCart() {
         Long userId = userService.getCurrentUser().getId();
@@ -72,9 +61,7 @@ public class CartController {
         return ResponseEntity.ok(Map.of("message", "Cart cleared successfully"));
     }
 
-    /**
-     * Get cart items count
-     */
+    
     @GetMapping("/count")
     public ResponseEntity<Map<String, Integer>> getCartItemsCount() {
         Long userId = userService.getCurrentUser().getId();
@@ -82,9 +69,6 @@ public class CartController {
         return ResponseEntity.ok(Map.of("count", count));
     }
 
-    /**
-     * Validate cart
-     */
     @GetMapping("/validate")
     public ResponseEntity<Map<String, Boolean>> validateCart() {
         Long userId = userService.getCurrentUser().getId();
@@ -92,11 +76,8 @@ public class CartController {
         return ResponseEntity.ok(Map.of("valid", isValid));
     }
 
-    // Admin endpoints
+   
 
-    /**
-     * Get user's cart by user ID (admin only)
-     */
     @GetMapping("/user/{userId}")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<CartDto> getUserCartById(@PathVariable Long userId) {
@@ -104,9 +85,7 @@ public class CartController {
         return ResponseEntity.ok(cart);
     }
 
-    /**
-     * Clear user's cart by user ID (admin only)
-     */
+  
     @DeleteMapping("/user/{userId}/clear")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<Map<String, String>> clearUserCart(@PathVariable Long userId) {

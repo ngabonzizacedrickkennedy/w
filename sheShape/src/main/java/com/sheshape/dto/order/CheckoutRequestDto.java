@@ -1,4 +1,4 @@
-// File 1: CheckoutRequestDto.java
+
 package com.sheshape.dto.order;
 
 import com.sheshape.model.order.Order;
@@ -25,6 +25,6 @@ public class CheckoutRequestDto {
 
     private String customerNotes;
 
-    // Payment details (will be encrypted/secured in real implementation)
+   
     private PaymentDetailsDto paymentDetails;
 }

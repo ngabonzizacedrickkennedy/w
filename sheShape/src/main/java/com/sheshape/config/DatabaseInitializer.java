@@ -48,7 +48,7 @@ public class DatabaseInitializer implements CommandLineRunner {
     }
 
     private void initializeDefaultUsers() {
-        // ONLY CREATE ADMIN USER
+
         if (!userRepository.existsByUsername("admin")) {
             createAdminUser();
         }

@@ -226,14 +226,13 @@ public class GymProgramController {
             throw new BadRequestException("Active subscription required");
         }
         
-        // This endpoint bypasses payment - subscription users get free access
-        // Call the old method signature that doesn't require payment details
+        
         UserGymProgramDto enrollment = gymProgramService.purchaseGymProgram(
             currentUser.getId(), 
             programId,
-            null,  // No payment method needed
-            null,  // No account number needed
-            null,  // No reference needed
+            null,  
+            null,  
+            null,  
             "Enrolled via active subscription"
         );
         

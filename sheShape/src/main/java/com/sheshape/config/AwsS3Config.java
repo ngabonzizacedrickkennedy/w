@@ -1,4 +1,4 @@
-// com.sheshape.config.AwsS3Config.java
+
 package com.sheshape.config;
 
 import org.springframework.beans.factory.annotation.Value;

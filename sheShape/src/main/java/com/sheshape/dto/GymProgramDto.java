@@ -61,10 +61,10 @@ public class GymProgramDto {
 
     private LocalDateTime updatedAt;
 
-    // ADD THIS FIELD
+ 
     private Integer enrolledCount;
 
-    // Constructor from GymProgram entity
+  
     public GymProgramDto(GymProgram program) {
         this.id = program.getId();
         this.title = program.getTitle();
@@ -77,14 +77,14 @@ public class GymProgramDto {
         this.createdAt = program.getCreatedAt();
         this.updatedAt = program.getUpdatedAt();
 
-        // Set category
+      
         if (program.getCategory() != null) {
             this.category = program.getCategory().name();
         }
 
         this.imageUrl = program.getImageUrl();
 
-        // Set lists using helper methods
+     
         this.tags = program.getTags();
         this.targetGoals = program.getTargetGoals();
         this.equipmentNeeded = program.getEquipmentNeeded();
@@ -100,7 +100,6 @@ public class GymProgramDto {
                     .collect(Collectors.toList());
         }
 
-        // Initialize enrolledCount to 0 - will be set by service layer
         this.enrolledCount = 0;
     }
 }

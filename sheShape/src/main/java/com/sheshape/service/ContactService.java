@@ -11,7 +11,7 @@ public interface ContactService {
     List<FAQDto> getAllFAQs();
     List<FAQDto> getFAQsByCategory(String category);
     
-    // New methods
+ 
     List<ContactMessageDto> getAllMessages();
     List<ContactMessageDto> getUnreadMessages();
     ContactMessageDto markMessageAsRead(Long messageId);

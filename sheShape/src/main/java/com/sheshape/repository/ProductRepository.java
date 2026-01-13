@@ -15,12 +15,12 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     Page<Product> findByIsActiveTrue(Pageable pageable);
 
-    // Updated method to find products by category using @Query
+   
     @Query("SELECT DISTINCT p FROM Product p JOIN p.categories c WHERE c = :category AND p.isActive = true")
     Page<Product> findByCategoryAndIsActiveTrue(@Param("category") String category, Pageable pageable);
     Page<Product> findByNameContainingIgnoreCaseAndIsActiveTrue(String keyword, Pageable pageable);
 
-    // Updated method to include category check in query
+  
     @Query("SELECT p FROM Product p JOIN p.categories c WHERE p.isActive = true AND p.inventoryCount > :minInventory GROUP BY p")
     List<Product> findByIsActiveTrueAndInventoryCountGreaterThan(int minInventory);
 }

@@ -37,7 +37,7 @@ public class OrderItem {
     @Column(name = "discount_price", precision = 10, scale = 2)
     private BigDecimal discountPrice;
 
-    // ADD THESE TWO FIELDS
+   
     @Column(name = "product_id_stored")
     private Long productId;
     

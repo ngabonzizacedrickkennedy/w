@@ -28,23 +28,23 @@ public class StatisticsController {
         try {
             Map<String, Object> stats = new HashMap<>();
             
-            // Get total clients
+      
             long totalClients = userService.getClientCount();
             
-            // Get all gym programs
+        
             List<GymProgramDto> allPrograms = gymProgramService.getAllGymPrograms();
             long totalPrograms = allPrograms.size();
             
-            // Get all nutrition plans
+           
             List<NutritionPlanDto> allPlans = nutritionPlanService.getAllNutritionPlans();
             long totalNutritionPlans = allPlans.size();
             
-            // Calculate total enrolled in programs
+            
             long totalEnrolledPrograms = allPrograms.stream()
                     .mapToLong(p -> p.getEnrolledCount() != null ? p.getEnrolledCount() : 0L)
                     .sum();
             
-            // Calculate total nutrition subscribers
+           
             long totalNutritionSubscribers = 0;
             for (NutritionPlanDto plan : allPlans) {
                 try {
@@ -54,11 +54,11 @@ public class StatisticsController {
                             .count();
                     totalNutritionSubscribers += activeCount;
                 } catch (Exception e) {
-                    // Continue if there's an error with one plan
+                   
                 }
             }
             
-            // Total transformed = enrolled programs + nutrition subscribers
+            
             long totalTransformed = totalEnrolledPrograms + totalNutritionSubscribers;
             
             stats.put("totalClients", totalClients);
@@ -69,11 +69,11 @@ public class StatisticsController {
             
             return ResponseEntity.ok(stats);
         } catch (Exception e) {
-            // Log the error
+           
             System.err.println("Error in getHomeStatistics: " + e.getMessage());
             e.printStackTrace();
             
-            // Return default values on error
+            
             Map<String, Object> defaultStats = new HashMap<>();
             defaultStats.put("totalClients", 0L);
             defaultStats.put("totalPrograms", 0L);
@@ -90,11 +90,11 @@ public class StatisticsController {
         try {
             Map<String, Object> stats = new HashMap<>();
             
-            // Get all nutrition plans
+          
             List<NutritionPlanDto> allPlans = nutritionPlanService.getAllNutritionPlans();
             long totalNutritionPlans = allPlans.size();
             
-            // Calculate total nutrition subscribers
+           
             long totalNutritionSubscribers = 0;
             for (NutritionPlanDto plan : allPlans) {
                 try {
@@ -104,7 +104,7 @@ public class StatisticsController {
                             .count();
                     totalNutritionSubscribers += activeCount;
                 } catch (Exception e) {
-                    // Continue if there's an error with one plan
+                   
                 }
             }
             
@@ -114,11 +114,11 @@ public class StatisticsController {
             
             return ResponseEntity.ok(stats);
         } catch (Exception e) {
-            // Log the error
+           
             System.err.println("Error in getNutritionStatistics: " + e.getMessage());
             e.printStackTrace();
             
-            // Return default values on error
+           
             Map<String, Object> defaultStats = new HashMap<>();
             defaultStats.put("totalPlans", 0L);
             defaultStats.put("totalTransformed", 0L);
@@ -133,11 +133,11 @@ public class StatisticsController {
         try {
             Map<String, Object> stats = new HashMap<>();
             
-            // Get all gym programs
+          
             List<GymProgramDto> allPrograms = gymProgramService.getAllGymPrograms();
             long totalPrograms = allPrograms.size();
             
-            // Calculate total enrolled
+          
             long totalEnrolled = allPrograms.stream()
                     .mapToLong(p -> p.getEnrolledCount() != null ? p.getEnrolledCount() : 0L)
                     .sum();
@@ -149,11 +149,11 @@ public class StatisticsController {
             
             return ResponseEntity.ok(stats);
         } catch (Exception e) {
-            // Log the error
+          
             System.err.println("Error in getProgramStatistics: " + e.getMessage());
             e.printStackTrace();
             
-            // Return default values on error
+           
             Map<String, Object> defaultStats = new HashMap<>();
             defaultStats.put("totalPrograms", 0L);
             defaultStats.put("totalEnrolled", 0L);

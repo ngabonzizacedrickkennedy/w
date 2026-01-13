@@ -25,7 +25,7 @@ public class Authority {
     @ManyToMany(mappedBy = "authorities")
     private Set<User> users = new HashSet<>();
     
-    // Constructor with only the name
+    
     public Authority(String name) {
         this.name = name;
     }

@@ -22,14 +22,12 @@ public class CompletedSessionService {
     private final GymSessionRepository gymSessionRepository;
     private final UserRepository userRepository;
     
-    /**
-     * Mark a session as completed for a user
-     */
+   
     @Transactional
     public void markSessionCompleted(Long userId, Long sessionId) {
-        // Check if already completed
+      
         if (completedSessionRepository.findByUserIdAndSessionId(userId, sessionId).isPresent()) {
-            return; // Already completed
+            return; 
         }
         
         User user = userRepository.findById(userId)
@@ -45,16 +43,12 @@ public class CompletedSessionService {
         completedSessionRepository.save(completedSession);
     }
     
-    /**
-     * Check if a session is completed by a user
-     */
+    
     public boolean isSessionCompleted(Long userId, Long sessionId) {
         return completedSessionRepository.findByUserIdAndSessionId(userId, sessionId).isPresent();
     }
     
-    /**
-     * Get all completed session IDs for a user in a program
-     */
+  
     public List<Long> getCompletedSessionIds(Long userId, Long programId) {
         return completedSessionRepository.findByUserIdAndProgramId(userId, programId)
                 .stream()
@@ -62,9 +56,7 @@ public class CompletedSessionService {
                 .collect(Collectors.toList());
     }
     
-    /**
-     * Calculate progress percentage for a user in a program
-     */
+  
     public int calculateProgressPercentage(Long userId, Long programId) {
         List<GymSession> allSessions = gymSessionRepository.findByProgramId(programId);
         

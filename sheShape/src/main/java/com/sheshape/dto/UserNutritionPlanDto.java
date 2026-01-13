@@ -28,7 +28,7 @@ public class UserNutritionPlanDto {
     
     private UserDto user;
     
-    // Constructor from UserNutritionPlan entity
+    
     public UserNutritionPlanDto(UserNutritionPlan userPlan) {
         this.id = userPlan.getId();
         this.userId = userPlan.getUser().getId();

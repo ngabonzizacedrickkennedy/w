@@ -43,7 +43,7 @@ public class UserDto {
     
     private ProfileDto profile;
     
-    // Constructor from User entity
+
     public UserDto(User user) {
         this.id = user.getId();
         this.username = user.getUsername();

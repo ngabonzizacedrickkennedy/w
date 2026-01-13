@@ -40,7 +40,7 @@ public class Notification {
     private Long relatedEntityId;
     
     @Column(name = "related_entity_type", length = 50)
-    private String relatedEntityType; // PROGRAM, SESSION, ORDER, USER
+    private String relatedEntityType; 
     
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)

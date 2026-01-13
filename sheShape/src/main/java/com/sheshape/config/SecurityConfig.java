@@ -48,7 +48,7 @@ public class SecurityConfig {
 
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, AuthenticationManager authenticationManager) throws Exception {
-        // Configure JWT filter
+
         JwtAuthenticationFilter jwtAuthenticationFilter = new JwtAuthenticationFilter(authenticationManager, jwtUtil);
         jwtAuthenticationFilter.setFilterProcessesUrl("/api/auth/login");
 
@@ -81,19 +81,19 @@ public class SecurityConfig {
                         .requestMatchers("/api/feedbacks/stats").permitAll()
                         .requestMatchers("/api/faqs/**").permitAll()
                         .requestMatchers("/api/contact").permitAll()
-                        // Public endpoints - No authentication required
+
                         .requestMatchers("/api/auth/register", "/api/auth/login").permitAll()  
 
-                        // Blog endpoints
+
                         .requestMatchers("/api/blog/posts").permitAll()
                         .requestMatchers("/api/blog/posts/{id}").permitAll()
                         .requestMatchers("/api/blog/category/**").permitAll()
                         .requestMatchers("/api/blog/search").permitAll()
 
-                        // Health check
+
                         .requestMatchers("/health","/actuator/**").permitAll()
 
-                        // Public marketing endpoints - Users
+
                         .requestMatchers("/api/trainers").permitAll()
                         .requestMatchers("/api/trainers/{id}").permitAll()
                         .requestMatchers("/api/trainers/*/contact").permitAll()
@@ -102,33 +102,33 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/users/{id}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/users").authenticated()
 
-                        // Public marketing endpoints - Products
+
                         .requestMatchers("/api/products/**").permitAll()
                         .requestMatchers("/api/product-categories/**").permitAll()
 
-                        // Public gym program endpoints - GET only
+
                         .requestMatchers(HttpMethod.GET, "/api/gym/programs").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/gym/programs/{id}").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/gym/programs/{programId}/sessions").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/gym/trainer/{trainerId}/programs").permitAll()
 
-                        // Swagger UI endpoints
+
                         .requestMatchers("/swagger-ui/**","/swagger-ui.html", "/swagger-resources/**",
                                 "/v3/api-docs/**", "/v2/api-docs/**","/configuration/ui",
                                 "/configuration/security","/webjars/**").permitAll()
 
-                        // TEMPORARILY ALLOW UPLOADS FOR TESTING - REMOVE THIS LATER
+
                         .requestMatchers("/api/uploads/**").permitAll()
 
-                        // Admin endpoints - Require ADMIN role
+
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
 
-                        // Trainer-specific endpoints - Require TRAINER or ADMIN role
+
                         .requestMatchers(HttpMethod.POST, "/api/gym/programs").hasAnyRole("TRAINER", "ADMIN")
                         .requestMatchers(HttpMethod.PUT, "/api/gym/programs/{id}").hasAnyRole("TRAINER", "ADMIN")
                         .requestMatchers(HttpMethod.DELETE, "/api/gym/programs/{id}").hasAnyRole("TRAINER", "ADMIN")
 
-                        // Nutritionist-specific endpoints - Require NUTRITIONIST or ADMIN role
+
                         .requestMatchers("/api/nutrition/plans/new").hasAnyRole("NUTRITIONIST", "ADMIN")
                         .requestMatchers("/api/nutrition/plans/{id}/edit").hasAnyRole("NUTRITIONIST", "ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/nutrition/plans").permitAll()
@@ -142,7 +142,7 @@ public class SecurityConfig {
                          .requestMatchers("/api/subscriptions/subscribe").authenticated()
                          .requestMatchers("/api/subscriptions/**").authenticated()
 
-                        // All other endpoints require authentication
+
                         .anyRequest().authenticated()
                 )
                 .addFilter(jwtAuthenticationFilter)

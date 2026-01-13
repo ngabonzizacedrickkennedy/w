@@ -58,7 +58,7 @@ public class CartItem {
         updatedAt = LocalDateTime.now();
     }
 
-    // Helper methods
+   
     public BigDecimal getUnitPrice() {
         return product.getDiscountPrice() != null ? product.getDiscountPrice() : product.getPrice();
     }
@@ -67,14 +67,14 @@ public class CartItem {
         return getUnitPrice().multiply(BigDecimal.valueOf(quantity));
     }
 
-    // ✅ FIXED: Check both that product is active AND has enough inventory
+    
     public boolean isAvailable() {
-        // Handle null safety
+      
         if (product == null || product.getIsActive() == null) {
             return false;
         }
         
-        // Check if product is active AND has enough inventory for the requested quantity
+  
         return Boolean.TRUE.equals(product.getIsActive()) && 
                product.getInventoryCount() != null && 
                product.getInventoryCount() >= quantity;

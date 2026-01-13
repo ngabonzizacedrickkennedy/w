@@ -12,17 +12,17 @@ import lombok.NoArgsConstructor;
 public class CreateAuthorityRequestDTO {
     
     @NotNull(message = "Requested role is required")
-    private String requestedRole; // TRAINER or NUTRITIONIST
+    private String requestedRole; 
     
     @NotBlank(message = "Experience is required")
     private String experience;
     
     private String certificateUrl;
     
-    // Trainer specific
+    
     private String fitnessImageUrl;
     private String workoutVideoUrl;
     
-    // Nutritionist specific
+    
     private String workLinks;
 }

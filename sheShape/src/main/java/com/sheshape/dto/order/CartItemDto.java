@@ -44,7 +44,7 @@ public class CartItemDto {
         this.selectedImageId = cartItem.getSelectedImageId();
         this.selectedColor = cartItem.getSelectedColor();
         
-        // ✅ USE SELECTED IMAGE (color variant), NOT MAIN IMAGE
+      
         if (cartItem.getSelectedImageId() != null) {
             this.productImage = cartItem.getProduct().getImages().stream()
                     .filter(img -> img.getId().equals(cartItem.getSelectedImageId()))
@@ -53,7 +53,7 @@ public class CartItemDto {
                     .orElse(cartItem.getProduct().getImages().isEmpty() ? null : 
                             cartItem.getProduct().getImages().get(0).getImageUrl());
         } else {
-            // Fallback to main image if no specific image selected
+           
             this.productImage = cartItem.getProduct().getImages().stream()
                     .filter(img -> img.isMain())
                     .findFirst()

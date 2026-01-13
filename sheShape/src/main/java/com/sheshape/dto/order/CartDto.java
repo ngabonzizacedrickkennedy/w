@@ -90,7 +90,7 @@ public class CartDto {
             this.productId = item.getProduct().getId();
             this.productName = item.getProduct().getName();
             
-            // Use selected image if available, otherwise use main image
+          
             this.productImage = item.getProduct().getImages().stream()
                     .filter(img -> item.getSelectedImageId() != null ? 
                             img.getId().equals(item.getSelectedImageId()) : img.isMain())

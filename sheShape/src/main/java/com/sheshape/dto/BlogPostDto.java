@@ -38,7 +38,7 @@ public class BlogPostDto {
     
     private LocalDateTime updatedAt;
     
-    // Constructor from BlogPost entity
+  
     public BlogPostDto(BlogPost blogPost) {
         this.id = blogPost.getId();
         this.title = blogPost.getTitle();

@@ -27,7 +27,7 @@ public class ContactServiceImpl implements ContactService {
 
     @Override
     public void processContactForm(ContactFormDto contactForm) {
-        // Save message to database
+  
         ContactMessage message = new ContactMessage();
         message.setName(contactForm.getName());
         message.setEmail(contactForm.getEmail());
@@ -36,7 +36,7 @@ public class ContactServiceImpl implements ContactService {
         message.setIsRead(false);
         contactMessageRepository.save(message);
         
-        // Send email notification to admin
+        
         SimpleMailMessage emailMessage = new SimpleMailMessage();
         emailMessage.setFrom(contactForm.getEmail());
         emailMessage.setTo(supportEmail);
@@ -48,7 +48,7 @@ public class ContactServiceImpl implements ContactService {
         );
         mailSender.send(emailMessage);
 
-        // Send confirmation email to user
+        
         SimpleMailMessage confirmationMessage = new SimpleMailMessage();
         confirmationMessage.setFrom(supportEmail);
         confirmationMessage.setTo(contactForm.getEmail());

@@ -69,7 +69,7 @@ export default function AdminBlogPage() {
   const [selectedBlogId, setSelectedBlogId] = useState<number | null>(null);
   const router = useRouter();
 
-  // Fetch blog posts
+
   useEffect(() => {
     const fetchBlogs = async () => {
       try {
@@ -87,13 +87,12 @@ export default function AdminBlogPage() {
     fetchBlogs();
   }, []);
 
-  // Filter blogs based on search query
+
   const filteredBlogs = blogs.filter(blog => 
     blog.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
     blog.category.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  // Handle delete blog post
   const handleDeleteBlog = async () => {
     if (!selectedBlogId) return;
 
@@ -110,7 +109,7 @@ export default function AdminBlogPage() {
     }
   };
 
-  // Handle publish/unpublish blog post
+ 
   const handleTogglePublish = async (id: number, currentStatus: boolean) => {
     try {
       const endpoint = currentStatus 
@@ -119,7 +118,7 @@ export default function AdminBlogPage() {
       
       const response = await api.put(endpoint);
       
-      // Update the blog list with the updated post
+    
       setBlogs(blogs.map(blog => 
         blog.id === id ? { ...blog, isPublished: !currentStatus, publishedAt: response.data.publishedAt } : blog
       ));

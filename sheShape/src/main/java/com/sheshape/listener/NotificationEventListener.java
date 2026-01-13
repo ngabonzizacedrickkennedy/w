@@ -30,15 +30,13 @@ public class NotificationEventListener {
     private final UserRepository userRepository;
     private final UserGymProgramRepository userGymProgramRepository;
     
-    /**
-     * Listen for program creation and notify all users
-     */
+    
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleProgramCreated(ProgramCreatedEvent event) {
         try {
             log.info("Handling ProgramCreatedEvent for program: {}", event.getProgramTitle());
             
-            // Get all users with USER role to notify them
+            
             List<User> users = userRepository.findAll();
             List<Long> userIds = users.stream()
                     .filter(user -> user.getAuthorities().stream()
@@ -59,15 +57,13 @@ public class NotificationEventListener {
         }
     }
     
-    /**
-     * Listen for session addition and notify enrolled users
-     */
+  
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleSessionAdded(SessionAddedEvent event) {
         try {
             log.info("Handling SessionAddedEvent for session: {}", event.getSessionTitle());
             
-            // Get all users enrolled in this program
+           
             List<UserGymProgram> enrollments = userGymProgramRepository
         .findByProgramIdAndStatus(event.getProgramId(), UserGymProgram.Status.ACTIVE);
             List<Long> enrolledUserIds = enrollments.stream()
@@ -89,9 +85,7 @@ public class NotificationEventListener {
         }
     }
     
-    /**
-     * Listen for user enrollment and notify the trainer
-     */
+    
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleUserEnrolled(UserEnrolledEvent event) {
         try {
@@ -109,15 +103,12 @@ public class NotificationEventListener {
         }
     }
     
-    /**
-     * Listen for new user registration and notify admins
-     */
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleUserRegistered(UserRegisteredEvent event) {
         try {
             log.info("Handling UserRegisteredEvent for user: {}", event.getUserName());
             
-            // Get all admin users
+      
             List<User> admins = userRepository.findAll().stream()
                     .filter(user -> user.getAuthorities().stream()
                             .anyMatch(auth -> "ROLE_ADMIN".equals(auth.getName())))
@@ -139,16 +130,13 @@ public class NotificationEventListener {
             log.error("Error handling user registered event", e);
         }
     }
-    
-    /**
-     * Listen for order placement and notify admins
-     */
+   
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     public void handleOrderPlaced(OrderPlacedEvent event) {
         try {
             log.info("Handling OrderPlacedEvent for order: {}", event.getOrderNumber());
             
-            // Get all admin users
+         
             List<User> admins = userRepository.findAll().stream()
                     .filter(user -> user.getAuthorities().stream()
                             .anyMatch(auth -> "ROLE_ADMIN".equals(auth.getName())))

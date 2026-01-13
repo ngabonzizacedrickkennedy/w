@@ -32,11 +32,10 @@ public class UserGymProgramDto {
     
     private UserDto user;
     
-    // NEW FIELDS for tracking completion
-    private List<Long> completedSessionIds = new ArrayList<>();  // List of completed session IDs
-    private Integer progressPercentage = 0;  // Calculated progress: (completedSessions / totalSessions) * 100
-    
-    // Constructor from UserGymProgram entity
+   
+    private List<Long> completedSessionIds = new ArrayList<>(); 
+    private Integer progressPercentage = 0;  
+
     public UserGymProgramDto(UserGymProgram userProgram) {
         this.id = userProgram.getId();
         this.userId = userProgram.getUser().getId();

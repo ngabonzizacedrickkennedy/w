@@ -34,14 +34,14 @@ public class JwtAuthorizationFilter extends OncePerRequestFilter {
             System.out.println("Here is the jwt: " + jwt);
 
             if (StringUtils.hasText(jwt)) {
-                // Extract username first without validation
+             
                 String username = jwtUtil.extractUsername(jwt);
 
-                // Only proceed if we can extract a username
+             
                 if (username != null) {
                     UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
-                    // Now validate the token with the actual user details
+                 
                     if (userDetails != null && jwtUtil.validateToken(jwt, userDetails)) {
                         UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
                                 userDetails, null, userDetails.getAuthorities());
@@ -52,7 +52,7 @@ public class JwtAuthorizationFilter extends OncePerRequestFilter {
             }
         } catch (Exception e) {
             logger.error("Cannot set user authentication: {}", e);
-            // Don't throw the exception, just log it and continue
+           
         }
 
         filterChain.doFilter(request, response);

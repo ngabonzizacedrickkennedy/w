@@ -9,7 +9,7 @@ import lombok.NoArgsConstructor;
 
 public class AuthDTO {
 
-    // Login request DTO
+   
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
@@ -23,7 +23,7 @@ public class AuthDTO {
         private String password;
     }
     
-    // Registration request DTO
+  
     @Data
     @AllArgsConstructor
     @NoArgsConstructor
@@ -42,7 +42,7 @@ public class AuthDTO {
         private String password;
     }
     
-    // Authentication response DTO
+   
     @Data
     @AllArgsConstructor
     @NoArgsConstructor

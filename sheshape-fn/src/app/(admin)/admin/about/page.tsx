@@ -30,7 +30,7 @@ export default function AdminAboutPage() {
       const data = await aboutService.getAboutSettings();
       setSettings(data);
       
-      // Set all form values
+     
       Object.keys(data).forEach((key) => {
         setValue(key as keyof AboutSettings, data[key as keyof AboutSettings]);
       });
@@ -45,7 +45,7 @@ export default function AdminAboutPage() {
   const onSubmit = async (formData: AboutSettings) => {
     setIsSaving(true);
     try {
-      // Merge form data with current settings to preserve image fields
+    
       const dataToSend = {
         ...formData,
         heroImageUrl: settings?.heroImageUrl,
@@ -59,7 +59,7 @@ export default function AdminAboutPage() {
       const updated = await aboutService.updateAboutSettings(dataToSend);
       setSettings(updated);
       
-      // Show success message
+    
       toast.success('About settings updated successfully!');
     } catch (error: any) {
       console.error('Failed to update settings:', error);

@@ -17,9 +17,7 @@ public class AuthCheckController {
 
     private final UserService userService;
 
-    /**
-     * Check if user is authenticated
-     */
+
     @GetMapping("/check")
     public ResponseEntity<Map<String, Object>> checkAuthentication(Authentication authentication) {
         if (authentication != null && authentication.isAuthenticated() &&

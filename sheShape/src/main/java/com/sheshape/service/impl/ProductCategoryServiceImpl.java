@@ -43,7 +43,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
             }
         }
         
-        // Sort by count descending, then by name ascending
+      
         return categoryCount.entrySet().stream()
                 .sorted(Map.Entry.<String, Long>comparingByValue(Comparator.reverseOrder())
                         .thenComparing(Map.Entry.comparingByKey()))
@@ -71,30 +71,29 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
         
         for (Product product : activeProducts) {
             for (String category : product.getCategories()) {
-                // Count products in category
+            
                 categoryCount.merge(category, 1L, Long::sum);
                 
-                // Count stock in category
+                
                 categoryStockCount.merge(category, (long) product.getInventoryCount(), Long::sum);
                 
-                // Calculate average price (we'll compute this after collecting all data)
+                
                 categoryAvgPrice.merge(category, product.getPrice().doubleValue(), Double::sum);
             }
         }
         
-        // Calculate actual average prices
+        
         Map<String, Double> actualAvgPrices = new HashMap<>();
         for (String category : categoryCount.keySet()) {
             actualAvgPrices.put(category, categoryAvgPrice.get(category) / categoryCount.get(category));
         }
-        
-        // Find most popular category
+       
         String mostPopularCategory = categoryCount.entrySet().stream()
                 .max(Map.Entry.comparingByValue())
                 .map(Map.Entry::getKey)
                 .orElse(null);
         
-        // Find category with highest total stock
+      
         String highestStockCategory = categoryStockCount.entrySet().stream()
                 .max(Map.Entry.comparingByValue())
                 .map(Map.Entry::getKey)
@@ -141,7 +140,7 @@ public class ProductCategoryServiceImpl implements ProductCategoryService {
                 .sorted()
                 .collect(Collectors.toList());
     }
-    // Add this method to your ProductServiceImpl class
+    
 
     @Override
     public List<String> getProductCategories() {

@@ -125,13 +125,13 @@ public class NutritionPlanController {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(null);
         }
         
-        // This endpoint bypasses payment - subscription users get free access
+       
         UserNutritionPlanDto enrollment = nutritionPlanService.purchaseNutritionPlan(
             userId, 
             planId,
-            null,  // No payment method needed
-            null,  // No account number needed
-            null,  // No reference needed
+            null,  
+            null,  
+            null,  
             "Enrolled via active subscription"
         );
         

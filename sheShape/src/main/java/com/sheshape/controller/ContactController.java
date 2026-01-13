@@ -20,7 +20,7 @@ public class ContactController {
 
     private final ContactService contactService;
 
-    // PUBLIC endpoint - submit contact form
+   
     @PostMapping
     public ResponseEntity<Map<String, String>> submitContactForm(
             @Valid @RequestBody ContactFormDto contactForm) {
@@ -30,7 +30,7 @@ public class ContactController {
         return ResponseEntity.ok(response);
     }
 
-    // ADMIN endpoints
+ 
     @GetMapping("/messages")
     @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<ContactMessageDto>> getAllMessages() {

@@ -30,9 +30,7 @@ public class ProfileController {
     private final JwtUtil jwtUtil;
     private final UserService userService;
 
-    /**
-     * Setup user profile - Create or update complete profile information
-     */
+  
     @PostMapping("/setup")
     public ResponseEntity<ApiResponse<ProfileResponseDTO>> setupProfile(
             @RequestHeader("Authorization") String token,
@@ -67,9 +65,7 @@ public class ProfileController {
         }
     }
 
-    /**
-     * Update existing profile - Partial updates allowed
-     */
+    
     @PutMapping("/update")
     public ResponseEntity<ApiResponse<ProfileResponseDTO>> updateProfile(
             @RequestHeader("Authorization") String token,
@@ -107,19 +103,17 @@ public class ProfileController {
         }
     }
 
-    /**
-     * Upload profile picture to AWS S3
-     */
+
     @PostMapping("/picture")
     public ResponseEntity<ApiResponse<ProfilePictureResponseDTO>> uploadProfilePicture(
             @RequestHeader("Authorization") String token,
-            @RequestParam("file") MultipartFile file) { // Ensure parameter name is "file"
+            @RequestParam("file") MultipartFile file) { 
 
         try {
             Long userId = extractUserIdFromToken(token);
             log.info("Profile picture upload request received for user ID: {}", userId);
 
-            // Validate file before processing
+           
             if (file.isEmpty()) {
                 throw new BadRequestException("Profile picture file cannot be empty");
             }
@@ -149,9 +143,7 @@ public class ProfileController {
         }
     }
 
-    /**
-     * Delete/remove profile picture
-     */
+  
     @DeleteMapping("/picture")
     public ResponseEntity<ApiResponse<Map<String, String>>> removeProfilePicture(
             @RequestHeader("Authorization") String token) {
@@ -181,9 +173,7 @@ public class ProfileController {
         }
     }
 
-    /**
-     * Get complete user profile
-     */
+  
     @GetMapping
     public ResponseEntity<ApiResponse<ProfileResponseDTO>> getUserProfile(
             @RequestHeader("Authorization") String token) {
@@ -213,9 +203,7 @@ public class ProfileController {
         }
     }
 
-    /**
-     * Get profile summary - lightweight version
-     */
+  
     @GetMapping("/summary")
     public ResponseEntity<ApiResponse<UserProfileSummaryDTO>> getUserProfileSummary(
             @RequestHeader("Authorization") String token) {
@@ -245,9 +233,7 @@ public class ProfileController {
         }
     }
 
-    /**
-     * Get another user's profile (for trainers/admin viewing client profiles)
-     */
+   
     @GetMapping("/{userId}")
     @PreAuthorize("hasAnyRole('ADMIN', 'TRAINER', 'NUTRITIONIST')")
     public ResponseEntity<ApiResponse<ProfileResponseDTO>> getUserProfileById(
@@ -279,9 +265,7 @@ public class ProfileController {
         }
     }
 
-    /**
-     * Check if profile is completed
-     */
+   
     @GetMapping("/status")
     public ResponseEntity<ApiResponse<Map<String, Object>>> getProfileStatus(
             @RequestHeader("Authorization") String token) {
@@ -320,18 +304,18 @@ public class ProfileController {
             @PathVariable Long userId,
             @RequestParam("file") MultipartFile file) {
 
-        // Validate file
+       
         if (file.isEmpty()) {
             throw new BadRequestException("File cannot be empty");
         }
 
-        // Validate file type
+     
         String contentType = file.getContentType();
         if (contentType == null || !contentType.startsWith("image/")) {
             throw new BadRequestException("Only image files are allowed");
         }
 
-        // Validate file size (5MB max)
+        
         if (file.getSize() > 5 * 1024 * 1024) {
             throw new BadRequestException("File size should not exceed 5MB");
         }
@@ -361,9 +345,7 @@ public class ProfileController {
         }
     }
 
-    /**
-     * Update specific profile section
-     */
+    
     @PatchMapping("/section/{section}")
     public ResponseEntity<ApiResponse<ProfileResponseDTO>> updateProfileSection(
             @RequestHeader("Authorization") String token,
@@ -374,8 +356,7 @@ public class ProfileController {
             Long userId = extractUserIdFromToken(token);
             log.info("Profile section update request for section '{}' by user ID: {}", section, userId);
 
-            // You can implement section-specific updates in ProfileService
-            // For now, treating it as a regular update
+          
             ProfileUpdateRequestDTO request = mapUpdatesToRequest(updates, section);
             ProfileResponseDTO profile = profileService.updateProfile(userId, request);
 
@@ -402,9 +383,7 @@ public class ProfileController {
         }
     }
 
-    /**
-     * Validate profile completeness
-     */
+  
     @GetMapping("/validate")
     public ResponseEntity<ApiResponse<Map<String, Object>>> validateProfile(
             @RequestHeader("Authorization") String token) {
@@ -436,14 +415,10 @@ public class ProfileController {
         }
     }
 
-    // Helper Methods
-
-    /**
-     * Extract user ID from JWT token
-     */
+   
     private Long extractUserIdFromToken(String token) {
         try {
-            // Remove "Bearer " prefix if present
+           
             if (token.startsWith("Bearer ")) {
                 token = token.substring(7);
             }
@@ -456,13 +431,11 @@ public class ProfileController {
         }
     }
 
-    /**
-     * Map generic updates to ProfileUpdateRequestDTO based on section
-     */
+   
     private ProfileUpdateRequestDTO mapUpdatesToRequest(Map<String, Object> updates, String section) {
         ProfileUpdateRequestDTO request = new ProfileUpdateRequestDTO();
 
-        // Basic mapping - you can enhance this based on your needs
+       
         switch (section.toLowerCase()) {
             case "personal":
                 if (updates.containsKey("firstName")) {
@@ -519,11 +492,8 @@ public class ProfileController {
         return request;
     }
 
-    /**
-     * Get list of missing required fields
-     */
     private String[] getMissingRequiredFields(ProfileResponseDTO profile) {
-        // Define required fields based on your business logic
+     
         String[] requiredFields = {"firstName", "lastName", "dateOfBirth", "gender"};
 
         return java.util.Arrays.stream(requiredFields)
@@ -539,11 +509,9 @@ public class ProfileController {
                 .toArray(String[]::new);
     }
 
-    /**
-     * Calculate profile completion percentage
-     */
+    
     private int calculateCompletionPercentage(ProfileResponseDTO profile) {
-        int totalFields = 10; // Adjust based on your requirements
+        int totalFields = 10; 
         int completedFields = 0;
 
         if (profile.getFirstName() != null && !profile.getFirstName().isEmpty()) completedFields++;

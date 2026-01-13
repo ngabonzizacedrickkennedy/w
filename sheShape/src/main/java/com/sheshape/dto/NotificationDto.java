@@ -23,7 +23,7 @@ public class NotificationDto {
     private LocalDateTime createdAt;
     private LocalDateTime readAt;
     
-    // Static factory method to convert entity to DTO
+   
     public static NotificationDto fromEntity(Notification notification) {
         NotificationDto dto = new NotificationDto();
         dto.setId(notification.getId());

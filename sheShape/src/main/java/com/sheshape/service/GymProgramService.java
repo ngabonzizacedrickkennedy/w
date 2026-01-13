@@ -8,7 +8,7 @@ import java.util.List;
 
 public interface GymProgramService {
     
-    // Program management
+  
     List<GymProgramDto> getAllGymPrograms();
     
     List<GymProgramDto> getActiveGymPrograms();
@@ -23,7 +23,6 @@ public interface GymProgramService {
     
     void deleteGymProgram(Long id);
     
-    // Session management
     List<GymSessionDto> getSessionsByProgramId(Long programId);
     
     GymSessionDto getSessionById(Long sessionId);
@@ -33,8 +32,7 @@ public interface GymProgramService {
     GymSessionDto updateSession(Long sessionId, GymSessionDto sessionDto);
     
     void deleteSession(Long sessionId);
-    
-    // User-Program association
+   
     List<UserGymProgramDto> getUserGymPrograms(Long userId);
     
     List<UserGymProgramDto> getUsersForGymProgram(Long programId);

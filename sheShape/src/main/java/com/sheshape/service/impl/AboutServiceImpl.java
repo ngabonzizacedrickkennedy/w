@@ -27,7 +27,7 @@ public AboutDto getAboutSettings() {
             .orElse(null);
     
     if (about == null) {
-        // Return default DTO without saving to database
+       
         return createDefaultAboutDto();
     }
     
@@ -73,8 +73,7 @@ private AboutDto createDefaultAboutDto() {
         about.setHeroDescription(aboutDto.getHeroDescription());
         about.setHeroButtonText(aboutDto.getHeroButtonText());
         about.setHeroButtonLink(aboutDto.getHeroButtonLink());
-        
-        // Hero Image fields
+     
         if (aboutDto.getHeroImageUrl() != null) {
             about.setHeroImageUrl(aboutDto.getHeroImageUrl());
         }
@@ -90,7 +89,7 @@ private AboutDto createDefaultAboutDto() {
         about.setStoryParagraph2(aboutDto.getStoryParagraph2());
         about.setStoryParagraph3(aboutDto.getStoryParagraph3());
         
-        // Story Image fields
+   
         if (aboutDto.getStoryImageUrl() != null) {
             about.setStoryImageUrl(aboutDto.getStoryImageUrl());
         }
@@ -128,7 +127,7 @@ public AboutDto updateStoryImage(MultipartFile image) {
                 return aboutRepository.save(defaultAbout);
             });
     
-    // Delete old image if exists
+  
     if (about.getStoryImageKey() != null) {
         try {
             fileStorageService.deleteFile(about.getStoryImageKey());
@@ -137,7 +136,7 @@ public AboutDto updateStoryImage(MultipartFile image) {
         }
     }
     
-    // Upload new image
+ 
     String fileKey = fileStorageService.uploadFile(image, "about/story");
     String imageUrl = fileStorageService.getFileUrl(fileKey);
     
@@ -160,7 +159,7 @@ public AboutDto updateHeroImage(MultipartFile image) {
                 return aboutRepository.save(defaultAbout);
             });
     
-    // Delete old image if exists
+  
     if (about.getHeroImageKey() != null) {
         try {
             fileStorageService.deleteFile(about.getHeroImageKey());
@@ -169,7 +168,7 @@ public AboutDto updateHeroImage(MultipartFile image) {
         }
     }
     
-    // Upload new image
+  
     String fileKey = fileStorageService.uploadFile(image, "about/hero");
     String imageUrl = fileStorageService.getFileUrl(fileKey);
     

@@ -1,4 +1,4 @@
-// sheShape/src/main/java/com/sheshape/dto/FAQDto.java
+
 package com.sheshape.dto;
 
 import lombok.AllArgsConstructor;

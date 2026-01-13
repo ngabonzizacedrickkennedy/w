@@ -64,24 +64,22 @@ public UserDto register(RegistrationRequest registrationRequest) {
         throw new BadRequestException("Email is already in use");
     }
 
-    // CRITICAL FIX: DO NOT assign role on registration
     User user = new User();
     user.setUsername(registrationRequest.getUsername());
     user.setEmail(registrationRequest.getEmail());
     user.setPassword(passwordEncoder.encode(registrationRequest.getPassword()));
     user.setIsActive(true);
-    user.setRole(null); // NO ROLE on registration - FIXED LINE
+    user.setRole(null);
     user.setTwoFactorEnabled(true);
     user.setTwoFactorVerified(false);
     user.setAuthorityRequestSubmitted(false);
     user.setProfileCompleted(false);
 
-    // No authorities yet
     user.setAuthorities(new HashSet<>());
 
     User savedUser = userRepository.save(user);
 
-    // Create empty profile
+   
     Profile profile = new Profile();
     profile.setUser(savedUser);
     profileRepository.save(profile);
@@ -103,20 +101,19 @@ public UserDto register(RegistrationRequest registrationRequest) {
         User user = userRepository.findByEmail(userDetails.getUsername())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
         
-        // CRITICAL FIX: Only send basic response, NO JWT yet
-        // Frontend will handle 2FA flow or direct redirect
+      
         AuthResponse authResponse = new AuthResponse();
         authResponse.setUsername(user.getUsername());
         authResponse.setEmail(user.getEmail());
         authResponse.setRole(user.getRole() != null ? user.getRole().name() : null);
         
-        // Don't send JWT token here - will be sent after 2FA or role selection
+
         return authResponse;
     }
 
     @Override
     public void logout(String token) {
-        // Token blacklisting logic if needed
+       
     }
 
     @Override
@@ -152,7 +149,7 @@ public UserDto register(RegistrationRequest registrationRequest) {
             throw new BadRequestException("Invalid role: " + role);
         }
 
-        // CLIENT role: assign immediately and redirect to profile setup
+        
         if (selectedRole == User.Role.CLIENT) {
             user.setRole(User.Role.CLIENT);
             user.setProfileCompleted(false);
@@ -185,17 +182,17 @@ public UserDto register(RegistrationRequest registrationRequest) {
             
             return response;
         } 
-        // TRAINER/NUTRITIONIST: DON'T assign role yet, just mark for authority request
+        
         else {
-            user.setRole(null); // Still no role until admin approval
-            user.setAuthorityRequestSubmitted(false); // Will be set to true when they submit request
+            user.setRole(null); 
+            user.setAuthorityRequestSubmitted(false); 
             userRepository.save(user);
             
-            // Generate temporary JWT for authority request submission
+           
             UserDetails userDetails = org.springframework.security.core.userdetails.User
                     .withUsername(user.getEmail())
                     .password(user.getPassword())
-                    .authorities("ROLE_USER") // Temporary authority
+                    .authorities("ROLE_USER") 
                     .build();
             
             String jwt = jwtUtil.generateToken(userDetails);
@@ -204,7 +201,7 @@ public UserDto register(RegistrationRequest registrationRequest) {
             response.setToken(jwt);
             response.setUsername(user.getUsername());
             response.setEmail(user.getEmail());
-            response.setRole(null); // No role yet
+            response.setRole(null);
             response.setAuthorities("ROLE_USER");
             
             return response;

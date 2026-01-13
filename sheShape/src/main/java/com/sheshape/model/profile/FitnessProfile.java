@@ -31,26 +31,26 @@ public class FitnessProfile {
     @Column(name = "primary_goal")
     private FitnessGoal primaryGoal;
 
-    // Store secondary goals as comma-separated values to match frontend
+  
     @Column(name = "secondary_goals", length = 500)
     private String secondaryGoalsRaw;
 
-    // Store preferred activity types as comma-separated values to match frontend
+   
     @Column(name = "preferred_activity_types", length = 500)
     private String preferredActivityTypesRaw;
 
-    // Updated field names to match frontend
+    
     @Column(name = "workout_frequency")
     private Integer workoutFrequency;
 
     @Column(name = "workout_duration")
     private Integer workoutDuration;
 
-    // Store workout days as comma-separated values
+    
     @Column(name = "preferred_workout_days", length = 200)
     private String preferredWorkoutDaysRaw;
 
-    // Store workout times as comma-separated values
+   
     @Column(name = "preferred_workout_times", length = 500)
     private String preferredWorkoutTimesRaw;
 
@@ -62,7 +62,7 @@ public class FitnessProfile {
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
 
-    // Helper methods to convert between List and String storage
+   
     @Transient
     public List<String> getSecondaryGoals() {
         if (secondaryGoalsRaw == null || secondaryGoalsRaw.trim().isEmpty()) {
@@ -127,18 +127,18 @@ public class FitnessProfile {
         }
     }
 
-    // Keep legacy methods for backward compatibility
+   
     @Deprecated
     @Transient
     public List<FitnessGoal> getFitnessGoals() {
-        // This can be mapped from secondaryGoals if needed
+       
         return List.of();
     }
 
     @Deprecated
     @Transient
     public List<ActivityType> getPreferredActivities() {
-        // This can be mapped from preferredActivityTypes if needed
+        
         return List.of();
     }
 

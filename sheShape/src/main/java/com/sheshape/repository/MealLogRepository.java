@@ -26,8 +26,8 @@ public interface MealLogRepository extends JpaRepository<MealLog, Long> {
         @Param("endDate") LocalDateTime endDate
     );
     
-    @Query("SELECT m FROM MealLog m WHERE m.user.id = :userId " +
-           "AND DATE(m.consumedAt) = CURRENT_DATE ORDER BY m.consumedAt DESC")
+     @Query("SELECT m FROM MealLog m WHERE m.user.id = :userId " +
+           "AND CAST(m.consumedAt AS date) = CURRENT_DATE ORDER BY m.consumedAt DESC")
     List<MealLog> findTodaysMealLogs(@Param("userId") Long userId);
     
     @Query("SELECT AVG(m.rating) FROM MealLog m WHERE m.meal.id = :mealId AND m.rating IS NOT NULL")

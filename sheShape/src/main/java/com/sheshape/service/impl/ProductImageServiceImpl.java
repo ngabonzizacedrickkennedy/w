@@ -1,4 +1,4 @@
-// com.sheshape.service.impl.ProductImageServiceImpl.java
+
 package com.sheshape.service.impl;
 
 import com.sheshape.exception.ResourceNotFoundException;
@@ -47,12 +47,11 @@ public class ProductImageServiceImpl implements ProductImageService {
         Product product = productRepository.findById(productId)
                 .orElseThrow(() -> new ResourceNotFoundException("Product not found with id: " + productId));
         
-        // If this is set as main, reset all other main images
+        
         if (isMain) {
             resetMainImages(productId);
         }
         
-        // Determine position (add at the end)
         int position = (int) productImageRepository.countByProductId(productId);
         
         ProductImage image = new ProductImage();
@@ -70,7 +69,7 @@ public class ProductImageServiceImpl implements ProductImageService {
     public ProductImage updateProductImage(Long imageId, boolean isMain, Integer position) {
         ProductImage image = getProductImageById(imageId);
         
-        // If this is set as main, reset all other main images
+        
         if (isMain && !image.isMain()) {
             resetMainImages(image.getProduct().getId());
         }
@@ -88,12 +87,12 @@ public class ProductImageServiceImpl implements ProductImageService {
     public void deleteProductImage(Long imageId) {
         ProductImage image = getProductImageById(imageId);
         
-        // If this was the main image, pick another one as main (if any exists)
+
         if (image.isMain()) {
             List<ProductImage> images = productImageRepository.findByProductIdOrderByPositionAsc(
                     image.getProduct().getId());
             
-            // Find another image to set as main (first one that's not the current image)
+            
             images.stream()
                     .filter(img -> !img.getId().equals(imageId))
                     .findFirst()
@@ -111,10 +110,10 @@ public class ProductImageServiceImpl implements ProductImageService {
     public ProductImage setMainImage(Long imageId) {
         ProductImage image = getProductImageById(imageId);
         
-        // Reset all main images for this product
+       
         resetMainImages(image.getProduct().getId());
         
-        // Set this image as main
+       
         image.setMain(true);
         return productImageRepository.save(image);
     }
@@ -128,11 +127,11 @@ public class ProductImageServiceImpl implements ProductImageService {
             
             existingImage.setPosition(image.getPosition());
             if (image.isMain() && !existingImage.isMain()) {
-                // Reset main images if this one is becoming main
+              
                 resetMainImages(existingImage.getProduct().getId());
                 existingImage.setMain(true);
             } else if (!image.isMain() && existingImage.isMain()) {
-                // If we're unsetting the main, ensure another image becomes main
+               
                 List<ProductImage> otherImages = productImageRepository.findByProductIdOrderByPositionAsc(
                         existingImage.getProduct().getId());
                 ProductImage newMain = otherImages.stream()
@@ -144,7 +143,7 @@ public class ProductImageServiceImpl implements ProductImageService {
                     newMain.setMain(true);
                     productImageRepository.save(newMain);
                 } else {
-                    // If no other images, keep this one as main
+                   
                     continue;
                 }
             }

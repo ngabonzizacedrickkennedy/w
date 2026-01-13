@@ -33,13 +33,12 @@ public class MealDTO {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     
-    // Simplified creator information (no nested objects)
+   
     private Long createdById;
     private String createdByUsername;
     private String createdByFirstName;
     private String createdByLastName;
     
-    // Constructor to convert from Entity to DTO
     public MealDTO(Meal meal) {
         this.id = meal.getId();
         this.name = meal.getName();
@@ -62,7 +61,7 @@ public class MealDTO {
         this.createdAt = meal.getCreatedAt();
         this.updatedAt = meal.getUpdatedAt();
         
-        // Safely extract creator information
+        
         if (meal.getCreatedBy() != null) {
             this.createdById = meal.getCreatedBy().getId();
             this.createdByUsername = meal.getCreatedBy().getUsername();

@@ -29,7 +29,7 @@ public class MealController {
     
     private final MealService mealService;
     
-    // ========== MEAL CRUD OPERATIONS (NUTRITIONIST ONLY) ==========
+   
     
     @PostMapping
     @PreAuthorize("hasRole('NUTRITIONIST') or hasRole('ADMIN')")
@@ -116,7 +116,7 @@ public class MealController {
         return ResponseEntity.ok(response);
     }
     
-    // ========== USER NUTRITION PROFILE OPERATIONS ==========
+   
     
     @PostMapping("/nutrition-profile")
     @Operation(summary = "Create or update user nutrition profile", description = "Users complete quiz to set dietary preferences")
@@ -144,7 +144,7 @@ public class MealController {
         return ResponseEntity.ok(response);
     }
     
-    // ========== DAILY MEAL PLAN OPERATIONS ==========
+    
     
     @PostMapping("/daily-plan/generate")
 @Operation(summary = "Generate daily meal plan", description = "Automatically generates meal plans based on user profile")
@@ -224,7 +224,7 @@ public ResponseEntity<DailyMealPlanDTO> markMealAsCompleted(
         return ResponseEntity.ok(response);
     }
     
-    // ========== MEAL LOG OPERATIONS ==========
+    
     
     @PostMapping("/log")
     @Operation(summary = "Log a meal manually", description = "Users can manually log meals they consumed")
@@ -328,7 +328,7 @@ public ResponseEntity<DailyMealPlanDTO> markMealAsCompleted(
         return ResponseEntity.ok(logs);
     }
     
-    // ========== STATISTICS AND ANALYTICS ==========
+   
     
     @GetMapping("/stats/{userId}/today-calories")
     @Operation(summary = "Get today's total calories consumed")

@@ -21,19 +21,16 @@ public class TrainerController {
     private final UserService userService;
     private final JavaMailSender mailSender;
 
-    /**
-     * Contact a trainer by ID
-     * POST /api/trainers/{id}/contact
-     */
+  
     @PostMapping("/{id}/contact")
     public ResponseEntity<Map<String, Object>> contactTrainer(
             @PathVariable Long id,
             @Valid @RequestBody ContactTrainerDto contactDto) {
 
-        // Get trainer details
+       
         UserDto trainer = userService.getPublicTrainerById(id);
 
-        // Send email to trainer
+      
         SimpleMailMessage messageToTrainer = new SimpleMailMessage();
         messageToTrainer.setFrom(contactDto.getEmail());
         messageToTrainer.setTo(trainer.getEmail());
@@ -50,7 +47,7 @@ public class TrainerController {
 
         mailSender.send(messageToTrainer);
 
-        // Send confirmation email to sender
+       
         SimpleMailMessage confirmationMessage = new SimpleMailMessage();
         confirmationMessage.setFrom("noreply@sheshape.com");
         confirmationMessage.setTo(contactDto.getEmail());
@@ -66,7 +63,7 @@ public class TrainerController {
 
         mailSender.send(confirmationMessage);
 
-        // Return success response
+      
         Map<String, Object> response = new HashMap<>();
         response.put("success", true);
         response.put("message", "Your message has been sent successfully to " + trainer.getUsername());

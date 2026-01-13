@@ -1,4 +1,4 @@
-// src/app/(admin)/admin/nutrition/create/page.tsx
+
 'use client';
 
 import { useState } from 'react';
@@ -25,7 +25,7 @@ import { ArrowLeft, Save } from 'lucide-react';
 import Link from 'next/link';
 import { toast } from 'react-toastify';
 
-// Form schema
+
 const nutritionPlanSchema = z.object({
   title: z.string().min(1, 'Title is required'),
   description: z.string().min(1, 'Description is required'),

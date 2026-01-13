@@ -47,7 +47,7 @@ public class BlogServiceImpl implements BlogService {
         BlogPost post = blogPostRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Blog post not found with id: " + id));
 
-        // If post is not published, only author or admin can see it
+        
         if (!post.getIsPublished()) {
             Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
             User currentUser = userRepository.findByEmail(authentication.getName())
@@ -85,19 +85,19 @@ public class BlogServiceImpl implements BlogService {
     @Override
     @Transactional
     public BlogPostDto createPost(BlogPostDto blogPostDto) {
-        // Get current user as author
+        
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User author = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Ensure the user is an admin, trainer, or nutritionist
+        
         if (author.getRole() != User.Role.ADMIN &&
                 author.getRole() != User.Role.TRAINER &&
                 author.getRole() != User.Role.NUTRITIONIST) {
             throw new AccessDeniedException("You do not have permission to create blog posts");
         }
 
-        // Create blog post
+      
         BlogPost post = new BlogPost();
         post.setTitle(blogPostDto.getTitle());
         post.setContent(blogPostDto.getContent());
@@ -121,18 +121,18 @@ public class BlogServiceImpl implements BlogService {
         BlogPost post = blogPostRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Blog post not found with id: " + id));
 
-        // Get current user
+        
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currentUser = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Ensure the user is the author or an admin
+        
         if (!post.getAuthor().getId().equals(currentUser.getId()) &&
                 currentUser.getRole() != User.Role.ADMIN) {
             throw new AccessDeniedException("You do not have permission to update this post");
         }
 
-        // Update post
+        
         if (blogPostDto.getTitle() != null) {
             post.setTitle(blogPostDto.getTitle());
         }
@@ -153,7 +153,7 @@ public class BlogServiceImpl implements BlogService {
             boolean wasPublished = post.getIsPublished();
             post.setIsPublished(blogPostDto.getIsPublished());
 
-            // If publishing for the first time, set published date
+            
             if (!wasPublished && blogPostDto.getIsPublished()) {
                 post.setPublishedAt(LocalDateTime.now());
             }
@@ -170,12 +170,12 @@ public class BlogServiceImpl implements BlogService {
         BlogPost post = blogPostRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Blog post not found with id: " + id));
 
-        // Get current user
+        
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currentUser = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Ensure the user is the author or an admin
+        
         if (!post.getAuthor().getId().equals(currentUser.getId()) &&
                 currentUser.getRole() != User.Role.ADMIN) {
             throw new AccessDeniedException("You do not have permission to publish this post");
@@ -195,12 +195,12 @@ public class BlogServiceImpl implements BlogService {
         BlogPost post = blogPostRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Blog post not found with id: " + id));
 
-        // Get current user
+        
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currentUser = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Ensure the user is the author or an admin
+        
         if (!post.getAuthor().getId().equals(currentUser.getId()) &&
                 currentUser.getRole() != User.Role.ADMIN) {
             throw new AccessDeniedException("You do not have permission to unpublish this post");
@@ -219,12 +219,12 @@ public class BlogServiceImpl implements BlogService {
         BlogPost post = blogPostRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Blog post not found with id: " + id));
 
-        // Get current user
+      
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         User currentUser = userRepository.findByEmail(authentication.getName())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
 
-        // Ensure the user is the author or an admin
+        
         if (!post.getAuthor().getId().equals(currentUser.getId()) &&
                 currentUser.getRole() != User.Role.ADMIN) {
             throw new AccessDeniedException("You do not have permission to delete this post");

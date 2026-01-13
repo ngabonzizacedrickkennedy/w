@@ -12,38 +12,24 @@ import java.util.Optional;
 @Repository
 public interface CartRepository extends JpaRepository<Cart, Long> {
 
-    /**
-     * Find cart by user ID
-     */
+ 
     Optional<Cart> findByUserId(Long userId);
 
-    /**
-     * Find cart by session ID (for guest users)
-     */
+  
     Optional<Cart> findBySessionId(String sessionId);
 
-    /**
-     * Find cart with items eagerly loaded
-     */
     @Query("SELECT c FROM Cart c LEFT JOIN FETCH c.items ci LEFT JOIN FETCH ci.product p WHERE c.user.id = :userId")
     Optional<Cart> findByUserIdWithItems(@Param("userId") Long userId);
 
-    /**
-     * Check if user has an active cart
-     */
+   
     boolean existsByUserId(Long userId);
 
-    /**
-     * Delete empty carts (optimization for cleanup job)
-     */
+   
     @Modifying
     @Query("DELETE FROM Cart c WHERE c.items IS EMPTY")
     void deleteEmptyCarts();
 
-    /**
-     * ADDED: Clear all items from a specific cart
-     * This is a direct database operation that will remove all cart_items for a given cart
-     */
+   
     @Modifying
     @Query("DELETE FROM CartItem ci WHERE ci.cart.id = :cartId")
     void clearCartItems(@Param("cartId") Long cartId);

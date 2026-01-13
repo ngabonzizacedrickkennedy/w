@@ -46,7 +46,7 @@ public class ClientPaymentAccountServiceImpl implements ClientPaymentAccountServ
                 .isDefault(dto.getIsDefault() != null && dto.getIsDefault())
                 .build();
 
-        // If setting as default, unset other defaults
+        
         if (account.getIsDefault()) {
             accountRepository.findByUserIdAndIsDefaultTrue(currentUser.getId())
                     .ifPresent(existing -> {
@@ -112,7 +112,7 @@ public class ClientPaymentAccountServiceImpl implements ClientPaymentAccountServ
             throw new BadRequestException("You can only set your own payment accounts as default");
         }
 
-        // Unset all defaults for this user
+       
         accountRepository.findByUserIdAndIsDefaultTrue(currentUser.getId())
                 .ifPresent(existing -> {
                     existing.setIsDefault(false);

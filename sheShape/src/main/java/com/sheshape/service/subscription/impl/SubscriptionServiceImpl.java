@@ -61,8 +61,7 @@ public class SubscriptionServiceImpl implements SubscriptionService {
         }
         
         UserSubscription savedSubscription = subscriptionRepository.save(subscription);
-        
-        // CREATE ORDER
+       
         PaymentMethod paymentMethod = paymentMethodRepository.findById(paymentMethodId)
                 .orElseThrow(() -> new ResourceNotFoundException("Payment method not found"));
         

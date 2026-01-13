@@ -43,7 +43,7 @@ public class PaymentMethodServiceImpl implements PaymentMethodService {
     public PaymentMethodDto createPaymentMethod(PaymentMethodDto dto, MultipartFile logo) {
         User currentUser = getCurrentUser();
         
-        // Only TRAINER, NUTRITIONIST, ADMIN can create payment methods
+       
         if (!List.of(User.Role.TRAINER, User.Role.NUTRITIONIST, User.Role.ADMIN).contains(currentUser.getRole())) {
             throw new BadRequestException("Only trainers, nutritionists, and admins can create payment methods");
         }
@@ -84,7 +84,7 @@ public class PaymentMethodServiceImpl implements PaymentMethodService {
         paymentMethod.setInstructions(dto.getInstructions());
 
         if (logo != null && !logo.isEmpty()) {
-            // Delete old logo
+          
             if (paymentMethod.getLogoUrl() != null) {
                 fileStorageService.deleteFile(paymentMethod.getLogoUrl());
             }
@@ -107,10 +107,10 @@ public void deletePaymentMethod(Long id) {
         throw new BadRequestException("You can only delete your own payment methods");
     }
 
-    // Set paymentMethodUsed to null in all orders that reference this payment method
+    
     orderRepository.clearPaymentMethodUsed(id);
 
-    // Delete logo from S3
+    
     if (paymentMethod.getLogoUrl() != null) {
         fileStorageService.deleteFile(paymentMethod.getLogoUrl());
     }

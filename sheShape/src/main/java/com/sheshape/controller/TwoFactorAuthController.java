@@ -71,11 +71,11 @@ public class TwoFactorAuthController {
                     .build());
             }
             
-            // Fetch user data
+        
             User user = userRepository.findByEmail(request.getEmail())
                 .orElseThrow(() -> new ResourceNotFoundException("User not found"));
             
-            // Generate JWT token - handle null role
+           
             String roleAuthority = user.getRole() != null 
                 ? "ROLE_" + user.getRole().name() 
                 : "ROLE_PENDING";
