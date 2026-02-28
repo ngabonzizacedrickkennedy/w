@@ -35,15 +35,15 @@ interface ProfileUpdateRequest {
   profileImage?: string;
 }
 
-// Auth service with API calls
+
 export const authService = {
-  // Login user
+ 
   async login(email: string, password: string): Promise<LoginResponse> {
     const response = await api.post<LoginResponse>('/api/auth/login', { email, password });
     return response.data;
   },
   
-  // Register new user
+ 
 async register(data: RegisterRequest): Promise<User> {
   try {
     const response = await api.post<User>('/api/auth/register', data);
